@@ -36,6 +36,15 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,
 Pindown). They are left as they are and go into the first review batch for Coach T to settle.
 
+## Phase 2: experience (started, branch `phase-1-knowledge`)
+
+| Item | Status | Note |
+| --- | --- | --- |
+| Interactive 2D pick and roll | Built, on a preview | Pick and Roll Lab on the Playbook page. You are the ballhandler against Drop, Blitz, Switch or Under. The play freezes, you choose, and it keeps going to show what happens. Every choice is graded Optimal, Strong, Acceptable, Risky or Poor with the when, where and why. |
+| Grades for the lab | With Coach T | `docs/reviews/PNR_LAB.md`. The best answers come from the Chalkboard. The other grades are drafts. |
+| Choosing by tapping a player on the court | Not started | Choices are buttons beside the court for now. |
+| Routes per feature, phone bottom nav, dashboard, search | Not started | |
+
 ## Phase 0 detail
 
 | Item | Status | Evidence or note |

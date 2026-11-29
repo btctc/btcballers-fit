@@ -1,6 +1,7 @@
 import Link from "next/link";
 import GlossaryDiagram from "@/components/GlossaryDiagram";
 import PlayBoard from "@/components/PlayBoard";
+import PnrLab from "@/components/PnrLab";
 import PlaybookQuiz from "@/components/PlaybookQuiz";
 import { conceptFor } from "@/lib/concepts";
 import { studyDiagramFor, type DiagramKey } from "@/lib/diagrams";
@@ -72,6 +73,9 @@ export default function PlaybookPage() {
           <a href="#plays" className="border border-white/30 px-5 py-3 font-semibold hover:border-btc-orange hover:text-btc-orange transition">
             Learn 5 on 5 plays
           </a>
+          <a href="#lab" className="border border-white/30 px-5 py-3 font-semibold hover:border-btc-orange hover:text-btc-orange transition">
+            Run the pick and roll
+          </a>
           <a href="#glossary" className="border border-white/30 px-5 py-3 font-semibold hover:border-btc-orange hover:text-btc-orange transition">
             Study the terms
           </a>
@@ -84,6 +88,10 @@ export default function PlaybookPage() {
 
       <section id="plays" className="mt-14 scroll-mt-28">
         <PlayBoard studyLinks={actionStudyLinks} />
+      </section>
+
+      <section id="lab" className="mt-14 scroll-mt-28">
+        <PnrLab />
       </section>
 
       <div className="mt-24 border-t border-white/10 pt-16">
