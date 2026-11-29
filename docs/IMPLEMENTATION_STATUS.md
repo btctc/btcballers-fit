@@ -31,7 +31,7 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | First review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_01.md`. Sources recorded on each concept. 6 need a decision, 14 match the sources. |
 | Second review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_02.md`. 3 terms cut, Even Front fixed, Odd Front added, Up renamed Up Screen. |
 | Third review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_03.md`. Dunker Spot and Short Corner are one entry. |
-| Possession data that works for 2D and 3D | Not started | |
+| Possession data that works for 2D and 3D | Done, data only | `src/lib/possession.ts` and `possessionSchema.ts`. 101 possessions (every play against every coverage), in feet and beats. A test proves each one matches the 2D court at every moment. No screen uses it yet. |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,
 Pindown). They are left as they are and go into the first review batch for Coach T to settle.

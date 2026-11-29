@@ -15,6 +15,21 @@
 - **Progress** is saved in the browser under `btc-playbook-quiz-v1` and `btc-chalkboard-v1`.
 - **Fonts** are files in the repo, served by us.
 
+## Added in Phase 1
+
+- **Concept registry** (`src/lib/concepts.ts`). One record per basketball idea with a permanent
+  ID, the universal name, other names, sources and links to its Study hall entry, IQ Game term,
+  diagram and play. Checked by Zod when the site builds. It is read on the server only. The page
+  hands the games plain links, so phones never download the registry or Zod.
+- **Possessions** (`src/lib/possession.ts`, `possessionSchema.ts`). One play against one coverage,
+  in feet and beats, with nothing about how it is drawn: where each player is over time, every
+  pass, every screen, the steps, the moment the athlete is asked what is open, and the answer.
+  Built from the same play data the 2D court uses, and a test checks the two agree at every
+  moment. This is what a 3D view or an interactive drill will read.
+  - Feet: x is 0 to 50 across the floor, y is the distance out from the baseline. The rim is at
+    (25, 4.9).
+  - Beats: one step of a play is one beat. The screen decides how long a beat lasts.
+
 ## Decisions made in Phase 0
 
 | Decision | Why |
