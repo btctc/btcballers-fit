@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import { at as spotAt } from "@/lib/courtMath";
 import { bestChoices, choices, coverages, FREEZE_AFTER, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
 
 // The Pick and Roll Lab. You are the ballhandler. The defense shows a coverage, the play
@@ -56,6 +57,39 @@ const parseSaved = (raw: string): string[] => {
 };
 
 type Phase = "ready" | "lead" | "frozen" | "outcome" | "done";
+// Tapping yourself or 5 leaves one more thing to decide: how.
+type Pick = "self" | "roller";
+const RIM: [number, number] = [250, 413];
+
+// One place on the court the athlete can tap. It is a real button for keyboards and screen readers too.
+function Target({ at, label, on, active, tag }: { at: [number, number]; label: string; on: () => void; active?: boolean; tag?: string }) {
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      aria-pressed={active}
+      onClick={on}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          on();
+        }
+      }}
+      className="lab-target"
+      transform={`translate(${at[0]},${at[1]})`}
+    >
+      {/* the tap area is bigger than the ring, so a thumb does not have to be exact */}
+      <circle r="42" fill="transparent" />
+      <circle className={active ? "" : "read-you"} r="23" fill={active ? "rgba(255,255,255,0.18)" : "rgba(244,148,42,0.10)"} stroke={active ? "#FFFFFF" : "#F4942A"} strokeWidth="3.5" />
+      {tag ? (
+        <text y="-31" textAnchor="middle" fontSize="15" fontWeight="800" fill="#F4942A" stroke="#0D1016" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke">
+          {tag}
+        </text>
+      ) : null}
+    </g>
+  );
+}
 
 export default function PnrLab() {
   const [order, setOrder] = useState<number[]>(() => coverages.map((_, i) => i)); // shuffled when the lab starts
@@ -66,6 +100,8 @@ export default function PnrLab() {
   const [earned, setEarned] = useState<string[]>([]); // solved in this visit
   const solved = useMemo(() => [...new Set([...parseSaved(saved), ...earned])], [saved, earned]);
   const [moving, setMoving] = useState(0); // the step on screen while the play is running
+  const [pick, setPick] = useState<Pick | null>(null); // tapped yourself or 5, and now choosing how
+  const [buttons, setButtons] = useState(false); // show every choice as a button, for anyone who would rather not tap the court
 
   const coverage = coverages[order[at]];
   const steps = useMemo(() => labSteps(coverage, choice ?? undefined), [coverage, choice]);
@@ -127,6 +163,7 @@ export default function PnrLab() {
 
   const choose = (id: ChoiceId) => {
     clock.current = FREEZE_AFTER * PERIOD; // pick up right where the play froze
+    setPick(null);
     setChoice(id);
     setPhase("outcome");
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
@@ -142,6 +179,7 @@ export default function PnrLab() {
   // back to the freeze, same coverage, to try something else
   const again = () => {
     clock.current = (FREEZE_AFTER - 1) * PERIOD + MOVE;
+    setPick(null);
     setChoice(null);
     setPhase("frozen");
   };
@@ -165,6 +203,17 @@ export default function PnrLab() {
   const outcome = choice ? coverage.outcomes[choice] : null;
   const best = bestChoices(coverage).map((id) => choices.find((x) => x.id === id)!.label).join(", or ");
   const asking = phase === "frozen";
+  // where the tap targets sit: on the players as they stand at the freeze, and on the rim
+  const here = (id: string): [number, number] => spotAt(stage.actors.find((a) => a.id === id)!.path, 1);
+  const targets = asking ? (
+    <g>
+      <Target at={RIM} label="Drive to the rim" tag="Drive" on={() => choose("drive")} />
+      <Target at={here("2")} label="Pass to 2 in the corner" on={() => choose("corner")} />
+      <Target at={here("5")} label="Pass to 5" active={pick === "roller"} on={() => setPick("roller")} />
+      <Target at={here("1")} label="Keep it and shoot" active={pick === "self"} on={() => setPick("self")} />
+    </g>
+  ) : null;
+  const option = "border border-white/25 bg-btc-dim px-3 py-3 text-left text-[0.95rem] font-semibold leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base";
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 
@@ -183,9 +232,9 @@ export default function PnrLab() {
       <div ref={top} className="mt-6 grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 lg:scroll-mt-[5.5rem] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4">
         <div className={`board-col min-w-0 ${phase === "ready" ? "" : "is-test"}`}>
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
-            <CourtStage play={stage} refs={refs} you="1" label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+            <CourtStage play={stage} refs={refs} you="1" over={targets} label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
             <figcaption className="min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white">
-              {phase === "ready" ? "You are 1. 5 is coming to set a screen for you." : asking ? "The play is frozen. Read the defense." : steps[step].say}
+              {phase === "ready" ? "You are 1. 5 is coming to set a screen for you." : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
             </figcaption>
           </figure>
         </div>
@@ -196,7 +245,7 @@ export default function PnrLab() {
               <div className="label text-btc-orange">How it works</div>
               <p className="mt-2 text-base leading-relaxed text-btc-white/85">
                 <span className="mono font-semibold text-btc-orange">1</span> Come off the screen and watch the defense.{" "}
-                <span className="mono font-semibold text-btc-orange">2</span> The play freezes. You choose how to score or who to pass to.{" "}
+                <span className="mono font-semibold text-btc-orange">2</span> The play freezes. Tap the court: yourself, the rim or a teammate.{" "}
                 <span className="mono font-semibold text-btc-orange">3</span> The play keeps going and shows you what happens.
               </p>
               <button type="button" onClick={start} className={`answer-pulse mt-5 w-full sm:w-auto ${main}`}>
@@ -212,14 +261,53 @@ export default function PnrLab() {
           ) : asking ? (
             <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-4 sm:p-5">
               <div className="label text-btc-orange">Your decision</div>
-              <p className="display mt-1 text-3xl md:text-4xl">What do you do?</p>
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                {choices.map((x) => (
-                  <button key={x.id} type="button" onClick={() => choose(x.id)} className="border border-white/25 bg-btc-dim px-3 py-3 text-left text-[0.95rem] font-semibold leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base">
-                    {x.label}
+              {pick ? (
+                <>
+                  <p className="display mt-1 text-3xl md:text-4xl">{pick === "self" ? "You keep it. How?" : "Pass to 5. How?"}</p>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    {(pick === "self" ? (["shoot", "floater"] as const) : (["pocket", "lob"] as const)).map((id) => (
+                      <button key={id} type="button" onClick={() => choose(id)} className={option}>
+                        {pick === "self" ? (id === "shoot" ? "Shoot" : "Floater") : id === "pocket" ? "Pocket pass" : "Lob"}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => setPick(null)} className="mt-3 text-sm text-btc-white/70 underline underline-offset-4 hover:text-btc-orange">
+                    Pick someone else
                   </button>
-                ))}
-              </div>
+                </>
+              ) : (
+                <>
+                  <p className="display mt-1 text-3xl md:text-4xl">Tap the court.</p>
+                  <ul className="mt-3 grid gap-1.5 text-[0.95rem] leading-snug text-btc-white/85">
+                    <li>
+                      <span className="font-semibold text-btc-white">Yourself</span> to shoot it.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-btc-white">The rim</span> to drive.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-btc-white">5 or 2</span> to pass.
+                    </li>
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => setButtons((v) => !v)}
+                    aria-expanded={buttons}
+                    className="mt-3 text-sm text-btc-white/70 underline underline-offset-4 hover:text-btc-orange"
+                  >
+                    {buttons ? "Hide the buttons" : "Use buttons instead"}
+                  </button>
+                  {buttons ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {choices.map((x) => (
+                        <button key={x.id} type="button" onClick={() => choose(x.id)} className={option}>
+                          {x.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              )}
             </div>
           ) : phase === "outcome" ? (
             <div className="border border-white/15 bg-btc-black p-5">

@@ -446,6 +446,9 @@ body { padding-bottom: var(--ticker-h); }
 .read-result { animation: read-fade 0.3s ease both; }
 .read-ring { transform-box: fill-box; transform-origin: center; animation: read-ring 0.9s ease-out both; }
 .read-you { transform-box: fill-box; transform-origin: center; animation: read-you 1.6s ease-in-out infinite; }
+/* Pick and Roll Lab: places on the court the athlete can tap */
+.lab-target { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+.lab-target:hover circle:nth-of-type(2), .lab-target:focus-visible circle:nth-of-type(2) { stroke: #FFFFFF; fill: rgba(255, 255, 255, 0.18); }
 
 @keyframes read-draw { to { stroke-dashoffset: 0; } }
 @keyframes read-fade { from { opacity: 0; } to { opacity: 1; } }
