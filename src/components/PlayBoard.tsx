@@ -543,6 +543,7 @@ export default function PlayBoard() {
     return plays.filter((p) => p.category === c).sort((a, b) => a.level - b.level)[0];
   }, [at, list, category]);
   const [auto, setAuto] = useState(false);
+  const [startKey, setStartKey] = useState(0); // bumping this restarts the board from the top
   const goNext = () => {
     setAuto(true);
     setCategory(nextPlay.category);
@@ -566,6 +567,26 @@ export default function PlayBoard() {
           <span className="text-btc-orange">{solved.filter((id) => plays.some((p) => p.id === id)).length}</span> of {plays.length} plays read
         </div>
       </div>
+      {/* The one obvious way in. It runs the selected play and brings the court into view. */}
+      <div className="mt-5 flex flex-col gap-4 border border-btc-orange/50 bg-btc-black p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <div className="label text-btc-orange">How to play</div>
+          <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">
+            1. Watch the play run. 2. Tap Test me. 3. The play freezes and you pick who is open.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setAuto(true);
+            setStartKey((k) => k + 1);
+          }}
+          className="answer-pulse shrink-0 bg-btc-orange px-6 py-3.5 text-base font-semibold text-btc-black transition hover:bg-btc-white"
+        >
+          {solved.length > 0 ? "Keep playing" : "Start the game"} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-btc-white/80">
         When a coach draws a play in a timeout, you get about ten seconds to understand it. Every play is built from a few actions. Learn the actions and you can read any play. Watch each one a step at a time, then run it at game speed. The numbers are positions: 1 point guard, 2 shooting guard, 3 small forward, 4 power forward, 5 center.
       </p>
@@ -621,7 +642,7 @@ export default function PlayBoard() {
       </div>
 
       <div className="mt-6">
-        <Board key={play.id} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} next={nextPlay} onNext={goNext} autoRun={auto} />
+        <Board key={`${play.id}-${startKey}`} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} next={nextPlay} onNext={goNext} autoRun={auto} />
       </div>
     </div>
   );

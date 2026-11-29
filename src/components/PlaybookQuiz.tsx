@@ -498,6 +498,7 @@ export default function PlaybookQuiz() {
   if (view === "levels") {
     const cleared = levels.filter((l) => (save.stars[l.id] ?? 0) >= 2).length;
     const totalMastered = masteredIn(save, allTerms);
+    const nextUp = levels.reduce((best, _, i) => (unlocked(i) ? i : best), 0);
     const pillars = (Object.keys(sideNames) as Side[]).map((key) => {
       const list = allTerms.filter((x) => sideOf(x) === key);
       return { key, name: sideNames[key], done: masteredIn(save, list), of: list.length };
@@ -527,7 +528,24 @@ export default function PlaybookQuiz() {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-6 border border-white/10 bg-btc-black p-5 lg:grid-cols-[1.1fr_1fr]">
+        {/* The one obvious way in. It starts the highest level the athlete has unlocked. */}
+        <div className="mt-6 flex flex-col gap-4 border border-btc-orange/50 bg-btc-black p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <div className="label text-btc-orange">How to play</div>
+            <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">
+              Tap start. Answer {TERMS_PER_RUN} quick questions. Earn 2 stars to unlock the next level.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => startLevel(nextUp)}
+            className="answer-pulse shrink-0 bg-btc-orange px-6 py-3.5 text-base font-semibold text-btc-black transition hover:bg-btc-white"
+          >
+            {save.xp > 0 ? `Keep playing: ${levels[nextUp].rank}` : "Start the game"} <span aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div className="mt-6 grid gap-6 border border-white/10 bg-btc-black p-5 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <div className="flex items-baseline justify-between gap-4">
               <span className="label text-btc-orange">Terms mastered</span>
