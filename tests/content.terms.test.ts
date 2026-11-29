@@ -79,15 +79,8 @@ describe("Study hall glossary", () => {
     for (const e of glossary) expect(REMOVED, e.term).not.toContain(bare(e.term));
   });
 
-  it("every IQ Game term can be studied in the glossary", () => {
-    const have = new Set(glossary.map((e) => bare(e.term)));
-    const missing = allTerms.map((t) => t.term).filter((t) => !have.has(bare(t)));
-    // KNOWN GAP (found by the Phase 0 audit): these game terms are filed in Study hall under a
-    // different name, so the two lists do not connect. Phase 1 fixes it with stable concept IDs
-    // and aliases. Until then this list may only get shorter.
-    const knownGaps = ["45 Cut", "Drag Screen", "Brush Screen", "Screen Angle", "Empty Corner", "UCLA Cut", "Iverson Cut", "BLOB"];
-    expect(missing).toEqual(knownGaps);
-  });
+  // "Every IQ Game term can be studied" is now checked through the concept registry.
+  // See tests/content.concepts.test.ts. The spelling gaps found in Phase 0 are closed there.
 });
 
 describe("Diagrams", () => {

@@ -1,8 +1,40 @@
 # Implementation status
 
-Updated: 2026-11-29. Branch: `develop` (not yet pushed). Production is untouched at `5fd9bc0`.
+Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
-## Phase 0: foundation
+## Phase 0: closed
+
+`develop` is on GitHub at `739d796`. CI is green (confirmed by Coach T). The Vercel preview built
+and Coach T checked it. Hosting was read from Vercel:
+
+| Question | Answer |
+| --- | --- |
+| Can a `develop` push reach production? | No. It made a protected preview. Only `main` deploys to production, automatically, with no approval step. |
+| Preview protection | On. Vercel sign-in needed on everything except the custom domains. |
+| Plan | Hobby (free). It is for non-commercial use. **Decision by Coach T: stay on Hobby for now, move to Pro before showing the platform to a school.** |
+| Double deploys | Each `main` commit was deploying twice (GitHub push plus `vercel --prod`). The push alone is enough. |
+| Repo visibility | Still public. Not changed. |
+
+Still open from Phase 0: the legal name for the copyright line, the media inventory, the original
+directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `main`.
+
+## Phase 1: knowledge foundation (in progress, branch `phase-1-knowledge`)
+
+| Item | Status | Note |
+| --- | --- | --- |
+| Concept registry with permanent IDs and aliases | Done | `src/lib/concepts.ts`, 173 concepts, checked by Zod when the app builds |
+| Links from each concept to Study hall, IQ Game, diagram and play | Done | 131 concepts are in both the game and Study hall, 64 have a diagram, 9 have a full play |
+| Registry tests | Done | `tests/content.concepts.test.ts` |
+| The 8 spelling gaps from Phase 0 | 7 closed | Screen Angle has no Study hall entry. Coach T to give the wording. |
+| Review statuses | In place | Every concept is "draft". Nothing is marked source-supported or Coach-approved. |
+| Screens actually using the registry | Not started | The site looks and works the same. This is data only so far. |
+| First review batch of 20 concepts | Not started | Next |
+| Possession data that works for 2D and 3D | Not started | |
+
+Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,
+Pindown). They are left as they are and go into the first review batch for Coach T to settle.
+
+## Phase 0 detail
 
 | Item | Status | Evidence or note |
 | --- | --- | --- |
@@ -67,4 +99,4 @@ Nothing else in `src` changed. No copy, layout, play, term or definition was edi
 
 ## Next
 
-Phase 1, starting with the concept schema and the first review batch of 20 concepts.
+The first review batch of 20 concepts for Coach T.

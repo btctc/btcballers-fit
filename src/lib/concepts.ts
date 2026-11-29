@@ -1,0 +1,237 @@
+// The concept registry: one record per basketball idea.
+//
+// Before this file, the IQ Game, Study hall, the diagrams and the 5 on 5 plays each knew a term
+// only by how it was spelled, so "45 Cut" in the game and "Forty-Five Cut (45 Cut)" in Study hall
+// did not know they were the same thing. Now each idea has one ID that never changes, one
+// universal name, and a list of other names it goes by. Everything else points at the ID.
+//
+// Rules:
+// - An ID is permanent. Rename the concept, keep the ID. Saved progress will depend on it.
+// - `name` is the universal term. Other names coaches use go in `aliases`.
+// - `status` starts at "draft". It moves to "source-supported" only when two sources are listed
+//   in `sources`, and to "coach-approved" only when Coach T approved that exact concept.
+//   Code never promotes a status by itself.
+// - The definition text still lives in quiz.ts and playbookGlossary.ts for now. This file links
+//   to them. The teaching fields (purpose, cues, mistakes, related) get filled in review batches.
+
+import { z } from "zod";
+
+export const reviewStatuses = ["draft", "source-supported", "coach-review-required", "coach-approved"] as const;
+
+export const conceptSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "IDs are lowercase words joined by dashes"),
+    name: z.string().min(2),
+    aliases: z.array(z.string().min(2)),
+    side: z.enum(["offense", "defense"]).optional(),
+    studyTerm: z.string().optional(), // the exact entry in Study hall
+    gameTerm: z.string().optional(), // the exact term in the IQ Game
+    diagram: z.string().optional(), // key in diagrams.ts
+    play: z.string().optional(), // id of a full 5 on 5 play that shows it
+    status: z.enum(reviewStatuses).default("draft"),
+    sources: z.array(z.object({ title: z.string().min(3), url: z.string().url().optional() })).default([]),
+    purpose: z.string().optional(), // why a team uses it
+    context: z.string().optional(), // when it shows up
+    cues: z.array(z.string()).optional(), // what a player should see or say
+    mistakes: z.array(z.string()).optional(), // common errors
+    related: z.array(z.string()).optional(), // concept IDs
+  })
+  .strict()
+  .refine((c) => c.studyTerm || c.gameTerm, "A concept must appear in Study hall or the IQ Game")
+  .refine((c) => c.status === "draft" || c.status === "coach-review-required" || c.sources.length >= 2 || c.status === "coach-approved", "source-supported needs two sources");
+
+export type Concept = z.infer<typeof conceptSchema>;
+type ConceptInput = z.input<typeof conceptSchema>;
+
+const data: ConceptInput[] = [
+  { id: "action", name: "Action", aliases: [], studyTerm: "Action" },
+  { id: "angle", name: "Angle", aliases: [], studyTerm: "Angle" },
+  { id: "at-the-level", name: "At the Level", aliases: [], side: "defense", studyTerm: "At the Level", gameTerm: "At the Level", diagram: "atTheLevel" },
+  { id: "attack", name: "Attack", aliases: [], studyTerm: "Attack" },
+  { id: "attack-the-rim", name: "Attack the Rim", aliases: [], side: "offense", studyTerm: "Attack the Rim", gameTerm: "Attack the Rim" },
+  { id: "away", name: "Away", aliases: [], studyTerm: "Away" },
+  { id: "backcut", name: "Backcut", aliases: ["Backdoor"], side: "offense", studyTerm: "Backcut (Backdoor)", gameTerm: "Backcut", diagram: "backcut" },
+  { id: "ball-reversal", name: "Ball Reversal", aliases: [], side: "offense", studyTerm: "Ball Reversal", gameTerm: "Ball Reversal", diagram: "ballReversal" },
+  { id: "ball-screen", name: "Ball Screen", aliases: [], side: "offense", studyTerm: "Ball Screen", gameTerm: "Ball Screen", diagram: "roll" },
+  { id: "baseline", name: "Baseline", aliases: [], studyTerm: "Baseline" },
+  { id: "baseline-out-of-bounds", name: "Baseline Out of Bounds", aliases: ["BLOB"], side: "offense", studyTerm: "Baseline Out of Bounds (BLOB)", gameTerm: "BLOB" },
+  { id: "big", name: "Big", aliases: [], studyTerm: "Big" },
+  { id: "blitz", name: "Blitz", aliases: [], side: "defense", studyTerm: "Blitz", gameTerm: "Blitz", diagram: "blitz" },
+  { id: "block", name: "Block", aliases: [], side: "offense", studyTerm: "Block", gameTerm: "Block", diagram: "block" },
+  { id: "boomerang", name: "Boomerang", aliases: [], side: "offense", studyTerm: "Boomerang", gameTerm: "Boomerang", diagram: "boomerang" },
+  { id: "box", name: "Box", aliases: [], studyTerm: "Box" },
+  { id: "box-and-1", name: "Box-and-1", aliases: [], side: "defense", studyTerm: "Box-and-1", gameTerm: "Box-and-1" },
+  { id: "brush", name: "Brush", aliases: ["Brush Screen"], side: "offense", studyTerm: "Brush", gameTerm: "Brush Screen" },
+  { id: "bump", name: "Bump", aliases: [], side: "defense", studyTerm: "Bump", gameTerm: "Bump" },
+  { id: "chase", name: "Chase", aliases: [], side: "defense", studyTerm: "Chase", gameTerm: "Chase", diagram: "chase" },
+  { id: "chase-screen", name: "Chase Screen", aliases: [], studyTerm: "Chase Screen", diagram: "chase" },
+  { id: "chin", name: "Chin", aliases: [], side: "offense", studyTerm: "Chin", gameTerm: "Chin" },
+  { id: "clear", name: "Clear", aliases: [], side: "offense", studyTerm: "Clear", gameTerm: "Clear" },
+  { id: "closeout", name: "Closeout", aliases: [], side: "defense", studyTerm: "Closeout", gameTerm: "Closeout", diagram: "closeout" },
+  { id: "contest", name: "Contest", aliases: [], side: "defense", studyTerm: "Contest", gameTerm: "Contest" },
+  { id: "corner", name: "Corner", aliases: [], side: "offense", studyTerm: "Corner", gameTerm: "Corner", diagram: "corner" },
+  { id: "cover", name: "Cover", aliases: [], studyTerm: "Cover" },
+  { id: "crash", name: "Crash", aliases: [], side: "offense", studyTerm: "Crash", gameTerm: "Crash" },
+  { id: "cross-screen", name: "Cross Screen", aliases: [], side: "offense", studyTerm: "Cross Screen", gameTerm: "Cross Screen" },
+  { id: "curl", name: "Curl", aliases: [], side: "offense", studyTerm: "Curl", gameTerm: "Curl", diagram: "curl" },
+  { id: "cut", name: "Cut", aliases: [], side: "offense", studyTerm: "Cut", gameTerm: "Cut", diagram: "cut" },
+  { id: "cutter", name: "Cutter", aliases: [], studyTerm: "Cutter" },
+  { id: "deep", name: "Deep", aliases: [], studyTerm: "Deep" },
+  { id: "delay", name: "Delay", aliases: [], side: "offense", studyTerm: "Delay", gameTerm: "Delay" },
+  { id: "denial", name: "Denial", aliases: [], side: "defense", studyTerm: "Denial", gameTerm: "Denial", diagram: "denial" },
+  { id: "dho", name: "DHO", aliases: ["Dribble Hand-Off"], side: "offense", studyTerm: "DHO (Dribble Hand-Off)", gameTerm: "DHO", diagram: "dho" },
+  { id: "dig", name: "Dig", aliases: [], side: "defense", studyTerm: "Dig", gameTerm: "Dig" },
+  { id: "dive", name: "Dive", aliases: [], studyTerm: "Dive" },
+  { id: "double-drag", name: "Double Drag", aliases: [], side: "offense", studyTerm: "Double Drag", gameTerm: "Double Drag", diagram: "doubleDrag" },
+  { id: "double-gap", name: "Double Gap", aliases: [], side: "offense", studyTerm: "Double Gap", gameTerm: "Double Gap" },
+  { id: "double-screen", name: "Double Screen", aliases: [], side: "offense", studyTerm: "Double Screen", gameTerm: "Double Screen" },
+  { id: "double-team", name: "Double Team", aliases: [], side: "defense", studyTerm: "Double Team", gameTerm: "Double Team" },
+  { id: "down", name: "Down", aliases: [], studyTerm: "Down", diagram: "pindown" },
+  // Study hall lists Down, Down Screen and Pindown as three entries for one idea. They are kept
+  // apart here and tied with `related` until Coach T says which name is the main one.
+  { id: "down-screen", name: "Down Screen", aliases: [], studyTerm: "Down Screen (Pindown)", diagram: "pindown", related: ["pindown", "down"] },
+  { id: "drag", name: "Drag", aliases: ["Drag Screen"], side: "offense", studyTerm: "Drag", gameTerm: "Drag Screen" },
+  { id: "drift", name: "Drift", aliases: [], side: "offense", studyTerm: "Drift", gameTerm: "Drift", diagram: "drift" },
+  { id: "drive", name: "Drive", aliases: [], side: "offense", studyTerm: "Drive", gameTerm: "Drive", diagram: "drive" },
+  { id: "drop", name: "Drop", aliases: [], side: "defense", studyTerm: "Drop", gameTerm: "Drop", diagram: "drop" },
+  { id: "duck-in", name: "Duck In", aliases: [], side: "offense", studyTerm: "Duck In", gameTerm: "Duck In" },
+  { id: "dunker-spot", name: "Dunker Spot", aliases: [], side: "offense", studyTerm: "Dunker Spot", gameTerm: "Dunker Spot", diagram: "dunkerSpot" },
+  { id: "early", name: "Early", aliases: [], side: "offense", studyTerm: "Early", gameTerm: "Early" },
+  { id: "elbow", name: "Elbow", aliases: [], side: "offense", studyTerm: "Elbow", gameTerm: "Elbow", diagram: "elbow" },
+  { id: "elevator", name: "Elevator", aliases: ["Gate"], side: "offense", studyTerm: "Elevator (Gate)", gameTerm: "Elevator", diagram: "elevator" },
+  { id: "empty", name: "Empty", aliases: ["Empty Corner"], side: "offense", studyTerm: "Empty", gameTerm: "Empty Corner" },
+  { id: "even-front", name: "Even Front", aliases: [], studyTerm: "Even Front" },
+  { id: "exchange", name: "Exchange", aliases: [], side: "offense", studyTerm: "Exchange", gameTerm: "Exchange" },
+  { id: "extra-pass", name: "Extra Pass", aliases: [], side: "offense", studyTerm: "Extra Pass", gameTerm: "Extra Pass", diagram: "extraPass" },
+  { id: "fake", name: "Fake", aliases: [], side: "offense", studyTerm: "Fake", gameTerm: "Fake" },
+  { id: "fill", name: "Fill", aliases: [], side: "offense", studyTerm: "Fill", gameTerm: "Fill" },
+  { id: "first-action", name: "First Action", aliases: [], side: "offense", studyTerm: "First Action", gameTerm: "First Action" },
+  { id: "five-out", name: "Five-Out", aliases: [], side: "offense", studyTerm: "Five-Out", gameTerm: "Five-Out", diagram: "fiveOut" },
+  { id: "flare", name: "Flare", aliases: ["Fade"], side: "offense", studyTerm: "Flare (Fade)", gameTerm: "Flare", diagram: "flare" },
+  { id: "flash", name: "Flash", aliases: [], side: "offense", studyTerm: "Flash", gameTerm: "Flash" },
+  { id: "flex", name: "Flex", aliases: [], side: "offense", studyTerm: "Flex", gameTerm: "Flex", play: "flex" },
+  { id: "float", name: "Float", aliases: [], side: "offense", studyTerm: "Float", gameTerm: "Float" },
+  { id: "flow", name: "Flow", aliases: [], side: "offense", studyTerm: "Flow", gameTerm: "Flow" },
+  { id: "forty-five-cut", name: "Forty-Five Cut", aliases: ["45 Cut"], side: "offense", studyTerm: "Forty-Five Cut (45 Cut)", gameTerm: "45 Cut", diagram: "cut45" },
+  { id: "front", name: "Front", aliases: [], side: "defense", studyTerm: "Front", gameTerm: "Front" },
+  { id: "gap", name: "Gap", aliases: [], side: "offense", studyTerm: "Gap", gameTerm: "Gap" },
+  { id: "ghost", name: "Ghost", aliases: ["Ghost Screen"], side: "offense", studyTerm: "Ghost (Ghost Screen)", gameTerm: "Ghost", diagram: "ghost" },
+  { id: "give-and-go", name: "Give-and-Go", aliases: [], side: "offense", studyTerm: "Give-and-Go", gameTerm: "Give-and-Go", diagram: "giveAndGo" },
+  { id: "gortat-screen", name: "Gortat Screen", aliases: [], side: "offense", studyTerm: "Gortat Screen", gameTerm: "Gortat Screen", diagram: "gortat" },
+  { id: "guard", name: "Guard", aliases: [], studyTerm: "Guard" },
+  { id: "guard-your-yard", name: "Guard Your Yard", aliases: [], side: "defense", studyTerm: "Guard Your Yard", gameTerm: "Guard Your Yard" },
+  { id: "hammer", name: "Hammer", aliases: [], side: "offense", studyTerm: "Hammer", gameTerm: "Hammer", diagram: "hammer" },
+  { id: "hedge", name: "Hedge", aliases: ["Show"], side: "defense", studyTerm: "Hedge (Show)", gameTerm: "Hedge", diagram: "hedge" },
+  { id: "help", name: "Help", aliases: [], side: "defense", studyTerm: "Help", gameTerm: "Help", diagram: "help" },
+  { id: "high", name: "High", aliases: [], studyTerm: "High" },
+  { id: "hook-pass", name: "Hook Pass", aliases: [], side: "offense", studyTerm: "Hook Pass", gameTerm: "Hook Pass" },
+  { id: "horns", name: "Horns", aliases: [], side: "offense", studyTerm: "Horns", gameTerm: "Horns", diagram: "horns" },
+  { id: "ice", name: "Ice", aliases: [], side: "defense", studyTerm: "Ice", gameTerm: "Ice", diagram: "ice" },
+  { id: "in", name: "In", aliases: [], studyTerm: "In" },
+  { id: "inside", name: "Inside", aliases: [], studyTerm: "Inside" },
+  { id: "isolation", name: "Isolation", aliases: ["Iso"], side: "offense", studyTerm: "Isolation (Iso)", gameTerm: "Isolation", diagram: "isolation" },
+  { id: "iverson", name: "Iverson", aliases: ["Iverson Cut"], side: "offense", studyTerm: "Iverson (Iverson Cut)", gameTerm: "Iverson Cut", play: "iverson-curl" },
+  { id: "jam", name: "Jam", aliases: [], studyTerm: "Jam" },
+  { id: "kick", name: "Kick", aliases: [], side: "offense", studyTerm: "Kick", gameTerm: "Kick", diagram: "kick" },
+  { id: "knife", name: "Knife", aliases: [], side: "offense", studyTerm: "Knife", gameTerm: "Knife" },
+  { id: "late-clock", name: "Late Clock", aliases: [], side: "offense", studyTerm: "Late Clock", gameTerm: "Late Clock" },
+  { id: "load", name: "Load", aliases: [], side: "defense", studyTerm: "Load", gameTerm: "Load" },
+  { id: "lob", name: "Lob", aliases: [], side: "offense", studyTerm: "Lob", gameTerm: "Lob", diagram: "lob" },
+  { id: "loop", name: "Loop", aliases: [], side: "offense", studyTerm: "Loop", gameTerm: "Loop" },
+  { id: "low", name: "Low", aliases: [], studyTerm: "Low" },
+  { id: "low-drop", name: "Low Drop", aliases: [], side: "defense", studyTerm: "Low Drop", gameTerm: "Low Drop", diagram: "lowDrop" },
+  { id: "low-man", name: "Low Man", aliases: [], side: "defense", studyTerm: "Low Man", gameTerm: "Low Man" },
+  { id: "miami", name: "Miami", aliases: [], side: "offense", studyTerm: "Miami", gameTerm: "Miami", play: "miami" },
+  { id: "middle", name: "Middle", aliases: [], side: "offense", studyTerm: "Middle", gameTerm: "Middle" },
+  { id: "mismatch", name: "Mismatch", aliases: [], side: "offense", studyTerm: "Mismatch", gameTerm: "Mismatch" },
+  { id: "motion", name: "Motion", aliases: [], side: "offense", studyTerm: "Motion", gameTerm: "Motion" },
+  { id: "nail", name: "Nail", aliases: [], side: "defense", studyTerm: "Nail", gameTerm: "Nail", diagram: "nail" },
+  { id: "north-south", name: "North-South", aliases: [], side: "offense", studyTerm: "North-South", gameTerm: "North-South" },
+  { id: "off-ball", name: "Off-Ball", aliases: [], side: "defense", studyTerm: "Off-Ball", gameTerm: "Off-Ball" },
+  { id: "oklahoma", name: "Oklahoma", aliases: [], studyTerm: "Oklahoma", play: "oklahoma" },
+  { id: "on-ball", name: "On-Ball", aliases: [], side: "defense", studyTerm: "On-Ball", gameTerm: "On-Ball" },
+  { id: "out", name: "Out", aliases: [], studyTerm: "Out" },
+  { id: "outlet", name: "Outlet", aliases: [], side: "offense", studyTerm: "Outlet", gameTerm: "Outlet" },
+  { id: "over", name: "Over", aliases: [], side: "defense", studyTerm: "Over", gameTerm: "Over" },
+  { id: "paint-touch", name: "Paint Touch", aliases: [], side: "offense", studyTerm: "Paint Touch", gameTerm: "Paint Touch" },
+  { id: "peel-switch", name: "Peel Switch", aliases: [], side: "defense", studyTerm: "Peel Switch", gameTerm: "Peel Switch" },
+  { id: "pick-and-pop", name: "Pick-and-Pop", aliases: [], studyTerm: "Pick-and-Pop", diagram: "pop" },
+  { id: "pick-and-roll", name: "Pick-and-Roll", aliases: ["PnR"], studyTerm: "Pick-and-Roll (PnR)", diagram: "roll" },
+  { id: "pick-up-point", name: "Pick Up Point", aliases: [], side: "defense", studyTerm: "Pick Up Point", gameTerm: "Pick Up Point" },
+  { id: "pinch-post", name: "Pinch Post", aliases: [], studyTerm: "Pinch Post" },
+  { id: "pindown", name: "Pindown", aliases: [], side: "offense", studyTerm: "Pindown", gameTerm: "Pindown", diagram: "pindown" },
+  { id: "pistol", name: "Pistol", aliases: [], side: "offense", studyTerm: "Pistol", gameTerm: "Pistol" },
+  { id: "pivot", name: "Pivot", aliases: [], side: "offense", studyTerm: "Pivot", gameTerm: "Pivot" },
+  { id: "pocket-pass", name: "Pocket Pass", aliases: [], side: "offense", studyTerm: "Pocket Pass", gameTerm: "Pocket Pass", diagram: "pocketPass" },
+  { id: "pop", name: "Pop", aliases: [], side: "offense", studyTerm: "Pop", gameTerm: "Pop", diagram: "pop" },
+  { id: "post", name: "Post", aliases: ["Post-Up"], side: "offense", studyTerm: "Post (Post-Up)", gameTerm: "Post", diagram: "post" },
+  { id: "post-double", name: "Post Double", aliases: [], side: "defense", studyTerm: "Post Double", gameTerm: "Post Double" },
+  { id: "pull-up", name: "Pull-Up", aliases: [], side: "offense", studyTerm: "Pull-Up", gameTerm: "Pull-Up" },
+  { id: "punch", name: "Punch", aliases: [], studyTerm: "Punch" },
+  { id: "quick", name: "Quick", aliases: [], studyTerm: "Quick" },
+  { id: "ram", name: "Ram", aliases: ["Ram Screen"], side: "offense", studyTerm: "Ram (Ram Screen)", gameTerm: "Ram", play: "ram" },
+  { id: "read", name: "Read", aliases: [], side: "offense", studyTerm: "Read", gameTerm: "Read" },
+  { id: "rejection", name: "Rejection", aliases: [], side: "offense", studyTerm: "Rejection", gameTerm: "Rejection" },
+  { id: "relocate", name: "Relocate", aliases: [], side: "offense", studyTerm: "Relocate", gameTerm: "Relocate" },
+  { id: "reverse", name: "Reverse", aliases: [], studyTerm: "Reverse" },
+  { id: "rip", name: "Rip", aliases: [], studyTerm: "Rip" },
+  { id: "rip-through", name: "Rip Through", aliases: [], side: "offense", studyTerm: "Rip Through", gameTerm: "Rip Through" },
+  { id: "roll", name: "Roll", aliases: [], side: "offense", studyTerm: "Roll", gameTerm: "Roll", diagram: "roll" },
+  { id: "scram-switch", name: "Scram Switch", aliases: [], side: "defense", studyTerm: "Scram Switch", gameTerm: "Scram Switch" },
+  { id: "screen", name: "Screen", aliases: [], side: "offense", studyTerm: "Screen", gameTerm: "Screen", diagram: "screen" },
+  { id: "screen-angle", name: "Screen Angle", aliases: [], side: "offense", gameTerm: "Screen Angle" },
+  { id: "second-action", name: "Second Action", aliases: [], side: "offense", studyTerm: "Second Action", gameTerm: "Second Action" },
+  { id: "shake", name: "Shake", aliases: [], side: "offense", studyTerm: "Shake", gameTerm: "Shake", diagram: "shake" },
+  { id: "short-corner", name: "Short Corner", aliases: [], studyTerm: "Short Corner" },
+  { id: "short-roll", name: "Short Roll", aliases: [], side: "offense", studyTerm: "Short Roll", gameTerm: "Short Roll", diagram: "shortRoll" },
+  { id: "shuffle", name: "Shuffle", aliases: [], studyTerm: "Shuffle" },
+  { id: "side", name: "Side", aliases: [], studyTerm: "Side" },
+  { id: "single-gap", name: "Single Gap", aliases: [], side: "offense", studyTerm: "Single Gap", gameTerm: "Single Gap" },
+  { id: "skip-pass", name: "Skip Pass", aliases: [], side: "offense", studyTerm: "Skip Pass", gameTerm: "Skip Pass", diagram: "skipPass" },
+  { id: "slip", name: "Slip", aliases: ["Slip Screen"], side: "offense", studyTerm: "Slip (Slip Screen)", gameTerm: "Slip", diagram: "slip" },
+  { id: "slob", name: "SLOB", aliases: [], side: "offense", studyTerm: "SLOB", gameTerm: "SLOB" },
+  { id: "slot", name: "Slot", aliases: [], side: "offense", studyTerm: "Slot", gameTerm: "Slot", diagram: "slot" },
+  { id: "spain", name: "Spain", aliases: ["Spain PnR"], side: "offense", studyTerm: "Spain (Spain PnR)", gameTerm: "Spain", diagram: "spain" },
+  { id: "specials", name: "Specials", aliases: [], studyTerm: "Specials" },
+  { id: "stack", name: "Stack", aliases: [], studyTerm: "Stack" },
+  { id: "stagger", name: "Stagger", aliases: [], side: "offense", studyTerm: "Stagger", gameTerm: "Stagger", diagram: "stagger" },
+  { id: "step-up", name: "Step-Up", aliases: [], studyTerm: "Step-Up" },
+  { id: "strongside", name: "Strongside", aliases: [], side: "offense", studyTerm: "Strongside", gameTerm: "Strongside", diagram: "strongside" },
+  { id: "stunt", name: "Stunt", aliases: [], side: "defense", studyTerm: "Stunt", gameTerm: "Stunt", diagram: "stunt" },
+  { id: "switch", name: "Switch", aliases: [], side: "defense", studyTerm: "Switch", gameTerm: "Switch", diagram: "switch" },
+  { id: "tag", name: "Tag", aliases: [], side: "defense", studyTerm: "Tag", gameTerm: "Tag", diagram: "tag" },
+  { id: "through", name: "Through", aliases: ["Thru"], studyTerm: "Through (Thru)" },
+  { id: "top-lock", name: "Top Lock", aliases: [], side: "defense", studyTerm: "Top Lock", gameTerm: "Top Lock", diagram: "topLock" },
+  { id: "triple-gap", name: "Triple Gap", aliases: [], side: "offense", studyTerm: "Triple Gap", gameTerm: "Triple Gap" },
+  { id: "twist", name: "Twist", aliases: [], studyTerm: "Twist", play: "horns-twist" },
+  { id: "two-out", name: "Two-Out", aliases: [], studyTerm: "Two-Out" },
+  { id: "ucla", name: "UCLA", aliases: ["UCLA Cut"], side: "offense", studyTerm: "UCLA", gameTerm: "UCLA Cut", play: "ucla-cut" },
+  { id: "under", name: "Under", aliases: [], side: "defense", studyTerm: "Under", gameTerm: "Under" },
+  { id: "up", name: "Up", aliases: [], studyTerm: "Up" },
+  { id: "veer", name: "Veer", aliases: [], side: "offense", studyTerm: "Veer", gameTerm: "Veer", play: "veer" },
+  { id: "weak", name: "Weak", aliases: [], side: "defense", studyTerm: "Weak", gameTerm: "Weak" },
+  { id: "weakside", name: "Weakside", aliases: [], side: "defense", studyTerm: "Weakside", gameTerm: "Weakside", diagram: "weakside" },
+  { id: "weakside-i", name: "Weakside I", aliases: [], side: "defense", studyTerm: "Weakside I", gameTerm: "Weakside I" },
+  { id: "wedge", name: "Wedge", aliases: [], side: "offense", studyTerm: "Wedge", gameTerm: "Wedge" },
+  { id: "wide", name: "Wide", aliases: [], studyTerm: "Wide" },
+  { id: "wing", name: "Wing", aliases: [], side: "offense", studyTerm: "Wing", gameTerm: "Wing", diagram: "wing" },
+  { id: "x-cut", name: "X-Cut", aliases: [], side: "offense", studyTerm: "X-Cut", gameTerm: "X-Cut" },
+  { id: "x-out", name: "X-Out", aliases: [], side: "defense", studyTerm: "X-Out", gameTerm: "X-Out" },
+  { id: "zipper", name: "Zipper", aliases: [], side: "offense", studyTerm: "Zipper", gameTerm: "Zipper", diagram: "zipper" },
+  { id: "zoom", name: "Zoom", aliases: [], side: "offense", studyTerm: "Zoom", gameTerm: "Zoom", play: "zoom" },
+];
+
+// Checked once when the module loads, so a bad record fails the build and the tests.
+export const concepts: Concept[] = z.array(conceptSchema).parse(data);
+
+const norm = (s: string) => s.replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
+
+const byId = new Map(concepts.map((c) => [c.id, c]));
+const byName = new Map<string, Concept>();
+for (const c of concepts) {
+  for (const n of [c.name, ...c.aliases, c.studyTerm, c.gameTerm]) if (n) byName.set(norm(n), c);
+}
+
+export const conceptById = (id: string): Concept | null => byId.get(id) ?? null;
+// Find a concept by any name it goes by: the universal name, an alias, or how a file spells it.
+export const conceptFor = (term: string): Concept | null => byName.get(norm(term)) ?? null;
