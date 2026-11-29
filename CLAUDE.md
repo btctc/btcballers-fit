@@ -49,6 +49,7 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Even front and odd front describe a zone defense. Even front is usually a 2-3. Odd front is
     usually a 3-2 or a 1-3-1.
   - Two-Out, In and Out are removed and stay out.
+  - Dunker Spot and Short Corner can be treated as similar. One entry, "Dunker Spot (Short Corner)".
   - Loop, Knife and X-Cut are terms he uses. Keep them even though no published source lists them.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.

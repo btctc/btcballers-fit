@@ -1,6 +1,10 @@
 # Concept review batch 3
 
-For Coach T. 20 concepts. One decision needed. Nothing here has been changed on the site.
+For Coach T. 20 concepts.
+
+**Status: closed 2026-11-29.** Coach T approved the batch and ruled that Dunker Spot and Short
+Corner can be treated as similar. They are now one entry, "Dunker Spot (Short Corner)". The other
+19 stay as written.
 
 Sources: AD = The Basketball Action Dictionary, BD = The Basketball Dictionary (Dylan Murphy), FIBA = FIBA Europe Basketball Terminology. Notes are in my words. I read the sources through a tool that summarizes pages, so the wording should be checked by hand before licensing.
 

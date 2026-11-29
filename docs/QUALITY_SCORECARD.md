@@ -46,7 +46,7 @@ Last filled in: 2026-11-29, Phase 0.
 | B6 | No real player or team names in game content | Content tests | Yes | Word list check only |
 | B7 | Every concept has two sources recorded | Phase 1 data | No | Sources are not stored per concept yet |
 | B8 | Plays approved by Coach T | Coach T | 0 of 33 | |
-| B9 | Concepts taken through a review batch with Coach T | Review files | 40 of 171 | Batches 1 and 2 closed. No Coach-approved tag is used, at his request. |
+| B9 | Concepts taken through a review batch with Coach T | Review files | 60 of 170 | Batches 1, 2 and 3 closed. No Coach-approved tag is used, at his request. |
 
 ## Business readiness
 

@@ -76,7 +76,7 @@ export const glossarySections: GlossarySection[] = [
       { term: "Drive", definition: "Attack the basket with the dribble." },
       { term: "Drop", definition: "Pick-and-roll coverage where the screener's defender sits below the screen and backs up as the ballhandler comes off it." },
       { term: "Duck In", definition: "A quick seal into the post to receive the ball with inside position." },
-      { term: "Dunker Spot", definition: "The spot along the baseline just outside the lane, where a big waits for a drop-off pass or a lob when the drive draws help." },
+      { term: "Dunker Spot (Short Corner)", definition: "The spot along the baseline just outside the lane, where a big waits for a drop-off pass or a lob when the drive draws help. Many coaches call it the short corner." },
     ],
   },
   {
@@ -237,7 +237,6 @@ export const glossarySections: GlossarySection[] = [
       { term: "Screen Angle", definition: "The direction a screen faces, which decides where the ballhandler can go." },
       { term: "Second Action", definition: "What the offense flows into when the first action is stopped, before the defense can reset." },
       { term: "Shake", definition: "Lift from the corner up to the wing as the roller dives, so the defender who helps on the roll cannot get back to you." },
-      { term: "Short Corner", definition: "The spot close to the baseline just outside the lane. Also called the dunker spot." },
       { term: "Short Roll", definition: "The screener stops the roll near the free-throw line to catch the ball and make the next play." },
       { term: "Shuffle", definition: "A continuous cutting offense or a shuffle-style cut." },
       { term: "Side", definition: "A side of the court or a side ball screen." },
