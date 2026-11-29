@@ -9,7 +9,7 @@ import { plays, playIdFor } from "@/lib/plays";
 const bare = (s: string) => s.replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
 const glossary = glossarySections.flatMap((s) => s.entries.map((e) => ({ ...e, letter: s.letter })));
 // Coach T ruled these are not basketball terms. They must not come back.
-const REMOVED = ["hustle", "pass", "shoot", "portugal", "utah", "fist", "jet", "rocket", "war cutters", "bubble", "shadow", "shadow defense", "step-out", "freeze", "run", "double", "cross", "post double teams"];
+const REMOVED = ["hustle", "pass", "shoot", "two-out", "in", "out", "portugal", "utah", "fist", "jet", "rocket", "war cutters", "bubble", "shadow", "shadow defense", "step-out", "freeze", "run", "double", "cross", "post double teams"];
 const DASH = /—|–/;
 
 describe("IQ Game terms", () => {

@@ -2,13 +2,17 @@
 
 For Coach T. 20 concepts.
 
-**Coach T's rulings so far (2026-11-29):**
+**Status: closed 2026-11-29.** Coach T's rulings:
 
-- 5, 6, 7 (Two-Out, In, Out): cut.
+- 1, 2, 3 (Loop, Knife, X-Cut): keep. He uses them. No published source lists them, so they are
+  recorded as his terms.
 - 4 (Even Front): it is a zone defense term. Even front is usually a 2-3. Odd front is usually a
   3-2 or a 1-3-1. Even Front was redefined and Odd Front was added.
+- 5, 6, 7 (Two-Out, In, Out): cut.
+- 9 (Up): renamed Up Screen with the tighter definition.
+- 8 and 10 to 20: keep as written.
 
-Still open: 1 to 3 (Loop, Knife, X-Cut) and 8 to 20.
+The purpose, cues and mistakes lines are still drafts and are not shown on the site.
 
 ## How to answer
 

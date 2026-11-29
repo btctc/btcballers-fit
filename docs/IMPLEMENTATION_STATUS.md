@@ -29,7 +29,7 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | Review statuses | In place | Draft, or source-supported when two published sources are recorded. No Coach-approved tag is used. |
 | Screens actually using the registry | Not started | The site looks and works the same. This is data only so far. |
 | First review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_01.md`. Sources recorded on each concept. 6 need a decision, 14 match the sources. |
-| Second review batch of 20 concepts | With Coach T | `docs/reviews/BATCH_02.md`. 7 terms have no source and are recommended for cutting. |
+| Second review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_02.md`. 3 terms cut, Even Front fixed, Odd Front added, Up renamed Up Screen. |
 | Possession data that works for 2D and 3D | Not started | |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,

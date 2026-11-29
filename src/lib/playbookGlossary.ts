@@ -86,7 +86,7 @@ export const glossarySections: GlossarySection[] = [
       { term: "Elbow", definition: "The area where the free-throw line meets the lane line." },
       { term: "Elevator (Gate)", definition: "Two screeners open like doors for a cutter, then close the gap behind the cutter." },
       { term: "Empty", definition: "No offensive player is in the corner nearest the ball screen." },
-      { term: "Even Front", definition: "An offensive alignment with balanced spacing across the top and wings." },
+      { term: "Even Front", definition: "A zone defense with two defenders across the top, usually a 2-3." },
       { term: "Exchange", definition: "Two or more players swap spots through cuts, screens, or coordinated movement." },
       { term: "Extra Pass", definition: "Passing up a good shot to get a teammate a better one." },
     ],
@@ -133,7 +133,6 @@ export const glossarySections: GlossarySection[] = [
     letter: "I",
     entries: [
       { term: "Ice", definition: "Coverage on a side ball screen where the on-ball defender pushes the ballhandler toward the sideline and keeps them from using the screen." },
-      { term: "In", definition: "Cutting, passing, or attacking toward the paint." },
       { term: "Inside", definition: "Playing or positioning in the paint or post area." },
       { term: "Isolation (Iso)", definition: "Clear space for one player to attack a defender 1-on-1." },
       { term: "Iverson (Iverson Cut)", definition: "A cut from one wing to the other across the top, usually over two bigs at the elbows." },
@@ -183,10 +182,10 @@ export const glossarySections: GlossarySection[] = [
   {
     letter: "O",
     entries: [
+      { term: "Odd Front", definition: "A zone defense with one or three defenders across the top, usually a 3-2 or a 1-3-1." },
       { term: "Off-Ball", definition: "Defense on a player who does not have the ball: seeing both ball and man, denying, and helping." },
       { term: "Oklahoma", definition: "A Double Drag where the second screener then screens for the first screener, who comes back toward the ball." },
       { term: "On-Ball", definition: "Defense on the player who has the ball." },
-      { term: "Out", definition: "Passing, cutting, or spacing away from the paint toward the perimeter." },
       { term: "Outlet", definition: "The first pass after a defensive rebound that starts transition." },
       { term: "Over", definition: "Pick-and-roll coverage where the on-ball defender fights over the top of the screen." },
     ],
@@ -265,7 +264,6 @@ export const glossarySections: GlossarySection[] = [
       { term: "Top Lock", definition: "Standing between a shooter and the screen so they cannot use it." },
       { term: "Triple Gap", definition: "Your nearest teammate is three passes away. The biggest driving lane on the floor. Attack it." },
       { term: "Twist", definition: "The ballhandler uses two ball screens from two different teammates, set in opposite directions. Often run out of Horns." },
-      { term: "Two-Out", definition: "An offensive alignment with two players positioned on the perimeter." },
     ],
   },
   {
@@ -273,7 +271,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "UCLA", definition: "A backscreen for a player to cut from the slot to the basket after passing to the wing." },
       { term: "Under", definition: "Pick-and-roll coverage where the on-ball defender slides underneath the screen." },
-      { term: "Up", definition: "Movement or screening upward toward the top of the floor." },
+      { term: "Up Screen", definition: "A screen set by a player coming up from the low post toward the slot or the top of the key." },
     ],
   },
   {

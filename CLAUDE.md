@@ -46,6 +46,10 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - "Hustle", "Pass" and "Shoot" are not basketball terms and stay out.
   - Down: you can Down a pick and roll, which is like Ice. A down screen is not always a pindown.
     Down, Down Screen and Pindown are three separate terms.
+  - Even front and odd front describe a zone defense. Even front is usually a 2-3. Odd front is
+    usually a 3-2 or a 1-3-1.
+  - Two-Out, In and Out are removed and stay out.
+  - Loop, Knife and X-Cut are terms he uses. Keep them even though no published source lists them.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.
 - Every play shows the defense and has at least three reads.
