@@ -3,8 +3,10 @@ import GlossaryDiagram from "@/components/GlossaryDiagram";
 import PlayBoard from "@/components/PlayBoard";
 import PlaybookDock from "@/components/PlaybookDock";
 import PnrLab from "@/components/PnrLab";
+import StudySearch from "@/components/StudySearch";
 import PlaybookQuiz from "@/components/PlaybookQuiz";
 import { conceptFor } from "@/lib/concepts";
+import type { SearchItem } from "@/lib/studySearch";
 import { studyDiagramFor, type DiagramKey } from "@/lib/diagrams";
 import { glossaryEntryCount, glossarySections } from "@/lib/playbookGlossary";
 import { playIdFor, plays } from "@/lib/plays";
@@ -50,6 +52,14 @@ const actionStudyLinks: Record<string, string> = Object.fromEntries(
   [...new Set(plays.flatMap((p) => p.actions))].flatMap((a) => {
     const c = actionConcept(a);
     return c?.studyTerm ? [[a, anchor(c.id)]] : [];
+  }),
+);
+
+// What the Study hall search looks through: every entry, under every name it goes by.
+const searchItems: SearchItem[] = glossarySections.flatMap((s) =>
+  s.entries.flatMap((e) => {
+    const c = conceptFor(e.term);
+    return c ? [{ id: c.id, term: e.term, names: [c.name, ...c.aliases], definition: e.definition }] : [];
   }),
 );
 
@@ -127,6 +137,7 @@ export default function PlaybookPage() {
         </aside>
 
         <div className="min-w-0 space-y-12">
+          <StudySearch items={searchItems} />
           {glossarySections.map((section) => (
             <section key={section.letter} id={`letter-${section.letter.toLowerCase()}`} className="scroll-mt-28">
               <div className="flex items-baseline gap-4 border-b border-white/10 pb-4">

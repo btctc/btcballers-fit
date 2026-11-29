@@ -12,6 +12,7 @@ copyleft (no GPL or AGPL), so none of it forces our own code to be open.
 | react-dom | 19.3.1 | MIT | UI |
 | sharp | 0.35.6 | Apache-2.0 | Image resizing at build time |
 | zod | 4.x | MIT | Checks the concept registry at build time, and later any imported file |
+| fuse.js | 7.5.0 | Apache-2.0 | Study hall search that forgives typos |
 
 ## Build and test tools only (never shipped)
 
