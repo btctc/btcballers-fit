@@ -1504,10 +1504,11 @@ export const playIdFor = (term: string): string | null => playForTerm[term.repla
 // Pass timing inside one step. The order is always: the defense shows what it is doing,
 // then the ball leaves, then it lands as the cutter arrives, then the other defenders react
 // to where the ball went. Nobody on defense moves to a pass that has not been thrown yet.
-const PASS_SHARE = 0.3; // a pass takes this share of one step
-const COMMIT = 0.5; // a defender showing a coverage is in place by here
-const LEAVE = 0.55; // the ball leaves the passer's hands
-const LEAVE_STILL = 0.2; // nobody is moving, so the pass can go early
+// The pass goes the moment the defense commits. Waiting any longer reads as a late pass.
+const PASS_SHARE = 0.25; // a pass takes this share of one step
+const COMMIT = 0.3; // a defender showing a coverage is in place by here
+const LEAVE = 0.33; // the ball leaves the passer's hands, right as the defense commits
+const LEAVE_STILL = 0.08; // nobody is moving, so the pass goes straight away
 
 const RIM: [number, number] = [250, 413];
 
