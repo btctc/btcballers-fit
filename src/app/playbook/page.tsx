@@ -2,9 +2,10 @@ import Link from "next/link";
 import GlossaryDiagram from "@/components/GlossaryDiagram";
 import PlayBoard from "@/components/PlayBoard";
 import PlaybookQuiz from "@/components/PlaybookQuiz";
-import { studyDiagramFor } from "@/lib/diagrams";
+import { conceptFor } from "@/lib/concepts";
+import { studyDiagramFor, type DiagramKey } from "@/lib/diagrams";
 import { glossaryEntryCount, glossarySections } from "@/lib/playbookGlossary";
-import { playIdFor } from "@/lib/plays";
+import { playIdFor, plays } from "@/lib/plays";
 import { allTerms, levels } from "@/lib/quiz";
 
 const shareTitle = "How well do you know the game? - BTC Ballers IQ Game";
@@ -29,6 +30,26 @@ export const metadata = {
     images: ["/og-quiz.png"],
   },
 };
+
+// The concept registry ties the three parts of this page together. These two maps are worked
+// out here on the server, so the games get plain links and the registry stays out of the
+// code a phone has to download.
+const anchor = (id: string) => `term-${id}`;
+const actionConcept = (action: string) => conceptFor(action) ?? conceptFor(action.replace(/ (screen|cut)$/i, ""));
+// IQ Game term -> its Study hall entry
+const gameStudyLinks: Record<string, string> = Object.fromEntries(
+  allTerms.flatMap((t) => {
+    const c = conceptFor(t.term);
+    return c?.studyTerm ? [[t.term, anchor(c.id)]] : [];
+  }),
+);
+// 5 on 5 action -> its Study hall entry
+const actionStudyLinks: Record<string, string> = Object.fromEntries(
+  [...new Set(plays.flatMap((p) => p.actions))].flatMap((a) => {
+    const c = actionConcept(a);
+    return c?.studyTerm ? [[a, anchor(c.id)]] : [];
+  }),
+);
 
 export default function PlaybookPage() {
   return (
@@ -58,11 +79,11 @@ export default function PlaybookPage() {
       </section>
 
       <section id="quiz" className="mt-14 scroll-mt-28">
-        <PlaybookQuiz />
+        <PlaybookQuiz studyLinks={gameStudyLinks} />
       </section>
 
       <section id="plays" className="mt-14 scroll-mt-28">
-        <PlayBoard />
+        <PlayBoard studyLinks={actionStudyLinks} />
       </section>
 
       <div className="mt-24 border-t border-white/10 pt-16">
@@ -104,11 +125,19 @@ export default function PlaybookPage() {
               </div>
               <dl className="mt-5 grid md:grid-cols-2 gap-px overflow-hidden border border-white/10 bg-btc-black">
                 {section.entries.map((entry) => {
-                  const play = studyDiagramFor(entry.term);
-                  const full = playIdFor(entry.term);
+                  const concept = conceptFor(entry.term);
+                  const play = (concept?.diagram as DiagramKey | undefined) ?? studyDiagramFor(entry.term);
+                  const full = concept?.play ?? playIdFor(entry.term);
+                  // other names the entry title does not already show
+                  const also = (concept?.aliases ?? []).filter((a) => !entry.term.toLowerCase().includes(a.toLowerCase()));
                   return (
-                    <div key={entry.term} className="bg-btc-black p-5">
+                    <div
+                      key={entry.term}
+                      id={concept ? anchor(concept.id) : undefined}
+                      className="scroll-mt-28 bg-btc-black p-5 transition-colors duration-700 target:bg-btc-orange/15"
+                    >
                       <dt className="mono text-base text-btc-white">{entry.term}</dt>
+                      {also.length ? <div className="mt-1 text-sm text-btc-white/60">Also called {also.join(", ")}</div> : null}
                       <dd className="mt-3 text-base leading-relaxed text-btc-white/78">
                         {entry.definition}
                         {full ? <GlossaryDiagram playId={full} /> : play ? <GlossaryDiagram name={play} /> : null}

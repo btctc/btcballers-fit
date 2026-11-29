@@ -45,9 +45,10 @@ type BoardProps = {
   next: Play; // the play that comes after this one
   onNext: () => void;
   autoRun: boolean; // arrived here from "Next play", so start right away
+  studyLinks: Record<string, string>; // action name -> Study hall entry id
 };
 
-function Board({ play, solved, onSolved, next, onNext, autoRun }: BoardProps) {
+function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: BoardProps) {
   const [option, setOption] = useState(0); // which read is on the board
   const stage = useMemo(() => toStage(play, option), [play, option]);
   const steps = useMemo(() => stepsFor(play, option), [play, option]);
@@ -407,11 +408,23 @@ function Board({ play, solved, onSolved, next, onNext, autoRun }: BoardProps) {
         <div className="mt-4">
           <div className="label">Built from</div>
           <ul className="mt-2 flex flex-wrap gap-2">
-            {play.actions.map((a, i) => (
-              <li key={i} className="mono border border-white/15 px-2.5 py-1 text-xs text-btc-white/80">
-                {a}
-              </li>
-            ))}
+            {play.actions.map((a, i) =>
+              studyLinks[a] ? (
+                <li key={i}>
+                  <a
+                    href={`#${studyLinks[a]}`}
+                    title={`Study ${a}`}
+                    className="mono block border border-btc-orange/50 px-2.5 py-1 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
+                  >
+                    {a} <span aria-hidden="true">↓</span>
+                  </a>
+                </li>
+              ) : (
+                <li key={i} className="mono border border-white/15 px-2.5 py-1 text-xs text-btc-white/80">
+                  {a}
+                </li>
+              ),
+            )}
           </ul>
         </div>
 
@@ -513,7 +526,8 @@ function Board({ play, solved, onSolved, next, onNext, autoRun }: BoardProps) {
   );
 }
 
-export default function PlayBoard() {
+// studyLinks: for each action name, the id of its Study hall entry on this page (worked out on the server).
+export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<string, string> }) {
   const [category, setCategory] = useState<Category>("half");
   const [playId, setPlayId] = useState(plays.find((p) => p.category === "half" && p.level === 1)!.id);
   const [solved, setSolved] = useState<string[]>([]);
@@ -642,7 +656,7 @@ export default function PlayBoard() {
       </div>
 
       <div className="mt-6">
-        <Board key={`${play.id}-${startKey}`} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} next={nextPlay} onNext={goNext} autoRun={auto} />
+        <Board key={`${play.id}-${startKey}`} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} next={nextPlay} onNext={goNext} autoRun={auto} studyLinks={studyLinks} />
       </div>
     </div>
   );

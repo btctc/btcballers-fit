@@ -76,7 +76,7 @@ describe("Concept registry", () => {
   });
 
   it("concepts waiting on Coach T are the ones in an open review batch", () => {
-    // No batch is open right now.
-    expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id)).toEqual([]);
+    // docs/reviews/BATCH_03.md has one open question.
+    expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id).sort()).toEqual(["dunker-spot", "short-corner"]);
   });
 });

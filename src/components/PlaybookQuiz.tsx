@@ -282,7 +282,8 @@ function Confetti() {
 type Tally = { correct: number; total: number; xp: number; streak: number; best: number; bySide: Record<Side, [number, number]> };
 const ZERO: Tally = { correct: 0, total: 0, xp: 0, streak: 0, best: 0, bySide: { offense: [0, 0], defense: [0, 0] } };
 
-export default function PlaybookQuiz() {
+// studyLinks: for each game term, the id of its Study hall entry on this page (worked out on the server).
+export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<string, string> }) {
   const [save, setSave] = useState<Save>(EMPTY);
   const [view, setView] = useState<"levels" | "play" | "result">("levels");
   const [levelIndex, setLevelIndex] = useState(0);
@@ -656,6 +657,7 @@ export default function PlaybookQuiz() {
     const rankHas = masteredIn(save, level.terms);
     const gained = Math.max(0, rankHas - masteredAtStart);
     const moreToLearn = level.terms.length > 0 && rankHas < level.terms.length;
+    const toStudy = run.filter((x) => save.terms[x.term] === -1 && studyLinks[x.term]);
     return (
       <div ref={topRef} className={`${shell} scroll-mt-24 px-5 py-12 text-center sm:px-8 md:py-16`}>
         {passed ? <Confetti /> : null}
@@ -698,6 +700,23 @@ export default function PlaybookQuiz() {
                   ? `${level.terms.length - rankHas} more to go. Play again and you will get new words.`
                   : "You know every word in this rank."}
               </p>
+            </div>
+          ) : null}
+          {toStudy.length ? (
+            <div className="mx-auto mt-6 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">
+              <div className="label text-btc-orange">Study what you missed</div>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {toStudy.map((x) => (
+                  <li key={x.term}>
+                    <a
+                      href={`#${studyLinks[x.term]}`}
+                      className="mono block border border-btc-orange/50 px-2.5 py-1.5 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
+                    >
+                      {x.term} <span aria-hidden="true">↓</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           ) : null}
           <div className="mx-auto mt-6 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">

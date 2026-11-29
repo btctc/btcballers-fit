@@ -27,9 +27,10 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | Registry tests | Done | `tests/content.concepts.test.ts` |
 | The 8 spelling gaps from Phase 0 | 7 closed | Screen Angle has no Study hall entry. Coach T to give the wording. |
 | Review statuses | In place | Draft, or source-supported when two published sources are recorded. No Coach-approved tag is used. |
-| Screens actually using the registry | Not started | The site looks and works the same. This is data only so far. |
+| Screens using the registry | Done, on a preview | Study hall entries have their own link and show other names. 5 on 5 "Built from" chips and the IQ Game's missed terms link to the Study hall entry. The registry is used on the server only, so phones do not download it. |
 | First review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_01.md`. Sources recorded on each concept. 6 need a decision, 14 match the sources. |
 | Second review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_02.md`. 3 terms cut, Even Front fixed, Odd Front added, Up renamed Up Screen. |
+| Third review batch of 20 concepts | With Coach T | `docs/reviews/BATCH_03.md`. 19 match the sources. One question: Dunker Spot and Short Corner. |
 | Possession data that works for 2D and 3D | Not started | |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,
