@@ -40,7 +40,7 @@ Pindown). They are left as they are and go into the first review batch for Coach
 
 | Item | Status | Note |
 | --- | --- | --- |
-| Interactive 2D pick and roll | Built, on a preview | Pick and Roll Lab on the Playbook page. You are the ballhandler against Drop, Blitz, Switch or Under. The play freezes, you choose, and it keeps going to show what happens. Every choice is graded Optimal, Strong, Acceptable, Risky or Poor with the when, where and why. |
+| Interactive 2D pick and roll | Built, on a preview | Pick and Roll Lab on the Playbook page. You are the ballhandler against six looks: Low Drop, Drop with the big up, Drop with the big in between, Blitz, Switch and Under. Six choices. The play freezes, you choose, and it keeps going to show what happens. Every choice is graded Optimal, Strong, Acceptable, Risky or Poor with the when, where and why. |
 | Grades for the lab | With Coach T | `docs/reviews/PNR_LAB.md`. The best answers come from the Chalkboard. The other grades are drafts. |
 | Choosing by tapping a player on the court | Not started | Choices are buttons beside the court for now. |
 | Routes per feature, phone bottom nav, dashboard, search | Not started | |

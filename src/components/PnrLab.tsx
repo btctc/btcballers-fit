@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
-import { bestChoice, choices, coverages, FREEZE_AFTER, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
+import { bestChoices, choices, coverages, FREEZE_AFTER, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
 
 // The Pick and Roll Lab. You are the ballhandler. The defense shows a coverage, the play
 // freezes, you choose, and the play keeps going to show what happens.
@@ -163,7 +163,7 @@ export default function PnrLab() {
   // which step's words to show under the court
   const step = phase === "lead" || phase === "outcome" ? Math.min(moving, n - 1) : phase === "done" ? n - 1 : FREEZE_AFTER - 1;
   const outcome = choice ? coverage.outcomes[choice] : null;
-  const best = choices.find((x) => x.id === bestChoice(coverage))!;
+  const best = bestChoices(coverage).map((id) => choices.find((x) => x.id === id)!.label).join(", or ");
   const asking = phase === "frozen";
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
@@ -196,7 +196,7 @@ export default function PnrLab() {
               <div className="label text-btc-orange">How it works</div>
               <p className="mt-2 text-base leading-relaxed text-btc-white/85">
                 <span className="mono font-semibold text-btc-orange">1</span> Come off the screen and watch the defense.{" "}
-                <span className="mono font-semibold text-btc-orange">2</span> The play freezes. You choose: shoot, drive or pass.{" "}
+                <span className="mono font-semibold text-btc-orange">2</span> The play freezes. You choose how to score or who to pass to.{" "}
                 <span className="mono font-semibold text-btc-orange">3</span> The play keeps going and shows you what happens.
               </p>
               <button type="button" onClick={start} className={`answer-pulse mt-5 w-full sm:w-auto ${main}`}>
@@ -213,9 +213,9 @@ export default function PnrLab() {
             <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-4 sm:p-5">
               <div className="label text-btc-orange">Your decision</div>
               <p className="display mt-1 text-3xl md:text-4xl">What do you do?</p>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 {choices.map((x) => (
-                  <button key={x.id} type="button" onClick={() => choose(x.id)} className="border border-white/25 bg-btc-dim px-4 py-3.5 text-left text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange">
+                  <button key={x.id} type="button" onClick={() => choose(x.id)} className="border border-white/25 bg-btc-dim px-3 py-3 text-left text-[0.95rem] font-semibold leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base">
                     {x.label}
                   </button>
                 ))}
@@ -262,7 +262,7 @@ export default function PnrLab() {
                 {outcome.grade === "Optimal" ? null : (
                   <div className="grid grid-cols-[4.5rem_1fr] gap-2">
                     <dt className="label pt-0.5 text-btc-orange">Best</dt>
-                    <dd className="font-semibold">{best.label}</dd>
+                    <dd className="font-semibold">{best}</dd>
                   </div>
                 )}
               </dl>

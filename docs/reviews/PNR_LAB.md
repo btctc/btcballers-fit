@@ -5,14 +5,18 @@ bad decision, so they need your eye before this goes live.
 
 ## What is already yours
 
-The setup and the best answer for each coverage come straight from the High Pick and Roll play on
-the Chalkboard. A test fails if the lab and the Chalkboard ever disagree on the best answer.
+- **Drop depends on how low the big is** (your ruling, 2026-11-29). The lab shows three Drop
+  looks, and the athlete has to read the big's feet:
+  - Low Drop, big sinks all the way back to the rim: floater, or the pull-up before you reach him.
+  - Drop, big comes up to stop the ball: lob over the top to 5.
+  - Drop, big sits in between: pocket pass to 5 as he rolls.
+- **Blitz, Switch and Under** take their best answer from the High Pick and Roll play on the
+  Chalkboard. A test fails if the lab and the Chalkboard ever disagree.
 
 ## What is my draft
 
-Everything below the best answer: which choices are Strong, Acceptable, Risky or Poor, and the
-when / where / why lines. I wrote them from general pick-and-roll teaching. No published source
-grades decisions this way.
+Every grade that is not Optimal, and the when / where / why lines. I wrote them from general
+pick-and-roll teaching. No published source grades decisions this way.
 
 ## The scale
 
@@ -28,20 +32,22 @@ grades decisions this way.
 
 You are 1 with the ball. 5 set the screen. 2 is in the strong side corner.
 
-| Coverage | Shoot | Drive to the rim | Pass to 5 | Pass to 2 in the corner |
-| --- | --- | --- | --- | --- |
-| **Drop** (big stays back) | **Optimal.** Open pull-up. | Strong. Floater over the waiting big. | Risky. The big never left the paint. | Acceptable. 2 is guarded. |
-| **Blitz** (two on the ball) | Poor. Shot over two defenders. | Poor. Dribbling into the trap. | **Optimal.** Short roll, four on three. | Acceptable. Beats the trap but it is a long pass. |
-| **Switch** (defenders trade) | Acceptable. Pull-up over a taller defender. | Strong. Beat the slower big off the dribble. | **Optimal.** 5 at the rim against a guard. | Acceptable. Both mismatches go unused. |
-| **Under** (your defender goes under) | **Optimal.** Open three behind the screen. | Risky. He is already in your path. | Risky. 5 is guarded the whole way. | Acceptable. Passed up an open three. |
+| Coverage | Shoot | Floater | Drive to the rim | Pocket pass to 5 | Lob to 5 | Pass to 2 (corner) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Low Drop** | **Optimal** | **Optimal** | Risky | Risky | Poor | Acceptable |
+| **Drop, big steps up** | Risky | Risky | Risky | Strong | **Optimal** | Acceptable |
+| **Drop, big in between** | Strong | Strong | Risky | **Optimal** | Risky | Acceptable |
+| **Blitz** | Poor | Poor | Poor | **Optimal** | Risky | Acceptable |
+| **Switch** | Acceptable | Acceptable | Strong | **Optimal** | **Optimal** | Acceptable |
+| **Under** | **Optimal** | Risky | Risky | Risky | Risky | Acceptable |
 
-## Questions I would ask you
+## Calls I am least sure of
 
-1. **Drop, drive:** is a floater against a dropping big Strong, or only Acceptable for the ages you train?
-2. **Drop, pass to 5:** I graded it Risky because on the Chalkboard the big stays back. Many coaches teach the pocket pass as a real counter to Drop. Should it be Strong?
-3. **Blitz, corner pass:** Acceptable, or Strong because any pass that beats a trap is a win?
-4. **Switch, drive:** should attacking the big be equal to throwing it inside to 5?
-5. **Choices:** four today (shoot, drive, pass to 5, pass to 2). Do you want a fifth, such as swinging it to 4 to reset?
+1. **Drop, big steps up, pocket pass:** Strong. Should it be equal to the lob?
+2. **Drop, big in between, shoot and floater:** both Strong. Too generous?
+3. **Low Drop, lob:** Poor, because the big is standing where the lob lands. Fair?
+4. **Switch:** pocket pass and lob are both Optimal, since either gets 5 the ball at the rim against a guard. Should the drive at the big be equal to them?
+5. **Blitz, corner pass:** Acceptable. Or Strong, because any pass that beats a trap is a win?
 
 ## When, where, why
 
@@ -49,7 +55,9 @@ Shown after every choice, right or wrong.
 
 | Coverage | When | Where | Why |
 | --- | --- | --- | --- |
-| Drop | The big backs up and stays below the screen. Your defender is trailing behind you. | The open space is right in front of you, between you and the big. | Nobody is up on the ball. The big is protecting the rim, so the pull-up is the shot the defense is giving you. |
+| Low Drop | The big sinks all the way back to the rim. Your defender is trailing behind you. | The open space is in front of the big, from the elbow down to the middle of the lane. | The big is giving you everything in front of him to protect the rim. Score before you reach him: the floater, or the pull-up. |
+| Drop, big steps up | The big comes up toward you to stop the ball. | The open space is behind the big, at the rim. | The big can not guard you and the roller at once. He stepped up to you, so 5 is alone behind him. Throw it over the top. |
+| Drop, big in between | The big is in between. He has not come up to you and he has not gone back to the rim. | The open space is the gap between the big and your trailing defender. | A big in between is guarding nobody yet. Hit 5 early through the gap, before the big can choose. |
 | Blitz | The big jumps out above the screen. Two defenders are on the ball. | The open space is behind the trap, in the middle of the floor near the free-throw line. | Two on the ball means one of your teammates is open. 5 on the short roll gets it with four attackers against three defenders. |
 | Switch | The two defenders trade players. A big is guarding you and a guard is guarding 5. | There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him. | 5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best. |
 | Under | Your defender goes under the screen instead of chasing you over it. | The open space is right where you are standing, behind the screen. | While your defender is under the screen, nobody can contest you. Shoot before he gets back. |

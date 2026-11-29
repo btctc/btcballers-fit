@@ -1,12 +1,17 @@
 // The Pick and Roll Lab: you are the ballhandler. The defense shows a coverage, the play
 // freezes, and you choose what to do. Then the play keeps going and shows what happens.
 //
-// The setup and the four coverages come from the "High Pick and Roll" play on the Chalkboard,
-// so the best answer for each coverage is the one already taught there.
+// The setup and the coverages come from the "High Pick and Roll" play on the Chalkboard.
 //
-// REVIEW STATUS: the grades below the best answer (Strong, Acceptable, Risky, Poor) and the
-// when / where / why lines are drafts written from general pick-and-roll teaching. They are
-// waiting on Coach T. See docs/reviews/PNR_LAB.md.
+// Coach T, 2026-11-29: Drop is not one thing. The right play depends on how low the big is.
+//   Low Drop, big sinks all the way back to the rim -> floater, or the pull-up before you reach him
+//   Drop, big comes up to stop the ball             -> lob over the top to 5
+//   Drop, big sits in between                       -> pocket pass to 5 as he rolls
+// The ballhandler reads the big's feet. If he stays back, you score. If he steps up, 5 scores.
+//
+// REVIEW STATUS: the best answers above are Coach T's. The best answers for Blitz, Switch and
+// Under come from the Chalkboard. Every other grade (Strong, Acceptable, Risky, Poor) and the
+// when / where / why lines are drafts waiting on him. See docs/reviews/PNR_LAB.md.
 
 import type { StagePlay } from "@/components/CourtStage";
 import { toStage, type Play, type Step } from "@/lib/plays";
@@ -16,9 +21,11 @@ export type Grade = (typeof grades)[number];
 
 export const choices = [
   { id: "shoot", label: "Shoot" },
+  { id: "floater", label: "Floater" },
   { id: "drive", label: "Drive to the rim" },
-  { id: "roller", label: "Pass to 5" },
-  { id: "corner", label: "Pass to 2 in the corner" },
+  { id: "pocket", label: "Pocket pass to 5" },
+  { id: "lob", label: "Lob to 5" },
+  { id: "corner", label: "Pass to 2 (corner)" },
 ] as const;
 export type ChoiceId = (typeof choices)[number]["id"];
 
@@ -40,61 +47,151 @@ export type Coverage = {
 
 const start: Play["start"] = { "1": [250, 140], "2": [480, 420], "3": [20, 420], "4": [110, 222], "5": [300, 235] };
 const lead: Step = { say: "5 sets a ball screen for you at the top.", go: { "5": [286, 176] }, screen: ["5"] };
-const toCorner = (say: string): Step => ({ say, pass: "2" });
+const corner = (result: string): Outcome => ({
+  grade: "Acceptable",
+  steps: [{ say: "You pass to 2 in the corner. His defender never left him.", pass: "2" }],
+  result,
+});
+// you come off the screen with your defender trailing over the top
+const off: NonNullable<Step["go"]> = { "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184] };
 
 export const coverages: Coverage[] = [
   {
-    id: "drop",
-    name: "Drop",
-    show: { say: "You come off the screen. The defender on 5 backs up toward the paint.", go: { "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184], "x5": [318, 298] } },
-    when: "The big backs up and stays below the screen. Your defender is trailing behind you.",
-    where: "The open space is right in front of you, between you and the big.",
-    why: "Nobody is up on the ball. The big is protecting the rim, so the pull-up is the shot the defense is giving you.",
+    id: "low-drop",
+    name: "Low Drop",
+    show: { say: "You come off the screen. The big sinks all the way back to the rim.", go: { ...off, "x5": [300, 366] } },
+    when: "The big sinks all the way back to the rim. Your defender is trailing behind you.",
+    where: "The open space is in front of the big, from the elbow down to the middle of the lane.",
+    why: "The big is giving you everything in front of him to protect the rim. Score before you reach him: the floater, or the pull-up.",
     outcomes: {
+      floater: {
+        grade: "Optimal",
+        steps: [{ say: "You get into the lane and float it up before you reach the big.", go: { "1": [338, 262, 322, 306], "5": [262, 280, 232, 360], "x5": [300, 368] } }],
+        result: "A floater in the space the big gave up. He never left the rim.",
+      },
       shoot: {
         grade: "Optimal",
-        steps: [{ say: "5 rolls. You pull up in the space the big left and shoot.", go: { "5": [300, 290, 280, 372], "x5": [296, 346], "1": [342, 236] } }],
-        result: "Open pull-up jumper. This is the shot Drop gives up.",
+        steps: [{ say: "5 rolls. You pull up in the space the big left and shoot.", go: { "5": [300, 280, 268, 330], "1": [342, 236], "x5": [292, 372] } }],
+        result: "Open pull-up jumper. Nobody is up on the ball.",
       },
       drive: {
-        grade: "Strong",
-        steps: [{ say: "You keep driving. The big is waiting in the paint, so you shoot a floater before you reach him.", go: { "1": [338, 262, 318, 318], "5": [262, 280, 226, 372], "x5": [308, 352] } }],
-        result: "A floater over the big. A good shot, but harder than the open pull-up you passed up.",
-      },
-      roller: {
         grade: "Risky",
-        steps: [{ say: "5 rolls and you pass. The big never left the paint.", go: { "5": [300, 290, 284, 360], "x5": [296, 388] }, pass: "5" }],
-        result: "5 catches it with the big standing between him and the rim. Tough finish.",
+        steps: [{ say: "You drive all the way to the rim. The big is standing there waiting.", go: { "1": [338, 270, 314, 372], "5": [262, 280, 226, 366], "x5": [296, 394] } }],
+        result: "You took it into the one place the big was guarding.",
       },
-      corner: {
-        grade: "Acceptable",
-        steps: [toCorner("You pass to 2 in the corner. His defender never left him.")],
-        result: "Safe pass, but 2 is guarded. You gave the advantage back.",
+      pocket: {
+        grade: "Risky",
+        steps: [{ say: "5 rolls and you bounce it to him. The big is still at the rim.", go: { "5": [300, 280, 282, 342], "x5": [286, 376] }, pass: "5" }],
+        result: "5 catches it with the big standing between him and the rim.",
       },
+      lob: {
+        grade: "Poor",
+        steps: [{ say: "5 rolls and you throw the lob. The big never left the rim.", go: { "5": [300, 280, 270, 372], "x5": [284, 396] }, pass: "5" }],
+        result: "You threw it to where the big was standing. Likely a turnover.",
+      },
+      corner: corner("Safe pass, but 2 is guarded. You gave the advantage back."),
+    },
+  },
+  {
+    id: "drop-up",
+    name: "Drop, big steps up",
+    show: { say: "You come off the screen. The big comes up to stop the ball.", go: { ...off, "x5": [344, 246] } },
+    when: "The big comes up toward you to stop the ball.",
+    where: "The open space is behind the big, at the rim.",
+    why: "The big can not guard you and the roller at once. He stepped up to you, so 5 is alone behind him. Throw it over the top.",
+    outcomes: {
+      lob: {
+        grade: "Optimal",
+        steps: [{ say: "5 rolls behind the big. You throw the lob over the top.", go: { "5": [300, 280, 274, 382], "x5": [346, 242] }, pass: "5" }],
+        result: "5 catches the lob at the rim with the big still up on you.",
+      },
+      pocket: {
+        grade: "Strong",
+        steps: [{ say: "5 rolls and you bounce it past the big.", go: { "5": [300, 270, 296, 318], "x5": [346, 242] }, pass: "5" }],
+        result: "5 catches it on the move behind the big. Good, though the lob over the top was the easier pass.",
+      },
+      shoot: {
+        grade: "Risky",
+        steps: [{ say: "You pull up with the big right in front of you.", go: { "x5": [350, 236] } }],
+        result: "A jumper over a big who came up to take it away.",
+      },
+      floater: {
+        grade: "Risky",
+        steps: [{ say: "You try a floater, but the big is already up on you.", go: { "1": [348, 232], "x5": [344, 260] } }],
+        result: "No room for the floater. The big is too close.",
+      },
+      drive: {
+        grade: "Risky",
+        steps: [{ say: "You try to go around the big. He slides and cuts you off.", go: { "1": [374, 246, 360, 288], "x5": [352, 314] } }],
+        result: "The big stayed in front. You are stuck with the ball and 5 was open.",
+      },
+      corner: corner("Safe pass, but 5 was open behind the big."),
+    },
+  },
+  {
+    id: "drop-between",
+    name: "Drop, big in between",
+    show: { say: "You come off the screen. The big sits in between, not up on you and not back at the rim.", go: { ...off, "x5": [324, 290] } },
+    when: "The big is in between. He has not come up to you and he has not gone back to the rim.",
+    where: "The open space is the gap between the big and your trailing defender.",
+    why: "A big in between is guarding nobody yet. Hit 5 early through the gap, before the big can choose.",
+    outcomes: {
+      pocket: {
+        grade: "Optimal",
+        steps: [{ say: "5 rolls into the gap. You bounce it to him between the two defenders.", go: { "5": [296, 250, 292, 322], "x5": [330, 292] }, pass: "5" }],
+        result: "5 catches the pocket pass on the move with the big beside him, not in front.",
+      },
+      floater: {
+        grade: "Strong",
+        steps: [{ say: "You stop short and float it over the big.", go: { "1": [346, 246], "x5": [326, 288], "5": [262, 270, 236, 352] } }],
+        result: "A floater over a big who is not all the way up. A fair shot.",
+      },
+      shoot: {
+        grade: "Strong",
+        steps: [{ say: "The big is not up on you, so you pull up and shoot.", go: { "1": [342, 232], "x5": [322, 292], "5": [262, 270, 236, 352] } }],
+        result: "A clean look, but 5 was open on the roll for something closer.",
+      },
+      lob: {
+        grade: "Risky",
+        steps: [{ say: "5 rolls and you throw the lob. The big sinks back with him.", go: { "5": [296, 280, 274, 382], "x5": [306, 356] }, pass: "5" }],
+        result: "The big was low enough to get back under the lob.",
+      },
+      drive: {
+        grade: "Risky",
+        steps: [{ say: "You drive at the big. He backs up and stays between you and the rim.", go: { "1": [340, 262, 324, 316], "x5": [314, 344], "5": [262, 270, 232, 360] } }],
+        result: "The big kept you in front of him. A tough shot over size.",
+      },
+      corner: corner("Safe pass, but 5 was open through the gap."),
     },
   },
   {
     id: "blitz",
     name: "Blitz",
-    show: { say: "You come off the screen. The defender on 5 jumps out above the screen and two defenders trap you.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
+    show: { say: "You come off the screen. The big jumps out above the screen and two defenders trap you.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
     when: "The big jumps out above the screen. Two defenders are on the ball.",
     where: "The open space is behind the trap, in the middle of the floor near the free-throw line.",
     why: "Two on the ball means one of your teammates is open. 5 on the short roll gets it with four attackers against three defenders.",
     outcomes: {
-      roller: {
+      pocket: {
         grade: "Optimal",
         steps: [{ say: "5 stops his roll near the free-throw line. You pass out of the trap to him.", go: { "5": [300, 262], "x5": [372, 206] }, pass: "5" }],
         result: "5 catches the short roll with four attackers against three defenders.",
       },
-      corner: {
-        grade: "Acceptable",
-        steps: [{ say: "You throw over the trap to 2 in the corner. 5 slides to the free-throw line.", go: { "5": [300, 262] }, pass: "2" }],
-        result: "You beat the trap, but it is a long pass. The defense has time to get back to 2.",
+      lob: {
+        grade: "Risky",
+        steps: [{ say: "5 rolls all the way and you throw the lob over the trap.", go: { "5": [300, 280, 278, 378], "x5": [372, 206] }, pass: "5" }],
+        result: "A long lob over two defenders. The weak side has time to get to it.",
       },
+      corner: { ...corner("You beat the trap, but it is a long pass. The defense has time to get back to 2."), steps: [{ say: "You throw over the trap to 2 in the corner. 5 slides to the free-throw line.", go: { "5": [300, 262] }, pass: "2" }] },
       shoot: {
         grade: "Poor",
         steps: [{ say: "You rise up to shoot with two defenders on you.", go: { "x5": [364, 202], "x1": [338, 186] } }],
         result: "A shot over two defenders. This is what the trap wants.",
+      },
+      floater: {
+        grade: "Poor",
+        steps: [{ say: "You try to get to a floater. There is no room with two defenders on you.", go: { "1": [350, 214], "x5": [366, 224], "x1": [334, 204] } }],
+        result: "You never got out of the trap.",
       },
       drive: {
         grade: "Poor",
@@ -111,10 +208,15 @@ export const coverages: Coverage[] = [
     where: "There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him.",
     why: "5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best.",
     outcomes: {
-      roller: {
+      lob: {
         grade: "Optimal",
-        steps: [{ say: "5 rolls with the smaller defender behind him and seals under the rim. You throw it inside.", go: { "5": [300, 290, 276, 384], "x1": [304, 300, 298, 352], "x5": [344, 240] }, pass: "5" }],
+        steps: [{ say: "5 rolls with the smaller defender behind him and seals under the rim. You throw it over the top.", go: { "5": [300, 290, 276, 384], "x1": [304, 300, 298, 352], "x5": [344, 240] }, pass: "5" }],
         result: "5 catches it at the rim against a smaller defender.",
+      },
+      pocket: {
+        grade: "Optimal",
+        steps: [{ say: "5 rolls with the smaller defender behind him. You bounce it to him on the way to the rim.", go: { "5": [300, 280, 290, 340], "x1": [306, 280, 304, 312], "x5": [344, 240] }, pass: "5" }],
+        result: "5 catches it going to the rim with a smaller defender on his back.",
       },
       drive: {
         grade: "Strong",
@@ -126,11 +228,12 @@ export const coverages: Coverage[] = [
         steps: [{ say: "You pull up over the big.", go: { "1": [350, 222], "x5": [344, 250] } }],
         result: "You got a shot, but over a taller, longer defender. You did not use the mismatch.",
       },
-      corner: {
+      floater: {
         grade: "Acceptable",
-        steps: [toCorner("You pass to 2 in the corner. His defender never left him.")],
-        result: "Safe pass, but both mismatches go unused.",
+        steps: [{ say: "You take two dribbles and float it over the big.", go: { "1": [354, 248], "x5": [346, 276], "5": [250, 150] } }],
+        result: "A floater over a taller defender. He can still bother it.",
       },
+      corner: corner("Safe pass, but both mismatches go unused."),
     },
   },
   {
@@ -146,20 +249,26 @@ export const coverages: Coverage[] = [
         steps: [{ say: "Your defender went under, so nobody is on the ball. You stop behind the screen and shoot the three." }],
         result: "Open three behind the screen.",
       },
-      corner: {
-        grade: "Acceptable",
-        steps: [toCorner("You pass to 2 in the corner. His defender never left him.")],
-        result: "Safe pass, but you passed up an open three.",
+      corner: corner("Safe pass, but you passed up an open three."),
+      floater: {
+        grade: "Risky",
+        steps: [{ say: "You go for a floater. Your defender went under, so he is already there.", go: { "1": [346, 214], "x1": [338, 242] } }],
+        result: "No room. The defender who went under beat you to the spot.",
       },
       drive: {
         grade: "Risky",
-        steps: [{ say: "You drive. Your defender went under, so he is already in your path.", go: { "1": [346, 226], "x1": [340, 256] } }],
+        steps: [{ say: "You drive. Your defender went under, so he is already in your path.", go: { "1": [358, 236, 350, 268], "x1": [342, 296] } }],
         result: "You drove straight into the defender who was waiting for you.",
       },
-      roller: {
+      pocket: {
         grade: "Risky",
-        steps: [{ say: "5 rolls and you pass. His defender never left him.", go: { "5": [298, 250, 286, 336] }, pass: "5" }],
+        steps: [{ say: "5 rolls and you bounce it to him. His defender never left him.", go: { "5": [298, 250, 286, 336] }, pass: "5" }],
         result: "5 is guarded the whole way. A hard pass into a crowd.",
+      },
+      lob: {
+        grade: "Risky",
+        steps: [{ say: "5 rolls and you throw the lob. His defender never left him.", go: { "5": [298, 260, 276, 380] }, pass: "5" }],
+        result: "5 is guarded the whole way. The lob has to be perfect.",
       },
     },
   },
@@ -189,4 +298,5 @@ export function labStage(c: Coverage, choice?: ChoiceId): StagePlay {
   return toStage(play, 0);
 }
 
-export const bestChoice = (c: Coverage): ChoiceId => choices.find((x) => c.outcomes[x.id].grade === "Optimal")!.id;
+// The best play, or plays. Some coverages have two answers that are both right.
+export const bestChoices = (c: Coverage): ChoiceId[] => choices.filter((x) => c.outcomes[x.id].grade === "Optimal").map((x) => x.id);

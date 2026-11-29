@@ -2,29 +2,43 @@
 // and the animation obeys the same rules as the Chalkboard.
 import { describe, expect, it } from "vitest";
 import { at } from "@/lib/courtMath";
-import { bestChoice, choices, coverages, FREEZE_AFTER, grades, labStage, labSteps } from "@/lib/pnrLab";
+import { bestChoices, choices, coverages, FREEZE_AFTER, grades, labStage, labSteps } from "@/lib/pnrLab";
 import { plays } from "@/lib/plays";
 
 const DASH = /—|–/;
 const onFloor = ([x, y]: number[]) => x >= 0 && x <= 500 && y >= 100 && y <= 462;
 
 describe("Pick and Roll Lab", () => {
-  it("has the four coverages taught on the Chalkboard, with the same best answer", () => {
+  it("has the coverages Coach T teaches, with his best answers", () => {
+    expect(coverages.map((c) => c.name)).toEqual(["Low Drop", "Drop, big steps up", "Drop, big in between", "Blitz", "Switch", "Under"]);
+    const best = Object.fromEntries(coverages.map((c) => [c.id, bestChoices(c)]));
+    // Coach T, 2026-11-29: how low the big is decides the play
+    expect(best["low-drop"].sort()).toEqual(["floater", "shoot"]);
+    expect(best["drop-up"]).toEqual(["lob"]);
+    expect(best["drop-between"]).toEqual(["pocket"]);
+  });
+
+  it("agrees with the Chalkboard on Drop, Blitz, Switch and Under", () => {
     const chalk = plays.find((p) => p.id === "cov-high-pnr")!;
-    expect(coverages.map((c) => c.name)).toEqual(["Drop", "Blitz", "Switch", "Under"]);
-    // Chalkboard shooter for each coverage: 1 shoots vs Drop and Under, 5 scores vs Blitz and Switch
     const shooter = (i: number) => chalk.reads!.options[i].shot ?? chalk.shot;
-    coverages.forEach((c, i) => {
-      const best = bestChoice(c);
-      expect(shooter(i) === "5" ? best === "roller" : best === "shoot", c.name).toBe(true);
-    });
+    const by = Object.fromEntries(coverages.map((c) => [c.id, bestChoices(c)]));
+    // Chalkboard order: Drop, Blitz, Switch, Under. 1 shoots against Drop and Under, 5 scores against Blitz and Switch.
+    expect(shooter(0)).toBe("1");
+    expect(by["low-drop"]).toContain("shoot");
+    expect(shooter(1)).toBe("5");
+    expect(by["blitz"]).toEqual(["pocket"]);
+    expect(shooter(2)).toBe("5");
+    expect(by["switch"].every((x) => x === "pocket" || x === "lob")).toBe(true);
+    expect(shooter(3)).toBe("1");
+    expect(by["under"]).toEqual(["shoot"]);
   });
 
   for (const c of coverages) {
     describe(c.name, () => {
-      it("has exactly one Optimal choice and a grade for every choice", () => {
+      it("has a best answer and a grade for every choice", () => {
         const g = choices.map((x) => c.outcomes[x.id].grade);
-        expect(g.filter((x) => x === "Optimal").length).toBe(1);
+        expect(g.filter((x) => x === "Optimal").length).toBeGreaterThanOrEqual(1);
+        expect(g.filter((x) => x === "Optimal").length).toBeLessThanOrEqual(2);
         for (const x of g) expect(grades).toContain(x);
       });
 
@@ -67,7 +81,7 @@ describe("Pick and Roll Lab", () => {
               expect(Math.hypot(ends[i][0] - ends[j][0], ends[i][1] - ends[j][1])).toBeGreaterThan(18);
           // the ball ends with the player the choice says it should
           const holder = stage.ball[stage.ball.length - 1].actor;
-          expect(holder).toBe(x.id === "roller" ? "5" : x.id === "corner" ? "2" : "1");
+          expect(holder).toBe(x.id === "pocket" || x.id === "lob" ? "5" : x.id === "corner" ? "2" : "1");
         });
       }
     });
