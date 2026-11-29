@@ -370,6 +370,32 @@ body { padding-bottom: var(--ticker-h); }
 /* Anything that sticks to the bottom sits on top of the bar, not under it. */
 .above-ticker { bottom: var(--ticker-h); }
 
+/* Playbook dock: on a phone, a bar above the quote ticker with one tap to each part of the
+   Playbook. --dock-h is 0 everywhere else, so nothing else has to know about it. */
+:root { --dock-h: 0px; }
+.playbook-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--ticker-h);
+  z-index: 40;
+  height: 3.25rem;
+  background: rgba(10, 10, 10, 0.96);
+  border-top: 1px solid rgba(244, 148, 42, 0.4);
+  backdrop-filter: blur(8px);
+}
+@media (max-width: 1023px) and (min-height: 700px) {
+  :root:has(.playbook-dock) { --dock-h: 3.25rem; }
+  body:has(.playbook-dock) { padding-bottom: calc(var(--ticker-h) + var(--dock-h)); }
+}
+/* On a short phone the games need every bit of height, so the dock steps aside. */
+@media (max-height: 699px) {
+  .playbook-dock { display: none; }
+}
+@media print {
+  .playbook-dock { display: none; }
+}
+
 @media print {
   .quote-ticker { display: none; }
   body { padding-bottom: 0; }
@@ -423,11 +449,11 @@ body { padding-bottom: var(--ticker-h); }
 
 /* Chalkboard: the court is sized so the buttons, the court and the controls fit one screen.
    On a short window the court gets smaller instead of pushing things below the fold. */
-.board-col { max-width: max(17rem, calc((100dvh - 14rem - var(--ticker-h, 0px)) * 1.385)); }
+.board-col { max-width: max(17rem, calc((100dvh - 14rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
 @media (max-width: 1023px) {
   .board-col { margin-inline: auto; width: 100%; }
   /* during a test on a phone the question sits under the court, so the court gives up more room */
-  .board-col.is-test { max-width: max(13rem, calc((100dvh - 27rem - var(--ticker-h, 0px)) * 1.385)); }
+  .board-col.is-test { max-width: max(13rem, calc((100dvh - 27rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
 }
 
 /* The question box pulses while it waits for an answer */

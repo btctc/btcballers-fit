@@ -282,7 +282,7 @@ export const glossarySections: GlossarySection[] = [
   {
     letter: "W",
     entries: [
-      { term: "Weak", definition: "A coverage or call that pushes the ballhandler toward the weak hand or weak side." },
+      { term: "Weak", definition: "Pick-and-roll coverage where the on-ball defender sends the ballhandler toward their weak hand. This is not the same as the weak side of the floor." },
       { term: "Weakside", definition: "The side of the floor away from the ball." },
       { term: "Weakside I", definition: "A help-side alignment where two defenders stack in an I shape away from the ball." },
       { term: "Wedge", definition: "An angled backscreen set by a guard for a big cutting from the top of the key to the low block." },

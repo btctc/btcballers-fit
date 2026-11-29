@@ -1,6 +1,7 @@
 import Link from "next/link";
 import GlossaryDiagram from "@/components/GlossaryDiagram";
 import PlayBoard from "@/components/PlayBoard";
+import PlaybookDock from "@/components/PlaybookDock";
 import PnrLab from "@/components/PnrLab";
 import PlaybookQuiz from "@/components/PlaybookQuiz";
 import { conceptFor } from "@/lib/concepts";
@@ -55,6 +56,7 @@ const actionStudyLinks: Record<string, string> = Object.fromEntries(
 export default function PlaybookPage() {
   return (
     <div className="max-w-6xl mx-auto px-5 py-20">
+      <PlaybookDock />
       <section>
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-btc-orange status-pulse" aria-hidden="true" />
@@ -82,7 +84,7 @@ export default function PlaybookPage() {
         </div>
       </section>
 
-      <section id="quiz" className="mt-14 scroll-mt-28">
+      <section id="quiz" className="mt-14 scroll-mt-28 max-md:scroll-mt-[3.75rem]">
         <PlaybookQuiz studyLinks={gameStudyLinks} />
       </section>
 

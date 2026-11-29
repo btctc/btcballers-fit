@@ -53,6 +53,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Drop is not one coverage. How low the big is decides the play. Low Drop (big back at the rim):
     floater, or the pull-up before you reach him. Big comes up to stop the ball: lob over the top
     to 5. Big sits in between: pocket pass to 5 as he rolls.
+  - Weak means sending the ballhandler to the weak hand. The weak side of the ball is a different
+    thing.
   - Loop, Knife and X-Cut are terms he uses. Keep them even though no published source lists them.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.

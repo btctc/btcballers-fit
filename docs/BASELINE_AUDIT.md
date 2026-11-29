@@ -113,5 +113,11 @@ Not measured: the live site at btcballers.fit (the workspace cannot reach it), a
 5. **20 React 19 lint warnings** in animation code.
 6. **Home page largest paint** on phones.
 7. **Contrast** on four small labels in the Playbook.
+9. **IQ Game answers on a short screen.** Found 2026-11-29 while checking the phone nav: on a
+   1210 x 557 laptop the bottom row of answers is clipped by about 10 to 20 px, and on a
+   375 x 667 phone the fourth answer is below the fold. It was like this before the nav was added.
+   Fixed the same day: on a short screen the big word, the gaps and the answer rows give up a
+   little room. Measured after the fix: all four answers on screen at 1210 x 557, 375 x 667,
+   390 x 844 and 1440 x 900, four sample questions each.
 8. **No browser tests in CI yet.** The browser checks above were run by hand with a script.
    Playwright in CI comes at the first Phase 2 milestone.
