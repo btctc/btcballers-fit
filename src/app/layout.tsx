@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
-import { Anton, Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import QuoteTicker from "@/components/QuoteTicker";
 
-const display = Anton({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "optional" });
-const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "optional" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "optional" });
+// Fonts are served from this site, not fetched from Google. That keeps athlete visits free of
+// third-party requests, lets the build run with no network, and lets the app work offline later.
+// All three are open fonts under the SIL Open Font License (see docs/DEPENDENCY_LICENSES.md).
+const display = localFont({ src: "./fonts/anton-latin-400-normal.woff2", weight: "400", variable: "--font-display", display: "optional" });
+const body = localFont({ src: "./fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-body", display: "optional" });
+const mono = localFont({ src: "./fonts/jetbrains-mono-latin-wght-normal.woff2", weight: "100 800", variable: "--font-mono", display: "optional" });
 
 export const metadata: Metadata = {
   title: "BTC Ballers - Basketball training in Dallas",

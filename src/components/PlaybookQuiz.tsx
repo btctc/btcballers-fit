@@ -301,7 +301,7 @@ export default function PlaybookQuiz() {
   const [run, setRun] = useState<Term[]>([]); // the terms in this run
   const [masteredAtStart, setMasteredAtStart] = useState(0);
 
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const armedAt = useRef(0); // a new question ignores taps until this time
   const arm = () => {
     armedAt.current = Date.now() + 550;

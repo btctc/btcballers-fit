@@ -1,0 +1,82 @@
+# BTC Ballers: rules for anyone (human or AI) working in this repo
+
+This file is the main authority. If another doc disagrees with it, this file wins.
+Owner: Coach T (Terrence Crawford). Product: btcballers.fit and the Basketball Intelligence
+Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
+
+## Hard rules
+
+1. Nothing goes to production without Coach T saying yes in plain words.
+   No push to `main`. No `vercel --prod`. No merging into `main`. Work on `develop` or a feature
+   branch and open a pull request.
+2. No new costs. No paid service, plan upgrade, trial that needs a card, paid runner or
+   subscription. No external database, no Supabase, no Firebase, no hosted login, no paid AI or
+   video API.
+3. No accounts. Progress lives in the browser (localStorage). Switching devices starts over and
+   that is accepted. Nicknames only. Never collect real names, emails, birthdays, schools or photos.
+   No external tracking.
+4. Stage files one by one. Never `git add -A` or `git add .`. Never commit env files, keys,
+   private athlete information or media nobody has confirmed we own.
+5. Do not change repository visibility, hosting, or the license. This is proprietary software
+   (see `NOTICE.md`). Never add an open source license to it.
+6. Do not delete or replace existing media. See `docs/MEDIA_INVENTORY.md`.
+7. Never say a test, build or check passed unless it was really run and passed in this session.
+   No made up scores or screenshots. Record what was run in `docs/IMPLEMENTATION_STATUS.md`.
+
+## Basketball accuracy rules
+
+- Work like an NBA advance scout. Do not assume. A play title is not film.
+- Use the universal name for an action. Check each action against two published sources
+  (The Basketball Action Dictionary, the FIBA Europe terminology guide, Dylan Murphy's dictionary).
+  If they disagree, ask Coach T.
+- Coach T's definitions beat every source. When he corrects a term, change the play, the IQ Game
+  and Study hall together.
+- No real player or team names in plays or game content. Universal action names that came from
+  people or places (Iverson, Peja, Gortat, Spain, UCLA) are fine.
+- Never set `checked: true` on a play, and never label content "Coach-approved", unless Coach T
+  approved that exact item. Review statuses: Draft, Source-supported, Coach review required,
+  Coach-approved.
+- Coach T rulings already made:
+  - Horns: the bigs set up higher than the elbows.
+  - Elbow Scissors: the big is at the elbow, not the nail.
+  - The weak side always has movement and a filled corner.
+  - Help defenders are not hugged up when the ball is away, and at a freeze exactly one player is
+    clearly open.
+  - In a DHO the dribbler dribbles to the receiver.
+  - Drift: slide to the opposite corner on a baseline drive.
+  - "Hustle", "Pass" and "Shoot" are not basketball terms and stay out.
+- Every play shows the defense and has at least three reads.
+
+## UX rules
+
+- The play and its question fit on one screen on a laptop (about 1210 x 557) and on an iPhone.
+- Answers sit beside the court. Step 1 and Step 2 buttons are obvious.
+- IQ Game: a right answer moves on by itself. A wrong answer waits for the athlete.
+  Film Room and 5 on 5 reads only move on when the athlete chooses to.
+- The quote bar stays at the bottom of every page and never covers a control.
+- Animation is clean or it is not shipped. Pulsing lights are liked. No slop.
+- Copy is plain language. No em dashes. Nothing that sounds machine written.
+
+## How to work here
+
+- `npm run check` runs the type check, lint, tests and a production build. It must pass before a
+  pull request.
+- `npm test` runs the basketball content integrity tests in `tests/`. If you add a play or a term,
+  the tests must still pass. If a test is wrong, fix the test in the open and say why.
+- Small, surgical changes. No rewrites unless asked.
+- Ask Coach T only about: new costs, production deploys, repo visibility, big product design
+  changes, basketball content approval, existing athlete data, major architecture tradeoffs.
+  Decide everything else and write it down.
+- Codex / ChatGPT reviews this work independently. Leave commits, PR notes and docs it can inspect.
+
+## Map
+
+- `src/lib/plays.ts` 5 on 5 plays, reads, defense positions, play compiler
+- `src/lib/quiz.ts` IQ Game terms and levels
+- `src/lib/playbookGlossary.ts` Study hall
+- `src/lib/diagrams.ts` small action diagrams
+- `src/lib/reads.ts` Film Room reads
+- `src/components/PlayBoard.tsx` The Chalkboard, `PlaybookQuiz.tsx` IQ Game, `CourtStage.tsx` the court
+- `docs/` audit, plan, status, architecture, scorecard, media and license inventories
+- `AOS Protocol` (separate folder on Coach T's Mac) is read only. PlayoffPerfection is a separate
+  product. Do not copy from either.

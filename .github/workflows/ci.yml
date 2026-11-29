@@ -1,0 +1,47 @@
+name: CI
+
+# Runs on the development branch and on pull requests. Free on GitHub-hosted runners for
+# public repos, and inside the 2,000 free minutes a month for private repos. One job, no matrix,
+# no paid runners, no secrets.
+on:
+  push:
+    branches: [develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install from the lockfile
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit and basketball content integrity tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Dependency advisories (production)
+        run: npm audit --omit=dev --audit-level=high
+      - name: No secrets or env files in the repo
+        run: |
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+            echo "An env file is tracked. Remove it." && exit 1
+          fi
+          if git grep -nIE '(sk_live_|sk-ant-|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,})' -- . ':!package-lock.json'; then
+            echo "Something that looks like a secret is in the repo." && exit 1
+          fi

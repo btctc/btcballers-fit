@@ -208,7 +208,7 @@ export const plays: Play[] = [
           steps: [
             { say: "2 sprints off the screen. This time the defender cuts under everything to meet 2 on the other side.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [400, 330, 318, 256] } },
             { say: "5 hands the ball to 2.", pass: "2" },
-            { say: "The defender is under the handoff, so nobody is on the ball. 2 stops behind 5 and shoots.", go: { "2": [322, 192], "x2": [300, 238] } },
+            { say: "The defender is under the handoff, so nobody is on the ball. 2 stops behind 5 and shoots.", go: { "2": [326, 156], "x2": [300, 238] } },
           ],
           shot: "2",
         },
