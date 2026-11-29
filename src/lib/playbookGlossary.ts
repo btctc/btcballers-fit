@@ -13,7 +13,7 @@ export const glossarySections: GlossarySection[] = [
     letter: "A",
     entries: [
       { term: "Action", definition: "A coordinated offensive or defensive movement, read, or set play." },
-      { term: "Angle", definition: "The direction and body position of a screen, cut, drive, or pass that creates the best lane." },
+      { term: "Angle (Slot Ball Screen)", definition: "A pick-and-roll set in the slot, above the wing, so the ballhandler has the middle of the floor to attack." },
       { term: "At the Level", definition: "Pick-and-roll coverage where the screener's defender starts even with the screen." },
       { term: "Attack", definition: "To put pressure on the defense by driving, cutting, passing ahead, or going at a matchup." },
       { term: "Attack the Rim", definition: "Drive or cut straight to the basket for a layup, dunk, foul, or close finish." },
@@ -69,12 +69,12 @@ export const glossarySections: GlossarySection[] = [
       { term: "Double Gap", definition: "Your nearest teammate is two passes away. The help is farther off, so the rule is to attack a double gap off the dribble." },
       { term: "Double Screen", definition: "Two offensive players screen together for one cutter." },
       { term: "Double Team", definition: "Two defenders converge on one offensive player to force a pass or mistake." },
-      { term: "Down", definition: "Short for a down screen or pindown." },
-      { term: "Down Screen (Pindown)", definition: "An off-ball screen that brings a player up from the baseline toward the perimeter." },
+      { term: "Down", definition: "A coverage call on a ball screen, much like Ice: the defense sends the ballhandler down toward the sideline and baseline instead of letting them use the screen. Some coaches also say Down as short for a down screen." },
+      { term: "Down Screen", definition: "An off-ball screen set by a player heading toward the baseline. A pindown is the most common kind, but not every down screen is a pindown." },
       { term: "Drag", definition: "A ball screen set in transition by a trailing big, taking the ballhandler toward the middle." },
       { term: "Drift", definition: "Slide to the opposite corner when the ball is driven baseline, so the driver has a pass waiting behind the help." },
       { term: "Drive", definition: "Attack the basket with the dribble." },
-      { term: "Drop", definition: "Pick-and-roll coverage where the big defender stays back near the paint." },
+      { term: "Drop", definition: "Pick-and-roll coverage where the screener's defender sits below the screen and backs up as the ballhandler comes off it." },
       { term: "Duck In", definition: "A quick seal into the post to receive the ball with inside position." },
       { term: "Dunker Spot", definition: "The spot along the baseline just outside the lane, where a big waits for a drop-off pass or a lob when the drive draws help." },
     ],
@@ -132,7 +132,7 @@ export const glossarySections: GlossarySection[] = [
   {
     letter: "I",
     entries: [
-      { term: "Ice", definition: "Coverage on a side ball screen where the on-ball defender pushes the ballhandler toward the sideline." },
+      { term: "Ice", definition: "Coverage on a side ball screen where the on-ball defender pushes the ballhandler toward the sideline and keeps them from using the screen." },
       { term: "In", definition: "Cutting, passing, or attacking toward the paint." },
       { term: "Inside", definition: "Playing or positioning in the paint or post area." },
       { term: "Isolation (Iso)", definition: "Clear space for one player to attack a defender 1-on-1." },
@@ -235,6 +235,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Scram Switch", definition: "A second, off-ball switch that fixes a mismatch created by an earlier switch, such as a small defender stuck in the post." },
       { term: "Screen", definition: "A legal position set by an offensive player to free a teammate." },
+      { term: "Screen Angle", definition: "The direction a screen faces, which decides where the ballhandler can go." },
       { term: "Second Action", definition: "What the offense flows into when the first action is stopped, before the defense can reset." },
       { term: "Shake", definition: "Lift from the corner up to the wing as the roller dives, so the defender who helps on the roll cannot get back to you." },
       { term: "Short Corner", definition: "The spot close to the baseline just outside the lane. Also called the dunker spot." },
@@ -246,7 +247,7 @@ export const glossarySections: GlossarySection[] = [
       { term: "Slip (Slip Screen)", definition: "Fake a screen, then cut to the basket before contact." },
       { term: "SLOB", definition: "Sideline out-of-bounds play." },
       { term: "Slot", definition: "The spot above the wing, outside the 3-point line and in line with the edge of the lane. Many actions start here." },
-      { term: "Spain (Spain PnR)", definition: "A pick-and-roll with an extra backscreen on the rolling screener." },
+      { term: "Spain (Spain PnR)", definition: "A pick-and-roll where a third player sets a backscreen on the roller's defender, then pops out." },
       { term: "Specials", definition: "Special situation plays for time, score, opponent, or end-of-clock moments." },
       { term: "Stack", definition: "Another name for the Spain pick-and-roll. Some coaches also use it for players lined up one behind another on an inbounds play." },
       { term: "Stagger", definition: "Two screens set in the same direction for the same cutter, one after the other." },
@@ -303,7 +304,7 @@ export const glossarySections: GlossarySection[] = [
     letter: "Z",
     entries: [
       { term: "Zipper", definition: "A down screen for a player on the strongside block, who cuts straight up to the slot for a pass from the wing." },
-      { term: "Zoom", definition: "A pindown that flows right into a dribble hand-off for the same player. Also called Chicago." },
+      { term: "Zoom", definition: "A pindown that flows right into a dribble hand-off for the same player. Also called Chicago. Some coaches use Zoom for any screen that leads into a hand-off." },
     ],
   },
 ];

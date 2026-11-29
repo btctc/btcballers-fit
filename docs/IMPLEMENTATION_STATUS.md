@@ -26,9 +26,9 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | Links from each concept to Study hall, IQ Game, diagram and play | Done | 131 concepts are in both the game and Study hall, 64 have a diagram, 9 have a full play |
 | Registry tests | Done | `tests/content.concepts.test.ts` |
 | The 8 spelling gaps from Phase 0 | 7 closed | Screen Angle has no Study hall entry. Coach T to give the wording. |
-| Review statuses | In place | Every concept is "draft". Nothing is marked source-supported or Coach-approved. |
+| Review statuses | In place | Draft, or source-supported when two published sources are recorded. No Coach-approved tag is used. |
 | Screens actually using the registry | Not started | The site looks and works the same. This is data only so far. |
-| First review batch of 20 concepts | Not started | Next |
+| First review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_01.md`. Sources recorded on each concept. 6 need a decision, 14 match the sources. |
 | Possession data that works for 2D and 3D | Not started | |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,

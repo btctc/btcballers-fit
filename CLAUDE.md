@@ -33,9 +33,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   and Study hall together.
 - No real player or team names in plays or game content. Universal action names that came from
   people or places (Iverson, Peja, Gortat, Spain, UCLA) are fine.
-- Never set `checked: true` on a play, and never label content "Coach-approved", unless Coach T
-  approved that exact item. Review statuses: Draft, Source-supported, Coach review required,
-  Coach-approved.
+- Never set `checked: true` on a play. Review statuses in use: Draft, Source-supported (two
+  published sources recorded), Coach review required (sitting in an open review batch).
 - Coach T rulings already made:
   - Horns: the bigs set up higher than the elbows.
   - Elbow Scissors: the big is at the elbow, not the nail.
@@ -45,6 +44,10 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - In a DHO the dribbler dribbles to the receiver.
   - Drift: slide to the opposite corner on a baseline drive.
   - "Hustle", "Pass" and "Shoot" are not basketball terms and stay out.
+  - Down: you can Down a pick and roll, which is like Ice. A down screen is not always a pindown.
+    Down, Down Screen and Pindown are three separate terms.
+- Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
+  the review files. Do not label content as approved by him.
 - Every play shows the defense and has at least three reads.
 
 ## UX rules

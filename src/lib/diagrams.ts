@@ -678,7 +678,7 @@ const byTerm: Record<string, DiagramKey> = {
   DHO: "dho",
   "Down Screen": "pindown",
   Pindown: "pindown",
-  Down: "pindown",
+  Down: "ice", // Coach T: you can Down a pick and roll, which is like Ice
   Flare: "flare",
   Ghost: "ghost",
   Closeout: "closeout",

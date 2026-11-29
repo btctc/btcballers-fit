@@ -59,15 +59,23 @@ describe("Concept registry", () => {
     }
   });
 
-  it("game terms with nothing to study can only get fewer", () => {
-    // Screen Angle is in the IQ Game but has no Study hall entry yet. Coach T to decide the wording.
-    expect(concepts.filter((c) => c.gameTerm && !c.studyTerm).map((c) => c.name)).toEqual(["Screen Angle"]);
+  it("Down, Down Screen and Pindown stay three separate concepts (Coach T)", () => {
+    const ids = ["Down", "Down Screen", "Pindown"].map((n) => conceptFor(n)!.id);
+    expect(new Set(ids).size).toBe(3);
   });
 
-  it("nothing is marked reviewed or approved without a record", () => {
-    // Update this list only when Coach T approves a concept or two sources are written into it.
-    const promoted: string[] = [];
-    expect(concepts.filter((c) => c.status !== "draft").map((c) => c.id)).toEqual(promoted);
+  it("every IQ Game term can be studied in Study hall", () => {
+    expect(concepts.filter((c) => c.gameTerm && !c.studyTerm).map((c) => c.name)).toEqual([]);
+  });
+
+  it("nothing is marked source-supported or Coach-approved without a record", () => {
+    // Coach-approved: add an ID here only when Coach T approved that exact concept.
+    // Coach T does not want a Coach-approved tag. Nothing carries it.
+    expect(concepts.filter((c) => c.status === "coach-approved").map((c) => c.id)).toEqual([]);
     for (const c of concepts) if (c.status === "source-supported") expect(c.sources.length, c.id).toBeGreaterThanOrEqual(2);
+  });
+
+  it("concepts waiting on Coach T are the ones in an open review batch", () => {
+    expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id)).toEqual([]);
   });
 });

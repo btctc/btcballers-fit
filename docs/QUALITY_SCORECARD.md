@@ -42,11 +42,11 @@ Last filled in: 2026-11-29, Phase 0.
 | B2 | Every read ends with the shooter holding the ball | Content tests | Yes | |
 | B3 | No two players finish on the same spot | Content tests | Yes | After the Zoom fix |
 | B4 | No duplicate terms or duplicate definitions | Content tests | Yes | |
-| B5 | Every game term can be studied in Study hall | Concept registry tests | No | 1 gap left: Screen Angle. The 7 spelling gaps are closed. |
+| B5 | Every game term can be studied in Study hall | Concept registry tests | Yes | All gaps closed |
 | B6 | No real player or team names in game content | Content tests | Yes | Word list check only |
 | B7 | Every concept has two sources recorded | Phase 1 data | No | Sources are not stored per concept yet |
 | B8 | Plays approved by Coach T | Coach T | 0 of 33 | |
-| B9 | Terms approved by Coach T in a review batch | Coach T | 0 of 172 | First batch of 20 comes in Phase 1 |
+| B9 | Concepts taken through a review batch with Coach T | Review files | 22 of 173 | Batch 1 closed. No Coach-approved tag is used, at his request. |
 
 ## Business readiness
 
