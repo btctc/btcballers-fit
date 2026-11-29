@@ -196,6 +196,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Paint Touch", definition: "Getting the ball into the lane by pass or dribble so the defense has to collapse." },
       { term: "Peel Switch", definition: "When a defender gets beaten, a teammate takes the ball and the beaten defender peels off to the open man." },
+      { term: "Pick Up Point", definition: "Where we want to pick the ball up. The spot on the floor where the defense starts guarding the ballhandler, such as full court, half court, or the three-point line." },
       { term: "Pick-and-Pop", definition: "The screener steps out for a jumper after setting the ball screen." },
       { term: "Pick-and-Roll (PnR)", definition: "The ballhandler uses a screen while the screener rolls to the basket." },
       { term: "Pinch Post", definition: "A big at the weakside elbow who is used as a passing and hand-off hub." },

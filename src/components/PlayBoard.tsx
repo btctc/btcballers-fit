@@ -38,7 +38,16 @@ function shuffled(n: number): number[] {
 // A "what is open?" test: the play runs with one coverage and freezes when the defense shows it.
 type Quiz = { order: number[]; frozen: boolean; pick: number | null };
 
-function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolved: () => void }) {
+type BoardProps = {
+  play: Play;
+  solved: boolean;
+  onSolved: () => void;
+  next: Play; // the play that comes after this one
+  onNext: () => void;
+  autoRun: boolean; // arrived here from "Next play", so start right away
+};
+
+function Board({ play, solved, onSolved, next, onNext, autoRun }: BoardProps) {
   const [option, setOption] = useState(0); // which read is on the board
   const stage = useMemo(() => toStage(play, option), [play, option]);
   const steps = useMemo(() => stepsFor(play, option), [play, option]);
@@ -69,7 +78,8 @@ function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolv
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     board.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
   };
-  const pendingRun = useRef(false); // run from the top once the new read is on the board
+  const pendingRun = useRef(autoRun); // run from the top once the new read is on the board
+  const [answered, setAnswered] = useState(0); // how many reads have been tested on this play
   const stopStep = useRef<number | null>(null); // freeze after this step, for the test
   const bag = useRef<number[]>([]); // coverages still to come, so none repeats until all have been seen
   const lastTest = useRef(-1);
@@ -183,17 +193,27 @@ function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolv
       bag.current = shuffled(reads.options.length);
       if (bag.current.length > 1 && bag.current[0] === lastTest.current) bag.current.push(bag.current.shift()!);
     }
-    const next = bag.current.shift()!;
-    lastTest.current = next;
-    run(next);
+    const pickNext = bag.current.shift()!;
+    lastTest.current = pickNext;
+    run(pickNext);
   };
   const answer = (i: number) => {
     if (!quiz || quiz.pick !== null) return;
     setQuiz({ ...quiz, pick: i });
+    setAnswered((n) => n + 1);
     if (i === option) onSolved();
     stopStep.current = null;
     setPlaying(true);
   };
+
+  // Coming from "Next play": bring the new play to the top of the screen.
+  useEffect(() => {
+    if (autoRun) toBoard();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const totalReads = reads ? reads.options.length : 0;
+  const allSeen = totalReads > 0 && answered >= totalReads; // every coverage on this play has come up
 
   const changeSpeed = (next: Speed) => {
     // keep the same place in the play when the speed changes
@@ -299,7 +319,9 @@ function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolv
         {quiz && reads ? (
           <div className={`border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
             <div className="flex items-center justify-between gap-3">
-              <div className="label text-btc-orange">Your turn · {play.name}</div>
+              <div className="label text-btc-orange">
+                {play.name} · Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}
+              </div>
               <button type="button" onClick={leaveTest} className="mono text-xs text-btc-white/60 underline-offset-4 transition hover:text-btc-orange hover:underline">
                 Back to the play
               </button>
@@ -317,6 +339,8 @@ function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolv
                   {quiz.order.map((i, n) => {
                     const right = quiz.pick !== null && i === option;
                     const wrong = quiz.pick === i && i !== option;
+                    // once answered, only the right answer and the one they picked stay, to leave room for what is next
+                    if (quiz.pick !== null && !right && !wrong) return null;
                     return (
                       <button
                         key={i}
@@ -343,14 +367,28 @@ function Board({ play, solved, onSolved }: { play: Play; solved: boolean; onSolv
                       <span className={`font-semibold ${quiz.pick === option ? "text-emerald-300" : "text-btc-orange"}`}>{quiz.pick === option ? "That is the read." : "Not this time."}</span>{" "}
                       {reads.options[option].see}, so: {reads.options[option].open.toLowerCase()}. Watch it finish.
                     </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button type="button" onClick={test} className={main}>
-                        Next one
-                      </button>
-                      <button type="button" onClick={leaveTest} className={button}>
-                        Back to the play
-                      </button>
-                    </div>
+                    {allSeen ? (
+                      <>
+                        <p className="mt-3 text-sm font-semibold text-emerald-300">You have seen every read on this play.</p>
+                        <div className="mt-3 grid gap-2">
+                          <button type="button" onClick={onNext} className={`${main} answer-pulse w-full py-3 text-base`}>
+                            Next play: {next.name} →
+                          </button>
+                          <button type="button" onClick={test} className={`${button} w-full`}>
+                            Run these reads again
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button type="button" onClick={test} className={main}>
+                          Next read ({answered + 1} of {totalReads})
+                        </button>
+                        <button type="button" onClick={leaveTest} className={button}>
+                          Back to the play
+                        </button>
+                      </div>
+                    )}
                   </>
                 ) : null}
               </>
@@ -497,7 +535,22 @@ export default function PlayBoard() {
       return next;
     });
 
+  // The play after this one: the next in this group, then the first play of the next group.
+  const at = list.findIndex((p) => p.id === play.id);
+  const nextPlay = useMemo(() => {
+    if (at >= 0 && at < list.length - 1) return list[at + 1];
+    const c = ORDER[(ORDER.indexOf(category) + 1) % ORDER.length];
+    return plays.filter((p) => p.category === c).sort((a, b) => a.level - b.level)[0];
+  }, [at, list, category]);
+  const [auto, setAuto] = useState(false);
+  const goNext = () => {
+    setAuto(true);
+    setCategory(nextPlay.category);
+    setPlayId(nextPlay.id);
+  };
+
   const choose = (c: Category) => {
+    setAuto(false);
     setCategory(c);
     setPlayId(plays.filter((p) => p.category === c).sort((a, b) => a.level - b.level)[0].id);
   };
@@ -547,7 +600,10 @@ export default function PlayBoard() {
             <button
               key={p.id}
               type="button"
-              onClick={() => setPlayId(p.id)}
+              onClick={() => {
+                setAuto(false);
+                setPlayId(p.id);
+              }}
               aria-pressed={on}
               className={`shrink-0 border px-4 py-2.5 text-left transition ${
                 on ? "border-btc-orange bg-btc-orange/10" : "border-white/15 bg-btc-black hover:border-white/40"
@@ -565,7 +621,7 @@ export default function PlayBoard() {
       </div>
 
       <div className="mt-6">
-        <Board key={play.id} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} />
+        <Board key={play.id} play={play} solved={solved.includes(play.id)} onSolved={() => markSolved(play.id)} next={nextPlay} onNext={goNext} autoRun={auto} />
       </div>
     </div>
   );
