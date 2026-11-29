@@ -1501,7 +1501,13 @@ const playForTerm: Record<string, string> = {
 };
 export const playIdFor = (term: string): string | null => playForTerm[term.replace(/\s*\(.*\)\s*$/, "")] ?? null;
 
-const PASS = 0.11; // must match the pass time in CourtStage
+// Pass timing inside one step. The order is always: the defense shows what it is doing,
+// then the ball leaves, then it lands as the cutter arrives, then the other defenders react
+// to where the ball went. Nobody on defense moves to a pass that has not been thrown yet.
+const PASS_SHARE = 0.3; // a pass takes this share of one step
+const COMMIT = 0.5; // a defender showing a coverage is in place by here
+const LEAVE = 0.55; // the ball leaves the passer's hands
+const LEAVE_STILL = 0.2; // nobody is moving, so the pass can go early
 
 const RIM: [number, number] = [250, 413];
 
@@ -1561,12 +1567,14 @@ export function toStage(play: Play, option = 0): StagePlay {
     paths[x] = [[pos[x][0], pos[x][1], 0]];
   }
 
-  const move = (id: string, go: Go, t0: number, arrive: number) => {
+  // `from` and `arrive` are shares of the step: when the player sets off and when they get there.
+  const move = (id: string, go: Go, t0: number, arrive: number, from = 0) => {
     const path = paths[id];
     const last = path[path.length - 1];
-    if (last[2] < t0) path.push([last[0], last[1], t0]);
+    const start = t0 + d * from;
+    if (last[2] < start) path.push([last[0], last[1], start]);
     if (go.length === 4) {
-      path.push([go[0], go[1], t0 + d * arrive * 0.5]);
+      path.push([go[0], go[1], t0 + d * (from + (arrive - from) * 0.5)]);
       path.push([go[2], go[3], t0 + d * arrive]);
       pos[id] = [go[2], go[3]];
     } else {
@@ -1578,10 +1586,10 @@ export function toStage(play: Play, option = 0): StagePlay {
   steps.forEach((step, k) => {
     const t0 = k * d;
     const go = step.go ?? {};
-    for (const [id, to] of Object.entries(go)) if (id in paths) move(id, to, t0, 0.85);
+    // On a pass, a defender who is showing a coverage gets there first, so the passer can see it.
+    for (const [id, to] of Object.entries(go)) if (id in paths) move(id, to, t0, step.pass && id.startsWith("x") ? COMMIT : 0.85);
+    const leave = Object.keys(go).length ? LEAVE : LEAVE_STILL;
     if (step.pass) {
-      // leave late enough to hit a cutter, early enough to land inside the step
-      const leave = Math.max(0.05, Math.min(0.45, 1 - (PASS + 0.01) / d));
       ball.push({ until: t0 + d * leave, actor: holder });
       holder = step.pass;
     }
@@ -1596,7 +1604,10 @@ export function toStage(play: Play, option = 0): StagePlay {
       if (man in go) holding.delete(x);
       if (holding.has(x)) continue;
       const to = spotFor(x);
-      if (Math.hypot(to[0] - pos[x][0], to[1] - pos[x][1]) > 8) move(x, to, t0, 0.93);
+      // A defender whose own player is moving stays with them the whole step.
+      // On a pass, the rest wait for the ball to leave, then shift while it is in the air.
+      const waits = !!step.pass && !(man in go);
+      if (Math.hypot(to[0] - pos[x][0], to[1] - pos[x][1]) > 8) move(x, to, t0, waits ? 0.97 : 0.93, waits ? leave : 0);
     }
     for (const id of step.screen ?? []) screens.push({ t: t0 + d * 0.6, actor: id });
   });
@@ -1611,5 +1622,6 @@ export function toStage(play: Play, option = 0): StagePlay {
     }),
     ball,
     screens,
+    pass: d * PASS_SHARE,
   };
 }

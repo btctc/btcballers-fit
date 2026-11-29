@@ -572,7 +572,7 @@ export default function PlayBoard() {
         <div>
           <div className="label text-btc-orange">How to play</div>
           <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">
-            1. Watch the play run. 2. Tap Test me. 3. The play freezes and you pick who is open.
+            <span className="mono font-semibold text-btc-orange">1</span> Watch the play run. <span className="mono font-semibold text-btc-orange">2</span> Tap Test me. <span className="mono font-semibold text-btc-orange">3</span> The play freezes and you pick who is open.
           </p>
         </div>
         <button

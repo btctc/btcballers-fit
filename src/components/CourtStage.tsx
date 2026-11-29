@@ -12,6 +12,7 @@ export type StagePlay = {
   zones?: Zone[];
   ball: { until: number; actor: string }[];
   screens?: { t: number; actor: string }[];
+  pass?: number; // share of the play a pass takes to travel, when it is not the default
 };
 
 export type StageRefs = {
@@ -51,7 +52,7 @@ export function paintPlay(play: StagePlay, refs: StageRefs, routes: Routes, t: n
   if (n < 0) n = seq.length - 1;
   let b = at(paths[seq[n].actor], t);
   if (n > 0) {
-    const u = (t - seq[n - 1].until) / PASS;
+    const u = (t - seq[n - 1].until) / (play.pass ?? PASS);
     if (u < 1) {
       const from = at(paths[seq[n - 1].actor], t);
       b = [from[0] + (b[0] - from[0]) * u, from[1] + (b[1] - from[1]) * u];

@@ -126,3 +126,45 @@ describe("5 on 5 plays", () => {
     }
   });
 });
+
+// Coach T: the pass has to match what the defense is doing.
+describe("pass timing", () => {
+  const posAt = (path: number[][], t: number) => {
+    // straight-line position is close enough to tell "has not moved yet" from "has moved"
+    let i = path.findIndex((s) => s[2] >= t);
+    if (i < 0) return path[path.length - 1];
+    if (i === 0) return path[0];
+    const [a, b] = [path[i - 1], path[i]];
+    const u = b[2] === a[2] ? 1 : (t - a[2]) / (b[2] - a[2]);
+    return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  };
+  for (const play of plays) {
+    play.reads?.options.forEach((_, option) => {
+      it(`${play.id} read ${option + 1}: defense commits before the ball leaves, and help reacts only after`, () => {
+        const steps = stepsFor(play, option);
+        const stage = toStage(play, option);
+        const d = 1 / steps.length;
+        let pass = 0;
+        steps.forEach((step, k) => {
+          if (!step.pass) return;
+          const leaves = stage.ball[pass++].until;
+          const lands = leaves + stage.pass!;
+          expect(lands, "the pass lands inside its own step").toBeLessThanOrEqual((k + 1) * d + 1e-9);
+          for (const a of stage.actors.filter((a) => a.team === "defense")) {
+            const start = posAt(a.path, k * d);
+            const atLeave = posAt(a.path, leaves);
+            const end = posAt(a.path, (k + 1) * d);
+            const ordered = a.id in (step.go ?? {});
+            if (ordered) {
+              // a defender showing a coverage is already where they are going when the ball leaves
+              expect(Math.hypot(atLeave[0] - end[0], atLeave[1] - end[1]), `${a.id} still moving`).toBeLessThan(1);
+            } else if (!(a.id.slice(1) in (step.go ?? {}))) {
+              // a defender whose player is standing still has not started reacting to a pass that is still in the passer's hands
+              expect(Math.hypot(atLeave[0] - start[0], atLeave[1] - start[1]), `${a.id} moved early`).toBeLessThan(1);
+            }
+          }
+        });
+      });
+    });
+  }
+});

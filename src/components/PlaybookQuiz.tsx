@@ -533,7 +533,7 @@ export default function PlaybookQuiz() {
           <div>
             <div className="label text-btc-orange">How to play</div>
             <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">
-              Tap start. Answer {TERMS_PER_RUN} quick questions. Earn 2 stars to unlock the next level.
+              Tap start. Answer <span className="mono font-semibold text-btc-orange">{TERMS_PER_RUN}</span> quick questions. Earn <span className="mono font-semibold text-btc-orange">2</span> stars to unlock the next level.
             </p>
           </div>
           <button
