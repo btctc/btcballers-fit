@@ -76,6 +76,8 @@ describe("Concept registry", () => {
   });
 
   it("concepts waiting on Coach T are the ones in an open review batch", () => {
-    expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id)).toEqual([]);
+    // docs/reviews/BATCH_02.md
+    const open = ["chin", "elevator", "flex", "hammer", "knife", "loop", "miami", "ram", "rip", "specials", "twist", "up", "veer", "wedge", "x-cut", "zipper"];
+    expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id).sort()).toEqual(open.sort());
   });
 });
