@@ -60,7 +60,7 @@ export const glossarySections: GlossarySection[] = [
     letter: "D",
     entries: [
       { term: "Deep", definition: "Positioning close to the basket, in the post, or near the short corner." },
-      { term: "Delay", definition: "An action that slows the pace and lets the offense read the defense before attacking." },
+      { term: "Delay", definition: "A five-out series that starts with a pass to the trailing big at the top of the key. The big runs the offense from there with hand-offs and backdoor passes." },
       { term: "Denial", definition: "Defensive positioning that prevents an easy pass to a player or area." },
       { term: "DHO (Dribble Hand-Off)", definition: "A player dribbles at a teammate and hands them the ball as the teammate runs past. The dribble goes to the receiver, not the other way around." },
       { term: "Dig", definition: "A quick help move into the paint or post to bother the ball and recover." },
@@ -198,7 +198,7 @@ export const glossarySections: GlossarySection[] = [
       { term: "Pick Up Point", definition: "Where we want to pick the ball up. The spot on the floor where the defense starts guarding the ballhandler, such as full court, half court, or the three-point line." },
       { term: "Pick-and-Pop", definition: "The screener steps out for a jumper after setting the ball screen." },
       { term: "Pick-and-Roll (PnR)", definition: "The ballhandler uses a screen while the screener rolls to the basket." },
-      { term: "Pinch Post", definition: "A big at the weakside elbow who is used as a passing and hand-off hub." },
+      { term: "Pinch Post", definition: "A big at the weakside elbow who is used as a passing and hand-off hub, with that side of the floor cleared out." },
       { term: "Pindown", definition: "A down screen that brings a player up from the baseline toward the perimeter." },
       { term: "Pistol", definition: "An early-offense action on the wing between the ballhandler, a guard coming up from the corner, and a trailing big. Also called 21." },
       { term: "Pivot", definition: "Footwork that lets a player change direction while keeping one foot anchored." },

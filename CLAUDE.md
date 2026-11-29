@@ -55,6 +55,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
     to 5. Big sits in between: pocket pass to 5 as he rolls.
   - Weak means sending the ballhandler to the weak hand. The weak side of the ball is a different
     thing.
+  - Delay is the five-out series that starts with a pass to the trailing big at the top. It is not
+    the slow-the-clock meaning.
   - Loop, Knife and X-Cut are terms he uses. Keep them even though no published source lists them.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.

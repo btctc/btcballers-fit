@@ -32,7 +32,7 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | Second review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_02.md`. 3 terms cut, Even Front fixed, Odd Front added, Up renamed Up Screen. |
 | Third review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_03.md`. Dunker Spot and Short Corner are one entry. |
 | Fourth review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_04.md`. Weak reworded, Deep Drop listed as another name for Low Drop. |
-| Fifth review batch of 20 concepts | With Coach T | `docs/reviews/BATCH_05.md`. Two questions: what Delay means, and one added detail on Pinch Post. |
+| Fifth review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_05.md`. Delay redefined, Pinch Post detail added. |
 | Possession data that works for 2D and 3D | Done, data only | `src/lib/possession.ts` and `possessionSchema.ts`. 101 possessions (every play against every coverage), in feet and beats. A test proves each one matches the 2D court at every moment. No screen uses it yet. |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,

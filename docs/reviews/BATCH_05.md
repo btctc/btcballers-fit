@@ -1,6 +1,12 @@
 # Concept review batch 5
 
-For Coach T. 20 concepts. Two questions and two things to know. Nothing here has been changed on the site.
+For Coach T. 20 concepts.
+
+**Status: closed 2026-11-29.** Coach T's rulings:
+
+- Delay: use the Action Dictionary meaning, the five-out series through the trailing big.
+- Pinch Post: add the detail that the side of the floor is cleared out.
+- The rest stay as written.
 
 Sources: AD = The Basketball Action Dictionary, BD = The Basketball Dictionary (Dylan Murphy), FIBA = FIBA Europe Basketball Terminology. Notes are in my words. I read the sources through a tool that summarizes pages, so the wording should be checked by hand before licensing.
 
