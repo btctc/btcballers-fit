@@ -12,7 +12,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | --- | --- | --- |
 | 1 | All 171 terms reviewed against sources and Coach T's rulings | 140 reviewed, batches 1 to 7 closed. Screen Away added as a new term. 33 terms left. |
 | 2 | Lab grades reviewed by Coach T | Done 2026-11-29. Still to build from it: a teammate flashing to the middle against the Blitz. |
-| 3 | Clock modes: Study, Rookie 12s, Sixth Man 10s, Starter 8s, Captain 6s, All-Star 4s, Hall of Fame 3s | Built for 5 on 5. Sentence answers never go below 5 seconds, because they have to be read. Not yet in the lab. |
+| 3 | Clock modes: Study, Rookie 12s, Sixth Man 10s, Starter 8s, Captain 6s, All-Star 4s, Hall of Fame 3s | Built for 5 on 5. Sentence answers never go below 5 seconds, because they have to be read. In the lab too, at the full speeds (All-Star 4s, Hall of Fame 3s). |
 | 4 | Accuracy and decision time tracked separately | Built. Every answer in the IQ Game, 5 on 5 and the lab is saved on the device, tagged with the concepts it tests. |
 | 5 | Mastery per concept: recognize, understand, apply, retain over time | First version built. Mastered means right on four separate occasions over more than a week. It does not yet separate recognize, understand and apply. |
 | 6 | Spaced repetition: bring back what an athlete is about to forget | Built. A concept comes back after 1, 3, 7, 14 and 30 days. A miss sends it back to the start. The games do not yet pick questions from what is due. |

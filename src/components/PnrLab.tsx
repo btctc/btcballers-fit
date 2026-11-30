@@ -6,7 +6,7 @@ import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
 import { bestChoices, choices, coverages, FREEZE_AFTER, labPossession, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
-import { logRead, stamp } from "@/lib/training";
+import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
@@ -81,7 +81,7 @@ const parseSaved = (raw: string): string[] => {
   }
 };
 
-type Phase = "ready" | "lead" | "frozen" | "outcome" | "done";
+type Phase = "ready" | "lead" | "frozen" | "outcome" | "done" | "late"; // late: the clock ran out before a choice
 // Tapping yourself or 5 leaves one more thing to decide: how.
 type Pick = "self" | "roller";
 const RIM: [number, number] = [250, 413];
@@ -139,11 +139,20 @@ export default function PnrLab() {
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
-  const [mode] = useClockMode();
+  const [mode, setMode] = useClockMode();
+  const seconds = secondsFor(mode, "tap"); // null in Study mode: no clock
   const frozeAt = useRef(0); // when the play froze, to time the decision
   useEffect(() => {
-    if (phase === "frozen") frozeAt.current = stamp();
-  }, [phase]);
+    if (phase !== "frozen") return;
+    frozeAt.current = stamp();
+    if (seconds === null) return;
+    const id = window.setTimeout(() => {
+      logRead({ game: "lab", play: "pnr", read: coverage.id, concepts: ["Ball screen", coverage.concept], correct: false, timedOut: true, mode }, null);
+      setPick(null);
+      setPhase("late");
+    }, seconds * 1000);
+    return () => window.clearTimeout(id);
+  }, [phase, seconds, mode, coverage]);
   const clock = useRef(0);
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
@@ -342,11 +351,30 @@ export default function PnrLab() {
             <div className="border border-white/15 bg-btc-black p-5">
               <div className="label text-btc-orange">Watch the defense</div>
               <p className="display mt-2 text-3xl md:text-4xl">What is the big doing?</p>
-              <p className="mt-2 text-btc-white/70">The play will freeze. Then it is your decision.</p>
+              <p className="mt-2 text-btc-white/70">{seconds === null ? "The play will freeze. Then it is your decision. Take your time." : `The play will freeze. Then you have ${seconds} seconds to decide.`}</p>
+              <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">
+                <span className="label text-btc-orange">Clock</span>
+                <select value={mode} onChange={(e) => setMode(e.target.value as ClockModeId)} className="min-h-[2.25rem] border border-white/25 bg-btc-black px-2 text-sm font-semibold text-btc-white">
+                  {CLOCK_MODES.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                      {m.seconds === null ? " (no clock)" : ` (${m.seconds}s)`}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           ) : asking ? (
             <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-4 sm:p-5">
               <div className="label text-btc-orange">Your decision</div>
+              {seconds !== null ? (
+                <div className="mt-2 flex items-center gap-3" role="timer" aria-label={`${seconds} seconds to decide`}>
+                  <div className="h-1.5 flex-1 overflow-hidden bg-white/15">
+                    <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
+                  </div>
+                  <span className="mono text-xs text-btc-white/70">{seconds}s</span>
+                </div>
+              ) : null}
               {pick ? (
                 <>
                   <p className="display mt-1 text-3xl md:text-4xl">{pick === "self" ? "You keep it. How?" : "Pass to 5. How?"}</p>
@@ -394,6 +422,20 @@ export default function PnrLab() {
                   ) : null}
                 </>
               )}
+            </div>
+          ) : phase === "late" ? (
+            <div className="quiz-in border border-white/15 bg-btc-black p-4 sm:p-5">
+              <span className="mono border-2 border-btc-orange px-3 py-1 text-sm font-semibold uppercase tracking-wider text-btc-orange">Out of time</span>
+              <p className="mt-3 text-lg font-semibold leading-snug">The window closed. In a game the defense has recovered by now.</p>
+              <p className="mt-2 text-[0.95rem] text-btc-white/75">Run it again and trust what you see. If you need longer to learn the read, set the clock to Study.</p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={again} className={`answer-pulse ${main}`}>
+                  Run it again
+                </button>
+                <button type="button" onClick={next} className={plain}>
+                  Next coverage <span aria-hidden="true">→</span>
+                </button>
+              </div>
             </div>
           ) : phase === "outcome" ? (
             <div className="border border-white/15 bg-btc-black p-5">
