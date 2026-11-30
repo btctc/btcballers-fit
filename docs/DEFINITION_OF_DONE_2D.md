@@ -17,7 +17,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | 5 | Mastery per concept: recognize, understand, apply, retain over time | One system, saved on its own. Mastered means right on four separate occasions over more than a week. It does not yet separate recognize, understand and apply. |
 | 6 | Spaced repetition: bring back what an athlete is about to forget | Done for vocabulary. Film Room reads and lab decisions are now in Today's Training too: what was missed last time comes back first. Chalkboard 5 on 5 play reads are not scheduled yet. |
 | 7 | Athlete dashboard: what I know, what I am forgetting, what I struggle with, what to do today | First version live at `/progress`, with a button that starts today's training. No rating number, no improvement chart, no nickname yet. |
-| 8 | Side pick and roll lab (Ice / Down, reject) | Not started |
+| 8 | Side pick and roll lab (Ice / Down, reject) | Built and reviewed by Coach T on 2026-11-29: five looks, seven choices. |
 | 9 | Pindown lab (trail, top lock, switch) | Not started |
 | 10 | A cheap way to add a lab, so each new one is content, not new code | Done. The lab screen runs any lab described as data. |
 | 11 | A page per concept with a link that can be shared | Not started |
