@@ -22,6 +22,7 @@ The sections under it are the history of how we got here and are not kept up to 
 
 ### What an athlete can do today (live)
 
+- **Playbook home:** leads with Today's Training (Quick, Standard, Long) and says how many things are due on this device. Built 2026-11-30, on a preview, not live. Session lengths shown (3, 6, 9 minutes) are estimates, not measured.
 - **IQ Game:** seven levels, a Film Room level with lettered blue choices, and Today's Training (Quick, Standard, Long) built from what is due, weak and new.
 - **5 on 5:** 33 plays in four tabs (Half court, Early offense, BLOB, Coverages), 101 reads, a read clock with seven modes, a start pause and a pulsing ball.
 - **Pick and Roll Lab:** six coverages, seven choices always written out, tap targets in blue, a shot clock (30 for Rookie, 24 for Sixth Man), five decision grades.

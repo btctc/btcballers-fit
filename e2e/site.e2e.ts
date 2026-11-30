@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh } from "./helpers";
+import { expectOnScreen, fresh } from "./helpers";
 
 test.describe("getting around", () => {
   test("the Playbook page links to every part", async ({ page }) => {
@@ -16,6 +16,24 @@ test.describe("getting around", () => {
     await page.goto("/study");
     await page.getByRole("searchbox").or(page.getByPlaceholder(/search/i)).first().fill("spain");
     await expect(page.getByText(/Spain/).first()).toBeVisible();
+  });
+});
+
+test.describe("Playbook home", () => {
+  test("Today's Training is the first thing to do, on the first screen, and starts a session", async ({ page }) => {
+    await fresh(page, "/playbook");
+    const quick = page.getByRole("link", { name: /Quick/ });
+    await expect(page.getByText("New here? Start with Quick.")).toBeVisible(); // nothing made up for a new athlete
+    await expectOnScreen(page, quick, "Quick button");
+    await quick.click();
+    await expect(page).toHaveURL(/\/iq\?train=5/);
+    await expect(page.locator("#quiz").getByText(/streak/)).toBeVisible();
+  });
+  test("an athlete with reviews waiting is told how many", async ({ page }) => {
+    const now = Date.now();
+    const due = { box: 0, total: 2, correct: 0, lastAt: now - 86_400_000, dueAt: now - 86_400_000 };
+    await fresh(page, "/playbook", { "btc-mastery-v1": { v: 1, migrated: true, concepts: { ice: due, drop: due } } });
+    await expect(page.getByText("2 things are due for review.")).toBeVisible();
   });
 });
 

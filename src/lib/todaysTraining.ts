@@ -7,9 +7,9 @@ import { counts, failed, succeeded, type ReadRecord } from "@/lib/training";
 
 export type Pickable = { term: string; like?: string };
 export const SESSION_SIZES = [
-  { size: 5, name: "Quick", about: "About 2 minutes" },
-  { size: 10, name: "Standard", about: "About 4 minutes" },
-  { size: 15, name: "Long", about: "About 6 minutes" },
+  { size: 5, name: "Quick", about: "About 3 minutes" },
+  { size: 10, name: "Standard", about: "About 6 minutes" },
+  { size: 15, name: "Long", about: "About 9 minutes" },
 ] as const;
 export const NEW_SHARE = 0.3; // at most this much of a session is brand new material while review is waiting
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
 import PlaybookDock from "@/components/PlaybookDock";
+import TrainToday from "@/components/TrainToday";
 import { coverages } from "@/lib/pnrLab";
 import { glossaryEntryCount } from "@/lib/playbookGlossary";
 import { plays } from "@/lib/plays";
@@ -75,7 +76,7 @@ const parts = [
 
 export default function PlaybookPage() {
   return (
-    <div className="max-w-6xl mx-auto px-5 py-20">
+    <div className="max-w-6xl mx-auto px-5 pb-20 pt-10 md:pt-16">
       <LegacyHashRedirect />
       <PlaybookDock />
       <section>
@@ -83,16 +84,23 @@ export default function PlaybookPage() {
           <span className="h-2 w-2 rounded-full bg-btc-orange status-pulse" aria-hidden="true" />
           <span className="label text-btc-orange">The Playbook</span>
         </div>
-        <h1 className="display text-6xl md:text-8xl mt-3">
+        <h1 className="display text-5xl md:text-7xl mt-3">
           How well do you <span className="text-btc-orange">know the game?</span>
         </h1>
-        <p className="mt-8 max-w-2xl text-lg md:text-xl text-btc-white/85 leading-relaxed">
-          Players forget set plays. They keep actions. Learn the words, watch the actions, read the defense, then make the decision yourself.
-        </p>
       </section>
 
-      <ul className="mt-12 grid gap-4 md:grid-cols-2">
-        {parts.map((p, i) => (
+      {/* the one obvious thing to do comes first. The parts of the Playbook follow. */}
+      <div className="mt-6 md:mt-8">
+        <TrainToday />
+      </div>
+
+      <p className="mt-10 max-w-2xl text-lg md:text-xl text-btc-white/85 leading-relaxed">
+        Players forget set plays. They keep actions. Learn the words, watch the actions, read the defense, then make the decision yourself.
+      </p>
+      <h2 className="label mt-8 text-btc-orange">Or pick a part</h2>
+
+      <ul className="mt-3 grid gap-4 md:grid-cols-2">
+        {parts.map((p) => (
           <li key={p.href}>
             <Link
               href={p.href}
@@ -105,9 +113,7 @@ export default function PlaybookPage() {
               <span className="display mt-4 block text-4xl md:text-5xl">{p.title}</span>
               <span className="mt-3 block text-base leading-relaxed text-btc-white/80">{p.about}</span>
               <span
-                className={`mt-6 inline-block self-start px-5 py-3 font-semibold transition ${
-                  i === 0 ? "bg-btc-orange text-btc-black group-hover:bg-btc-white" : "border border-white/30 group-hover:border-btc-orange group-hover:text-btc-orange"
-                }`}
+                className="mt-6 inline-block self-start border border-white/30 px-5 py-3 font-semibold transition group-hover:border-btc-orange group-hover:text-btc-orange"
               >
                 {p.go} <span aria-hidden="true">→</span>
               </span>
