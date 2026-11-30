@@ -43,6 +43,31 @@ test.describe("IQ Game", () => {
   });
 });
 
+test.describe("navigation during a game", () => {
+  test("on a phone the bottom bar steps aside and a Menu button keeps every destination one tap away", async ({ page }) => {
+    test.skip(page.viewportSize()!.width >= 1024, "laptops keep the side rail");
+    await fresh(page, "/iq");
+    const dock = page.locator(".app-dock");
+    await expect(dock).toBeVisible();
+    await page.getByRole("button", { name: /Start the game/ }).click();
+    await expect(page.locator("#quiz").getByText(/streak/)).toBeVisible();
+    await expect(dock).toBeHidden();
+    const menu = page.getByRole("button", { name: "Menu" });
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+    await menu.click();
+    const sheet = page.getByRole("dialog", { name: "Training menu" });
+    await expect(sheet.getByRole("link")).toHaveText(["Today", "Study", "Play", "Lab", "Progress"]);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await menu.click();
+    await sheet.getByRole("link", { name: "Progress" }).click();
+    await expect(page).toHaveURL(/\/progress$/);
+    await expect(dock).toBeVisible(); // out of the game, the bar is back
+  });
+});
+
 test.describe("one record of what an athlete knows", () => {
   test("Terms learned in the IQ Game comes from the mastery record, not a separate count", async ({ page }) => {
     const now = Date.now();

@@ -1,0 +1,179 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
+
+// The training app's own frame: a slim bar at the top, five destinations, and a way back to
+// the BTC Ballers website. On a phone the destinations are a bar at the bottom. On a laptop
+// they are a rail down the left side. While a game is being played on a phone the bottom bar
+// steps aside and a Menu button in the top bar opens the same five destinations, so the way
+// out is always one tap away and the court keeps its room.
+
+const icons: Record<AppStop["id"], React.ReactNode> = {
+  // a target: what to work on today
+  today: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <circle cx="12" cy="12" r="0.9" fill="currentColor" />
+    </>
+  ),
+  // an open book
+  study: (
+    <>
+      <path d="M12 6.5c-2-1.4-4.6-2-8-2v13c3.4 0 6 .6 8 2 2-1.4 4.6-2 8-2v-13c-3.4 0-6 .6-8 2z" />
+      <path d="M12 6.5v13" />
+    </>
+  ),
+  // a basketball
+  play: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5 12h17M12 3.5v17M6 6c2.2 2 2.2 10 0 12M18 6c-2.2 2-2.2 10 0 12" />
+    </>
+  ),
+  // a lab flask
+  lab: (
+    <>
+      <path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a1.4 1.4 0 0 0 1.2 2h11.6a1.4 1.4 0 0 0 1.2-2L13.5 9.5v-6" />
+      <path d="M7.6 14.5h8.8" />
+    </>
+  ),
+  // rising bars
+  progress: <path d="M5 20.5v-6M12 20.5v-11M19 20.5v-16M3 20.5h18" />,
+};
+
+function Icon({ id }: { id: AppStop["id"] }) {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {icons[id]}
+    </svg>
+  );
+}
+
+function Stops({ path, className, itemClass, onGo }: { path: string; className: string; itemClass: (on: boolean) => string; onGo?: () => void }) {
+  const here = stopFor(path);
+  return (
+    <ul className={className}>
+      {APP_STOPS.map((s) => {
+        const on = here?.id === s.id;
+        return (
+          <li key={s.id} className="min-w-0">
+            <Link href={s.href} aria-current={on ? "page" : undefined} onClick={onGo} className={itemClass(on)}>
+              <Icon id={s.id} />
+              <span>{s.label}</span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+export default function AppShell({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const sheet = useRef<HTMLDivElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+
+  // the menu closes on Escape and gives focus back to the button that opened it
+  useEffect(() => {
+    if (!open) return;
+    sheet.current?.querySelector<HTMLElement>("a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      menuBtn.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const tab = (on: boolean) =>
+    `flex h-full min-h-[3.5rem] flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors duration-150 ${on ? "text-btc-orange" : "text-btc-white/75 hover:text-btc-white"}`;
+  const railItem = (on: boolean) =>
+    `flex min-h-[4rem] flex-col items-center justify-center gap-1 border-l-2 text-xs font-semibold transition-colors duration-150 ${on ? "border-btc-orange bg-btc-orange/10 text-btc-orange" : "border-transparent text-btc-white/75 hover:bg-white/5 hover:text-btc-white"}`;
+  const sheetItem = (on: boolean) =>
+    `flex min-h-[3.25rem] items-center gap-3 border px-4 text-base font-semibold transition-colors duration-150 ${on ? "border-btc-orange text-btc-orange" : "border-white/15 text-btc-white hover:border-btc-orange"}`;
+
+  return (
+    <div className="app-shell">
+      <a href="#app-main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:bg-btc-orange focus:px-3 focus:py-2 focus:font-semibold focus:text-btc-black">
+        Skip to the training
+      </a>
+      <header className="app-top sticky top-0 z-50 border-b border-white/10 bg-btc-black/95 backdrop-blur">
+        <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-3 px-3 sm:px-5 lg:max-w-none lg:pl-[5.75rem] lg:pr-6">
+          <Link href="/playbook" className="flex min-h-[2.75rem] items-center gap-2.5" aria-label="BTC Ballers Basketball IQ, Today's training">
+            <Image src="/logo.png" alt="" width={140} height={56} priority className="h-auto w-[4.25rem]" />
+            <span className="label hidden text-btc-orange min-[380px]:inline">Basketball IQ</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <Link href="/" className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
+              BTC Ballers site
+            </Link>
+            <button
+              ref={menuBtn}
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              className="app-menu-btn min-h-[2.75rem] items-center gap-2 border border-white/25 px-3 text-sm font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              Menu
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* laptop: a rail down the left side */}
+      <nav aria-label="Training" className="app-rail">
+        <Stops path={path} className="flex flex-col" itemClass={railItem} />
+      </nav>
+
+      <div id="app-main" className="app-main">
+        <main className="min-h-screen">{children}</main>
+        <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-sm text-btc-white/60">
+          Your progress is saved on this device only.{" "}
+          <Link href="/" className="underline underline-offset-4 hover:text-btc-orange">
+            Back to the BTC Ballers website
+          </Link>
+        </footer>
+      </div>
+
+      {/* phone and tablet: a bar at the bottom, above the quote bar */}
+      <nav aria-label="Training" className="app-dock">
+        <Stops path={path} className="mx-auto grid h-full max-w-md grid-cols-5" itemClass={tab} />
+      </nav>
+
+      {open ? (
+        <div className="fixed inset-0 z-[60] flex items-start justify-end bg-black/70" onClick={() => setOpen(false)}>
+          <div ref={sheet} role="dialog" aria-modal="true" aria-label="Training menu" className="quiz-in m-2 w-full max-w-xs border border-white/15 bg-btc-black p-3" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 pb-2">
+              <span className="label text-btc-orange">Go to</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  menuBtn.current?.focus();
+                }}
+                className="min-h-[2.75rem] px-3 text-sm font-semibold text-btc-white/75 hover:text-btc-orange"
+              >
+                Close
+              </button>
+            </div>
+            <nav aria-label="Training menu">
+              <Stops path={path} className="grid gap-2" itemClass={sheetItem} onGo={() => setOpen(false)} />
+            </nav>
+            <p className="mt-3 text-sm text-btc-white/60">Leaving a game ends it. Your answers so far are kept.</p>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

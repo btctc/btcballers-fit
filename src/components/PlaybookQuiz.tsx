@@ -420,6 +420,18 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     scrollToTop();
   };
 
+  // /iq?room=film opens the Film Room, once the athlete has earned their way in
+  const roomStart = useRef(false);
+  useEffect(() => {
+    if (roomStart.current) return;
+    roomStart.current = true;
+    if (new URLSearchParams(window.location.search).get("room") !== "film") return;
+    const room = levels.findIndex((l) => l.reads);
+    const stars = loadSave().stars;
+    if (room > 0 && (stars[levels[room - 1].id] ?? 0) >= 2) window.setTimeout(() => startLevel(room), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const finish = (final: Tally) => {
     const stars = starsFor(final.correct, final.total);
     setEarnedStars(stars);
@@ -596,7 +608,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="label text-btc-orange">Pick a level</div>
-            <h2 className="display mt-3 text-4xl md:text-5xl">Climb the depth chart.</h2>
+            <h1 className="display mt-3 text-4xl md:text-5xl">Climb the depth chart.</h1>
           </div>
           <div className="flex gap-6">
             <div>

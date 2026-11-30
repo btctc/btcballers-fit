@@ -4,6 +4,7 @@ import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import QuoteTicker from "@/components/QuoteTicker";
+import SiteChrome from "@/components/SiteChrome";
 
 // Fonts are served from this site, not fetched from Google. That keeps athlete visits free of
 // third-party requests, lets the build run with no network, and lets the app work offline later.
@@ -59,9 +60,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             })
           }}
         />
-        <Nav />
-        <main className="min-h-screen">{children}</main>
-        <Footer />
+        <SiteChrome marketingNav={<Nav />} marketingFooter={<Footer />}>
+          {children}
+        </SiteChrome>
         <QuoteTicker />
       </body>
     </html>

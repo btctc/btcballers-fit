@@ -1,6 +1,4 @@
 import LabHub from "@/components/LabHub";
-import PlaybookDock from "@/components/PlaybookDock";
-import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 
 const title = "Pick and Roll Lab - BTC Ballers";
 const description = "You have the ball. Read the coverage, tap the court to make your play, and see what happens.";
@@ -22,8 +20,6 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
-      <PlaybookDock />
-      <PlaybookHomeLink />
       <section id="lab" className="scroll-mt-28">
         <LabHub />
       </section>

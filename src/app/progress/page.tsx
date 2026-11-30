@@ -1,5 +1,3 @@
-import PlaybookDock from "@/components/PlaybookDock";
-import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
 import { conceptFor } from "@/lib/concepts";
 import { termHref } from "@/lib/playbookLinks";
@@ -25,8 +23,6 @@ const canon: Canon = Object.fromEntries(
 export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-6 md:pt-8">
-      <PlaybookDock />
-      <PlaybookHomeLink />
       <ProgressBoard canon={canon} />
     </div>
   );

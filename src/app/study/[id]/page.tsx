@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PlayDiagram from "@/components/PlayDiagram";
-import PlaybookDock from "@/components/PlaybookDock";
 import TermProgress from "@/components/TermProgress";
 import type { DiagramKey } from "@/lib/diagrams";
 import { termAnchor, termHref, termPageFor, termPages } from "@/lib/playbookLinks";
@@ -32,7 +31,6 @@ export default async function Page({ params }: Props) {
   const chip = "border border-white/25 px-3 py-2 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
   return (
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-6 md:pt-8">
-      <PlaybookDock />
       <Link href={`/study#${termAnchor(t.id)}`} className="label mb-4 inline-flex items-center gap-2 text-btc-white/75 transition hover:text-btc-orange">
         <span aria-hidden="true">←</span> Study hall
       </Link>

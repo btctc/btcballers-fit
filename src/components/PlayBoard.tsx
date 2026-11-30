@@ -637,7 +637,7 @@ export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<str
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="label text-btc-orange">5 on 5</div>
-          <h2 className="display mt-2 text-4xl md:text-6xl">The Chalkboard.</h2>
+          <h1 className="display mt-2 text-4xl md:text-6xl">The Chalkboard.</h1>
         </div>
         <div className="mono text-sm text-btc-white/70">
           <span className="text-btc-orange">{solved.filter((id) => plays.some((p) => p.id === id)).length}</span> of {plays.length} plays read

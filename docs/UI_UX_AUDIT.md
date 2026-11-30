@@ -44,3 +44,26 @@ Finding 10 is the unified game screen.
 - The outside directive asks for less pulsing. Coach T has said he likes the pulsing lights. His call stands until he changes it.
 - The directive suggests `#60A5FA` for court controls. Coach T approved sky blue `#38BDF8` on 2026-11-29. Unchanged.
 - Five destinations (Today, Study, Play, Lab, Progress) would fold IQ Game, 5 on 5 and Film Room under Play. That changes the menu he uses now, so it needs his yes.
+
+## After the app shell, 2026-11-30
+
+Same build container, same scripted browser, same 11 sizes, now with `/play` added. After screenshots: `docs/audit/after-*.png`.
+
+| # | Finding | Before | After |
+| --- | --- | --- | --- |
+| 1 | Sideways scroll | Every page at 320, 360 and 768 wide | None on any page at any size |
+| 2 | Menu links too small to tap | 15px tall | 44px or more on every menu link, button and destination |
+| 3 | No bottom bar on most phones | Hidden under 780px tall | Shown at every phone size. During a game it steps aside and a 44px Menu button in the top bar opens the same five destinations. |
+| 4 | Training wore the marketing menu | Programs, Coach, Shop, Contact | Training has its own frame: Today, Study, Play, Lab, Progress. The website has one Playbook link in, and the app has one link back. |
+| 6 | Pages with no main heading | `/iq`, `/chalkboard`, `/lab` | Every page has exactly one |
+| 8, 9 | axe rule failures | 2 | 0 on all 9 routes, phone and laptop |
+
+Lighthouse mobile, lab run, same three pages: performance 93, 98 and 97 (was 97, 91, 92). Accessibility 100, best practices 100. Largest paint 0.8s, layout shift 0. These swing several points from run to run on the same code, so read them as "no worse", not as a gain.
+
+Still open from the first list: 5 (10px label text), 7 (short term links in Study hall), 10 (each game looks different at the top). Those are the design system pass and the shared game screen.
+
+New things to know:
+- The top bar in the app is 49px tall. The games still leave room for the taller old menu when they scroll into place, so there is a small empty band above a game on some screens. That goes away with the shared game screen.
+- On a laptop the rail takes 80px of width. Every one-screen browser test still passes at 1280x720.
+- Not tested: phone landscape, browser zoom, a screen reader, WebKit, Firefox, any real device.
+

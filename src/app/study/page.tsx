@@ -1,6 +1,4 @@
 import StudyHall from "@/components/StudyHall";
-import PlaybookDock from "@/components/PlaybookDock";
-import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 
 const title = "Study hall: basketball terms - BTC Ballers";
 const description = "Every basketball term in one place, with the other names coaches use and a diagram to watch. Search by name or by meaning.";
@@ -22,8 +20,6 @@ export const metadata = {
 export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
-      <PlaybookDock />
-      <PlaybookHomeLink />
       <StudyHall />
     </div>
   );

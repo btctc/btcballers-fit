@@ -1,6 +1,5 @@
 import Link from "next/link";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
-import PlaybookDock from "@/components/PlaybookDock";
 import TrainToday from "@/components/TrainToday";
 import { coverages } from "@/lib/pnrLab";
 import { glossaryEntryCount } from "@/lib/playbookGlossary";
@@ -78,7 +77,6 @@ export default function PlaybookPage() {
   return (
     <div className="max-w-6xl mx-auto px-5 pb-20 pt-10 md:pt-16">
       <LegacyHashRedirect />
-      <PlaybookDock />
       <section>
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 rounded-full bg-btc-orange status-pulse" aria-hidden="true" />

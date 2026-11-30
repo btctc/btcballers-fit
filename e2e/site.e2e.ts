@@ -29,14 +29,39 @@ test.describe("Playbook home", () => {
     await expect(page).toHaveURL(/\/iq\?train=5/);
     await expect(page.locator("#quiz").getByText(/streak/)).toBeVisible();
   });
-  test("every part of the Playbook has a way back to it", async ({ page }) => {
-    for (const part of ["/iq", "/chalkboard", "/lab", "/study", "/progress"]) {
+  test("every part of the app shows the five destinations, and Today leads home", async ({ page }) => {
+    for (const part of ["/iq", "/chalkboard", "/lab", "/study", "/progress", "/play", "/study/drop"]) {
       await page.goto(part);
-      const home = page.getByRole("link", { name: /The Playbook/ }).first();
-      await expect(home, part).toBeVisible();
-      await home.click();
+      const nav = page.getByRole("navigation", { name: "Training" });
+      await expect(nav.getByRole("link"), part).toHaveText(["Today", "Study", "Play", "Lab", "Progress"]);
+      await nav.getByRole("link", { name: "Today" }).click();
       await expect(page).toHaveURL(/\/playbook$/);
     }
+  });
+  test("the destination you are in is marked, including the games under Play", async ({ page }) => {
+    for (const [part, name] of [["/playbook", "Today"], ["/study/drop", "Study"], ["/iq", "Play"], ["/chalkboard", "Play"], ["/lab", "Lab"], ["/progress", "Progress"]]) {
+      await page.goto(part);
+      await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]'), part).toHaveText(name);
+    }
+  });
+  test("no page scrolls sideways, on the app or the website", async ({ page }) => {
+    for (const part of ["/", "/programs", "/playbook", "/iq", "/chalkboard", "/lab", "/study", "/progress", "/play"]) {
+      await page.goto(part);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(over, part).toBeLessThanOrEqual(1);
+    }
+  });
+  test("the website has one way into the app, and the app has a way back", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("header").getByRole("link", { name: /Playbook/ }).click();
+    await expect(page).toHaveURL(/\/playbook$/);
+    await expect(page.locator("header").getByRole("link", { name: "Programs" })).toHaveCount(0); // the app does not wear the website's menu
+    await page.locator("header").getByRole("link", { name: "BTC Ballers site" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+  test("Play leads to the three games", async ({ page }) => {
+    await page.goto("/play");
+    for (const href of ["/iq", "/chalkboard", "/iq?room=film"]) await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
   });
   test("an athlete with reviews waiting is told how many", async ({ page }) => {
     const now = Date.now();

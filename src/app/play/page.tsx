@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { plays } from "@/lib/plays";
+import { allTerms, levels } from "@/lib/quiz";
+import { reads } from "@/lib/reads";
+
+const title = "Play - BTC Ballers Basketball IQ";
+const description = "Three games that teach you to see the floor: the IQ Game, 5 on 5 and the Film Room.";
+export const metadata = { title, description };
+
+const games = [
+  { href: "/iq", label: "IQ Game", title: "Learn the language.", about: "Quick questions on the words coaches use. Earn stars to unlock the next level.", count: `${levels.filter((l) => !l.reads).length} levels, ${allTerms.length} terms`, go: "Play the IQ Game" },
+  { href: "/chalkboard", label: "5 on 5", title: "Read the play.", about: "A play runs one step at a time with the defense on the floor. It freezes and you pick who is open.", count: `${plays.length} plays`, go: "Play 5 on 5" },
+  { href: "/iq?room=film", label: "Film Room", title: "Make the read.", about: "The play freezes with three choices on the court. The same play can have a different answer for a different player.", count: `${reads.length} reads`, go: "Open the Film Room" },
+];
+
+export default function Page() {
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
+      <div className="label text-btc-orange">Play</div>
+      <h1 className="display mt-2 text-5xl md:text-7xl">Pick a game.</h1>
+      <ul className="mt-6 grid gap-4 md:grid-cols-3">
+        {games.map((g) => (
+          <li key={g.href}>
+            <Link href={g.href} className="group flex h-full flex-col border border-white/10 bg-btc-dim p-5 transition-colors duration-150 hover:border-btc-orange md:p-6">
+              <span className="flex items-center justify-between gap-4">
+                <span className="label text-btc-orange">{g.label}</span>
+                <span className="mono text-xs text-btc-white/60">{g.count}</span>
+              </span>
+              <span className="display mt-3 block text-3xl md:text-4xl">{g.title}</span>
+              <span className="mt-2 block text-base leading-relaxed text-btc-white/80">{g.about}</span>
+              <span className="mt-5 inline-flex min-h-[2.75rem] items-center self-start border border-white/30 px-4 font-semibold transition-colors duration-150 group-hover:border-btc-orange group-hover:text-btc-orange">
+                {g.go} <span aria-hidden="true" className="ml-1">→</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -335,7 +335,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
       <div className={session ? "hidden" : "flex flex-wrap items-end justify-between gap-4"}>
         <div>
           <div className="label text-btc-orange">You have the ball</div>
-          <h2 className="display mt-2 text-4xl md:text-6xl">{lab.title}</h2>
+          <h1 className="display mt-2 text-4xl md:text-6xl">{lab.title}</h1>
         </div>
         <div className="mono text-sm text-btc-white/70">
           <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} coverages solved
