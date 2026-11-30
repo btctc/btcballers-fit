@@ -1,12 +1,13 @@
 name: CI
 
-# Runs on the development branch and on pull requests. Free on GitHub-hosted runners for
-# public repos, and inside the 2,000 free minutes a month for private repos. One job, no matrix,
-# no paid runners, no secrets.
+# Runs on every push to main, develop and the working branches, and on pull requests.
+# Free on GitHub-hosted runners for public repos, and inside the 2,000 free minutes a month for
+# private repos. One job, no matrix, no paid runners, no secrets.
 on:
   push:
-    branches: [develop]
+    branches: [main, develop, "phase-*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -38,10 +39,12 @@ jobs:
       - name: Dependency advisories (production)
         run: npm audit --omit=dev --audit-level=high
       - name: No secrets or env files in the repo
+        # Each pattern has one letter in brackets, like liv[e]. It still matches a real key, but
+        # the pattern as written here does not match itself, so this file is scanned like any other.
         run: |
           if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
             echo "An env file is tracked. Remove it." && exit 1
           fi
-          if git grep -nIE '(sk_live_|sk-ant-|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,})' -- . ':!package-lock.json'; then
+          if git grep -nIE '(sk_liv[e]_|sk-an[t]-|AKI[A][0-9A-Z]{16}|-----BEGI[N] [A-Z ]*PRIVATE KEY-----|gh[p]_[A-Za-z0-9]{30,})' -- . ':!package-lock.json'; then
             echo "Something that looks like a secret is in the repo." && exit 1
           fi

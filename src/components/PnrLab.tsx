@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
-import { bestChoices, choices, coverages, FREEZE_AFTER, labPossession, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
+import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 
@@ -36,7 +36,8 @@ const canDo3D = () => {
 const MOVE = 1900; // ms a step takes to play
 const HOLD = 600; // ms it rests before the next step
 const PERIOD = MOVE + HOLD;
-const KEY = "btc-pnr-lab-v1";
+// the first lab keeps the key it has always saved under, so nobody loses progress
+const keyFor = (id: string) => (id === "pnr" ? "btc-pnr-lab-v1" : `btc-lab-${id}-v1`);
 
 const gradeStyle: Record<Grade, string> = {
   Optimal: "border-emerald-400 text-emerald-300",
@@ -65,9 +66,9 @@ function shuffled(n: number): number[] {
 // Saved progress lives in the browser. Reading it this way keeps the first paint on the server
 // and on the phone identical, then fills in what was saved.
 const noChange = () => () => {};
-const readSaved = () => {
+const readSaved = (key: string) => () => {
   try {
-    return window.localStorage.getItem(KEY) ?? "[]";
+    return window.localStorage.getItem(key) ?? "[]";
   } catch {
     return "[]"; // private browsing: progress just does not save
   }
@@ -83,7 +84,6 @@ const parseSaved = (raw: string): string[] => {
 
 type Phase = "ready" | "lead" | "frozen" | "outcome" | "done" | "late"; // late: the clock ran out before a choice
 // Tapping yourself or 5 leaves one more thing to decide: how.
-type Pick = "self" | "roller";
 const RIM: [number, number] = [250, 413];
 
 // One place on the court the athlete can tap. It is a real button for keyboards and screen readers too.
@@ -116,26 +116,29 @@ function Target({ at, label, on, active, tag }: { at: [number, number]; label: s
   );
 }
 
-export default function PnrLab() {
+export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
+  const { coverages, choices } = lab;
+  const FREEZE_AFTER = lab.freezeAfter;
+  const KEY = keyFor(lab.id);
   const [order, setOrder] = useState<number[]>(() => coverages.map((_, i) => i)); // shuffled when the lab starts
   const [at, setAt] = useState(0);
   const [phase, setPhase] = useState<Phase>("ready");
-  const [choice, setChoice] = useState<ChoiceId | null>(null);
-  const saved = useSyncExternalStore(noChange, readSaved, () => "[]");
+  const [choice, setChoice] = useState<string | null>(null);
+  const saved = useSyncExternalStore(noChange, useMemo(() => readSaved(KEY), [KEY]), () => "[]");
   const [earned, setEarned] = useState<string[]>([]); // solved in this visit
   const solved = useMemo(() => [...new Set([...parseSaved(saved), ...earned])], [saved, earned]);
   const [moving, setMoving] = useState(0); // the step on screen while the play is running
-  const [pick, setPick] = useState<Pick | null>(null); // tapped yourself or 5, and now choosing how
+  const [pick, setPick] = useState<string | null>(null); // tapped a target that asks one more thing, such as yourself or 5
   const [buttons, setButtons] = useState(false); // show every choice as a button, for anyone who would rather not tap the court
   const [view, setView] = useState<"2d" | "3d">("2d"); // 3D is for athletes who already know the reads
   const [camera, setCamera] = useState<CameraMode>("broadcast");
   const [no3D, setNo3D] = useState(false); // this device could not draw 3D
 
   const coverage = coverages[order[at]];
-  const steps = useMemo(() => labSteps(coverage, choice ?? undefined), [coverage, choice]);
-  const stage = useMemo(() => labStage(coverage, choice ?? undefined), [coverage, choice]);
+  const steps = useMemo(() => lab.steps(coverage, choice ?? undefined), [lab, coverage, choice]);
+  const stage = useMemo(() => lab.stage(coverage, choice ?? undefined), [lab, coverage, choice]);
   const routes = useMemo(() => sampleRoutes(stage.actors), [stage]);
-  const possession = useMemo(() => labPossession(coverage, choice ?? undefined), [coverage, choice]);
+  const possession = useMemo(() => lab.possession(coverage, choice ?? undefined), [lab, coverage, choice]);
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
@@ -147,12 +150,12 @@ export default function PnrLab() {
     frozeAt.current = stamp();
     if (seconds === null) return;
     const id = window.setTimeout(() => {
-      logRead({ game: "lab", play: "pnr", read: coverage.id, concepts: ["Ball screen", coverage.concept], correct: false, timedOut: true, mode }, null);
+      logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [...lab.concepts, coverage.concept], correct: false, timedOut: true, mode }, null);
       setPick(null);
       setPhase("late");
     }, seconds * 1000);
     return () => window.clearTimeout(id);
-  }, [phase, seconds, mode, coverage]);
+  }, [phase, seconds, mode, coverage, lab.id, lab.concepts]);
   const clock = useRef(0);
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
@@ -202,7 +205,7 @@ export default function PnrLab() {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, phase, n, paint]);
+  }, [playing, phase, n, paint, FREEZE_AFTER]);
 
   const toTop = () => top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -215,12 +218,12 @@ export default function PnrLab() {
     toTop();
   };
 
-  const choose = (id: ChoiceId) => {
+  const choose = (id: string) => {
     clock.current = FREEZE_AFTER * PERIOD; // pick up right where the play froze
     setPick(null);
     setChoice(id);
     setPhase("outcome");
-    logRead({ game: "lab", play: "pnr", read: coverage.id, concepts: ["Ball screen", coverage.concept], correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
+    logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [...lab.concepts, coverage.concept], correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
@@ -256,30 +259,25 @@ export default function PnrLab() {
   // which step's words to show under the court
   const step = phase === "lead" || phase === "outcome" ? Math.min(moving, n - 1) : phase === "done" ? n - 1 : FREEZE_AFTER - 1;
   const outcome = choice ? coverage.outcomes[choice] : null;
-  const best = bestChoices(coverage).map((id) => choices.find((x) => x.id === id)!.label).join(", or ");
+  const best = bestOf(lab, coverage).map((id) => choices.find((x) => x.id === id)!.label).join(", or ");
   const asking = phase === "frozen";
   // where the tap targets sit: on the players as they stand at the freeze, and on the rim
   const here = (id: string): [number, number] => spotAt(stage.actors.find((a) => a.id === id)!.path, 1);
   const targets = asking ? (
     <g>
-      <Target at={RIM} label="Drive to the rim" tag="Drive" on={() => choose("drive")} />
-      <Target at={here("2")} label="Pass to 2 in the corner" on={() => choose("corner")} />
-      <Target at={here("4")} label="Pass to 4" on={() => choose("flash")} />
-      <Target at={here("5")} label="Pass to 5" active={pick === "roller"} on={() => setPick("roller")} />
-      <Target at={here("1")} label="Keep it and shoot" active={pick === "self"} on={() => setPick("self")} />
+      {lab.targets.map((t) => (
+        <Target key={t.at} at={t.at === "rim" ? RIM : here(t.at)} label={t.label} tag={t.tag} active={pick === t.at} on={() => (t.choice ? choose(t.choice) : setPick(t.at))} />
+      ))}
     </g>
   ) : null;
   // the same four places, for the 3D court
   const taps: Tap[] | null = asking
-    ? [
-        { id: "rim", label: "Drive to the rim", on: () => choose("drive") },
-        { id: "2", label: "Pass to 2 in the corner", on: () => choose("corner") },
-        { id: "4", label: "Pass to 4", on: () => choose("flash") },
-        { id: "5", label: "Pass to 5", on: () => setPick("roller"), active: pick === "roller" },
+    ? lab.targets
         // through your own eyes you cannot tap yourself, so the buttons cover shooting
-        ...(camera === "eyes" ? [] : [{ id: "1", label: "Keep it and shoot", on: () => setPick("self"), active: pick === "self" }]),
-      ]
+        .filter((t) => !(camera === "eyes" && t.at === "1"))
+        .map((t) => ({ id: t.at, label: t.label, on: () => (t.choice ? choose(t.choice) : setPick(t.at)), active: pick === t.at }))
     : null;
+  const asked = lab.targets.find((t) => t.at === pick)?.ask ?? null;
   const in3D = view === "3d";
   const showButtons = buttons || (in3D && camera === "eyes");
   const pill = (on: boolean) =>
@@ -293,7 +291,7 @@ export default function PnrLab() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="label text-btc-orange">You have the ball</div>
-          <h2 className="display mt-2 text-4xl md:text-6xl">Pick and Roll Lab.</h2>
+          <h2 className="display mt-2 text-4xl md:text-6xl">{lab.title}</h2>
         </div>
         <div className="mono text-sm text-btc-white/70">
           <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} coverages solved
@@ -305,9 +303,9 @@ export default function PnrLab() {
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
             <div className="relative">
               {in3D ? (
-                <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+                <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. ${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               ) : (
-                <CourtStage play={stage} refs={refs} you="1" over={targets} label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+                <CourtStage play={stage} refs={refs} you="1" over={targets} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               )}
               {/* the view switch sits on the court, so it never pushes the question down the page */}
               <div className={`absolute right-2 top-2 ${SHOW_3D ? "flex" : "hidden"}`} role="group" aria-label="Court view">
@@ -330,7 +328,7 @@ export default function PnrLab() {
             </div>
             <figcaption className="min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white">
               {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
-              {phase === "ready" ? "You are 1. 5 is coming to set a screen for you." : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
+              {phase === "ready" ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
             </figcaption>
           </figure>
         </div>
@@ -377,13 +375,13 @@ export default function PnrLab() {
                   <span className="mono text-xs text-btc-white/70">{seconds}s</span>
                 </div>
               ) : null}
-              {pick ? (
+              {asked ? (
                 <>
-                  <p className="display mt-1 text-3xl md:text-4xl">{pick === "self" ? "You keep it. How?" : "Pass to 5. How?"}</p>
+                  <p className="display mt-1 text-3xl md:text-4xl">{asked.title}</p>
                   <div className="mt-3 grid grid-cols-2 gap-2">
-                    {(pick === "self" ? (["shoot", "floater"] as const) : (["pocket", "lob"] as const)).map((id) => (
-                      <button key={id} type="button" onClick={() => choose(id)} className={option}>
-                        {pick === "self" ? (id === "shoot" ? "Shoot" : "Floater") : id === "pocket" ? "Pocket pass" : "Lob"}
+                    {asked.options.map((o) => (
+                      <button key={o.choice} type="button" onClick={() => choose(o.choice)} className={option}>
+                        {o.label}
                       </button>
                     ))}
                   </div>
@@ -395,15 +393,11 @@ export default function PnrLab() {
                 <>
                   <p className="display mt-1 text-3xl md:text-4xl">Tap the court.</p>
                   <ul className="mt-3 grid gap-1.5 text-[0.95rem] leading-snug text-btc-white/85">
-                    <li>
-                      <span className="font-semibold text-btc-white">Yourself</span> to shoot it.
-                    </li>
-                    <li>
-                      <span className="font-semibold text-btc-white">The rim</span> to drive.
-                    </li>
-                    <li>
-                      <span className="font-semibold text-btc-white">5, 2 or 4</span> to pass.
-                    </li>
+                    {lab.tapHelp.map(([what, does]) => (
+                      <li key={what}>
+                        <span className="font-semibold text-btc-white">{what}</span> {does}
+                      </li>
+                    ))}
                   </ul>
                   <button
                     type="button"

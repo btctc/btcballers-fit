@@ -334,3 +334,55 @@ export const labPossession = (c: Coverage, choice?: ChoiceId): Possession => toP
 
 // The best play, or plays. Some coverages have two answers that are both right.
 export const bestChoices = (c: Coverage): ChoiceId[] => choices.filter((x) => c.outcomes[x.id].grade === "Optimal").map((x) => x.id);
+
+// ---- A lab, described as data ----
+// The lab screen (components/PnrLab.tsx) can run any lab written this way, so a new lab is new
+// content, not new code.
+export type LabTarget = {
+  at: string; // a player id, or "rim"
+  label: string; // what a screen reader says
+  tag?: string; // a word drawn above the target
+  choice?: string; // tapping it makes this choice right away
+  ask?: { title: string; options: { choice: string; label: string }[] }; // or it asks one more thing first
+};
+export type LabCoverage = Omit<Coverage, "outcomes"> & { outcomes: Record<string, Outcome> };
+export type Lab = {
+  id: string; // used to save progress, so never change it once athletes have played
+  title: string;
+  ready: string; // the line under the court before the lab starts
+  concepts: string[]; // Study hall terms every read in this lab counts toward
+  freezeAfter: number; // steps shown before the athlete is asked
+  choices: readonly { id: string; label: string }[];
+  coverages: LabCoverage[];
+  targets: LabTarget[];
+  tapHelp: [string, string][]; // "Yourself" / "to shoot it."
+  steps: (c: LabCoverage, choice?: string) => Step[];
+  stage: (c: LabCoverage, choice?: string) => StagePlay;
+  possession: (c: LabCoverage, choice?: string) => Possession;
+};
+export const bestOf = (lab: Lab, c: LabCoverage): string[] => lab.choices.filter((x) => c.outcomes[x.id].grade === "Optimal").map((x) => x.id);
+
+export const pnrLab: Lab = {
+  id: "pnr",
+  title: "Pick and Roll Lab.",
+  ready: "You are 1. 5 is coming to set a screen for you.",
+  concepts: ["Ball screen"],
+  freezeAfter: FREEZE_AFTER,
+  choices,
+  coverages,
+  targets: [
+    { at: "rim", label: "Drive to the rim", tag: "Drive", choice: "drive" },
+    { at: "2", label: "Pass to 2 in the corner", choice: "corner" },
+    { at: "4", label: "Pass to 4", choice: "flash" },
+    { at: "5", label: "Pass to 5", ask: { title: "Pass to 5. How?", options: [{ choice: "pocket", label: "Pocket pass" }, { choice: "lob", label: "Lob" }] } },
+    { at: "1", label: "Keep it and shoot", ask: { title: "You keep it. How?", options: [{ choice: "shoot", label: "Shoot" }, { choice: "floater", label: "Floater" }] } },
+  ],
+  tapHelp: [
+    ["Yourself", "to shoot it."],
+    ["The rim", "to drive."],
+    ["5, 2 or 4", "to pass."],
+  ],
+  steps: (c, choice) => labSteps(c as Coverage, choice as ChoiceId | undefined),
+  stage: (c, choice) => labStage(c as Coverage, choice as ChoiceId | undefined),
+  possession: (c, choice) => labPossession(c as Coverage, choice as ChoiceId | undefined),
+};
