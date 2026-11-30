@@ -6,7 +6,8 @@ import ReadCourt from "@/components/ReadCourt";
 import { diagramFor, diagrams, studyDiagramFor, type Diagram, type DiagramKey } from "@/lib/diagrams";
 import { allTerms, levels, MASTERED, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
 import type { Read } from "@/lib/reads";
-import { logRead } from "@/lib/training";
+import { loadMastery, logRead, rightNow } from "@/lib/training";
+import { planTraining, SESSION_SIZES } from "@/lib/todaysTraining";
 
 // ---------- saved progress (this device only) ----------
 
@@ -175,6 +176,12 @@ function buildRounds(level: Level, levelIndex: number, run: Term[]): Round[] {
 }
 
 // Adjust the next question to how the player is doing, the way the AOS quiz engine does:
+// Today's Training can be any length, so it gets one question per term: mostly "what does this
+// mean", with a true or false and a harder one mixed in.
+function trainingRounds(run: Term[]): Round[] {
+  return shuffle(run).map((x, i) => makeChoice(i % 3 === 1 ? "tf" : i % 3 === 2 ? hardFormat(x, 2) : "meaning", x, run));
+}
+
 // on a hot streak an easy question becomes a hard one, and right after a miss a hard one becomes easy.
 function adapt(next: Round, streak: number, levelIndex: number, run: Term[]): Round | null {
   if (next.kind !== "choice") return null;
@@ -316,7 +323,9 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     return () => clearTimeout(timer.current);
   }, []);
 
-  const level = levels[levelIndex];
+  // Today's Training runs through the same game, as a level built for this athlete right now.
+  const [training, setTraining] = useState<Term[] | null>(null);
+  const level: Level = training ? { id: "today", rank: "Today's Training", theme: "What is due, what you keep missing, and something new", terms: training } : levels[levelIndex];
   const round = rounds[step];
   const unlocked = (i: number) => i === 0 || (save.stars[levels[i - 1].id] ?? 0) >= 2;
 
@@ -329,9 +338,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     if (scrollTick === 0) return;
     const el = topRef.current;
     if (!el) return;
-    const top = el.getBoundingClientRect().top;
-    // already sitting just under the menu: leave it alone
-    if (top < 0 || top > 140) el.scrollIntoView({ block: "start" });
+    el.scrollIntoView({ block: "start" }); // lands just under the menu
   }, [scrollTick]);
 
   const resetRound = () => {
@@ -344,8 +351,35 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     setReadRight(null);
   };
 
+  const startTraining = (size: number) => {
+    clearTimeout(timer.current);
+    const picks = planTraining(allTerms, loadMastery(), rightNow(), size).picks;
+    if (!picks.length) return;
+    setTraining(picks);
+    setRun(picks);
+    setMasteredAtStart(masteredIn(save, picks));
+    // question formats come from the middle of the ladder: not the easiest, not the hardest
+    setRounds(trainingRounds(picks));
+    setStep(0);
+    setTally(ZERO);
+    resetRound();
+    arm();
+    setView("play");
+    scrollToTop();
+  };
+  // a link such as /iq?train=10 starts a session straight away
+  const autoStart = useRef(false);
+  useEffect(() => {
+    if (autoStart.current) return;
+    autoStart.current = true;
+    const n = Number(new URLSearchParams(window.location.search).get("train"));
+    if (SESSION_SIZES.some((s) => s.size === n)) window.setTimeout(() => startTraining(n), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const startLevel = (i: number) => {
     clearTimeout(timer.current);
+    setTraining(null);
     const picks = pickRunTerms(levels[i], save);
     setLevelIndex(i);
     setRun(picks);
@@ -365,7 +399,8 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     setSave((prev) => {
       const next: Save = {
         ...prev,
-        stars: { ...prev.stars, [level.id]: Math.max(prev.stars[level.id] ?? 0, stars) },
+        // stars belong to the levels. A training session earns XP but no stars.
+        stars: training ? prev.stars : { ...prev.stars, [level.id]: Math.max(prev.stars[level.id] ?? 0, stars) },
         xp: prev.xp + final.xp,
         bestStreak: Math.max(prev.bestStreak, final.best),
       };
@@ -541,6 +576,22 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           </div>
         </div>
 
+        {/* Today's Training: built from what this athlete is due to review, keeps missing, and has not seen. */}
+        <div className="mt-6 border border-white/15 bg-btc-black p-4 sm:p-5">
+          <div className="label text-btc-orange">Today&apos;s training</div>
+          <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">Built for you: what is due for review, what you keep missing, and something new. Pick a length.</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            {SESSION_SIZES.map((s) => (
+              <button key={s.size} type="button" onClick={() => startTraining(s.size)} className="border border-white/25 px-2 py-3 text-center transition hover:border-btc-orange hover:text-btc-orange">
+                <span className="block text-base font-semibold">{s.name}</span>
+                <span className="mono block text-xs text-btc-white/60">
+                  {s.size} questions
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* The one obvious way in. It starts the highest level the athlete has unlocked. */}
         <div className="mt-6 flex flex-col gap-4 border border-btc-orange/50 bg-btc-black p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
@@ -675,7 +726,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         {passed ? <Confetti /> : null}
         <div className="quiz-in relative">
           <div className="label text-btc-orange">
-            Level {levelIndex + 1} &middot; {level.rank}
+            {training ? level.rank : <>Level {levelIndex + 1} &middot; {level.rank}</>}
           </div>
           <h2 className="display mt-4 text-5xl md:text-7xl">
             {earnedStars === 3 ? "Perfect read." : passed ? "Level cleared." : "Run it back."}
@@ -766,7 +817,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
             ))}
           </dl>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            {passed && hasNext ? (
+            {passed && hasNext && !training ? (
               <button
                 type="button"
                 onClick={() => startLevel(levelIndex + 1)}
@@ -777,14 +828,14 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
             ) : null}
             <button
               type="button"
-              onClick={() => startLevel(levelIndex)}
+              onClick={() => (training ? startTraining(run.length) : startLevel(levelIndex))}
               className={
-                passed && hasNext
+                passed && hasNext && !training
                   ? "border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange"
                   : "bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white"
               }
             >
-              {moreToLearn ? "Play new terms" : passed ? "Play again" : "Try again"}
+              {training ? "Train again" : moreToLearn ? "Play new terms" : passed ? "Play again" : "Try again"}
             </button>
             <button
               type="button"
@@ -819,7 +870,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           &larr; Levels
         </button>
         <div className="label hidden whitespace-nowrap text-btc-white/80 sm:block">
-          Level {levelIndex + 1} &middot; {level.rank}
+          {training ? level.rank : <>Level {levelIndex + 1} &middot; {level.rank}</>}
         </div>
         <div className="flex items-center gap-4 whitespace-nowrap">
           <span className={`mono text-sm ${tally.streak >= 3 ? "text-btc-orange" : "text-btc-white/50"}`}>
@@ -859,7 +910,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
       </div>
       <div key={step} className="quiz-in px-4 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-7 md:pb-10 md:pt-9">
         {round.kind === "read" ? (
-          <div className="mx-auto max-w-2xl">
+          <div className="mx-auto max-w-2xl lg:max-w-5xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="label text-btc-orange">Film Room &middot; {round.read.action}</span>
               {round.second ? (
@@ -868,18 +919,24 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                 </span>
               ) : null}
             </div>
-            <h3 className="mt-3 text-xl font-semibold leading-snug md:text-2xl">{round.read.ask}</h3>
+            <h3 className="mt-1.5 text-base font-semibold leading-snug sm:mt-3 sm:text-xl md:text-2xl">{round.read.ask}</h3>
 
-            <div className="mt-4 flex items-center gap-4 border border-btc-orange/40 bg-btc-black px-4 py-3">
+            <div className="mt-2 sm:mt-4">
+              <ReadCourt
+                read={round.read}
+                onResult={readDone}
+                intro={
+            <div className="mb-2 flex items-center gap-4 border border-btc-orange/40 bg-btc-black px-3 py-2 sm:mb-3 sm:px-4 sm:py-3 lg:mb-0">
               <div className="min-w-0">
-                <div className="label">{round.read.star.role}</div>
-                <div className="display mt-1 text-2xl text-btc-orange md:text-3xl">{round.read.star.name}</div>
-                <p className="mt-1 text-sm leading-snug text-btc-white/80">{round.read.star.trait}</p>
+                <div className="flex items-baseline gap-2 sm:block">
+                  <div className="label">{round.read.star.role}</div>
+                  <div className="display text-xl text-btc-orange sm:mt-1 sm:text-2xl md:text-3xl">{round.read.star.name}</div>
+                </div>
+                <p className="mt-0.5 text-[0.82rem] leading-snug text-btc-white/80 sm:mt-1 sm:text-sm">{round.read.star.trait}</p>
               </div>
             </div>
-
-            <div className="mt-4">
-              <ReadCourt read={round.read} onResult={readDone} />
+                }
+              />
             </div>
 
             <div className="mt-5 min-h-[5.5rem]" aria-live="polite">

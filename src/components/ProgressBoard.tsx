@@ -129,8 +129,8 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
               <p className="mt-2 text-base text-btc-white/75">Nothing is due right now. Learn something new, or come back tomorrow.</p>
             )}
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-              <Link href="/iq" className={main}>
-                IQ Game <span aria-hidden="true">→</span>
+              <Link href="/iq?train=10" className={main}>
+                Start today&apos;s training <span aria-hidden="true">→</span>
               </Link>
               <Link href="/chalkboard" className={plain}>
                 5 on 5

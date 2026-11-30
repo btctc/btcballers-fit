@@ -489,6 +489,18 @@ body { padding-bottom: var(--ticker-h); }
   from { transform: scale(0.4); opacity: 1; }
   to   { transform: scale(1.5); opacity: 0; }
 }
+/* Film Room on a phone: the court gives up height so the play, the freeze and all three choices
+   are on one screen. Nobody should have to scroll before the play starts. */
+@media (max-width: 767px) {
+  .read-fit { margin-inline: auto; max-width: max(12rem, calc((100dvh - 27rem - var(--ticker-h, 0px)) * 1.385)); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .read-fit { margin-inline: auto; max-width: max(18rem, calc((100dvh - 42rem - var(--ticker-h, 0px)) * 1.385)); }
+}
+@media (min-width: 1024px) {
+  .read-fit { margin-inline: auto; max-width: max(14rem, calc((100dvh - 23rem - var(--ticker-h, 0px)) * 1.385)); }
+}
+
 /* The read clock: a bar that empties while the athlete decides */
 .read-clock { transform-origin: left; animation: read-clock linear forwards; }
 @keyframes read-clock { from { transform: scaleX(1); } to { transform: scaleX(0); } }

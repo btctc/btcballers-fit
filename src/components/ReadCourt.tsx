@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes, type LabelSide } from "@/components/CourtStage";
 import { at, easeInOut, lerp, type Point } from "@/lib/courtMath";
 import type { Read } from "@/lib/reads";
@@ -48,7 +48,8 @@ type Phase = "develop" | "freeze" | "outcome" | "done";
 
 // One Film Room possession: the play runs, freezes, three arrows appear,
 // the player taps one, and the court shows what happens.
-export default function ReadCourt({ read, onResult }: { read: Read; onResult: (right: boolean) => void }) {
+// intro: the scouting note. It sits above the court on a phone and beside it on a wide screen.
+export default function ReadCourt({ read, onResult, intro }: { read: Read; onResult: (right: boolean) => void; intro?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("develop");
   const [pick, setPick] = useState<number | null>(null);
   const [run, setRun] = useState(0);
@@ -185,7 +186,8 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
   const colorOf = (i: number) => {
     if (settled && i === read.best) return "#34D399";
     if (settled && i === pick) return "#F87171";
-    return "#FFFFFF";
+    // Choices are sky blue: not orange like the offense, not white like the defense.
+    return "#38BDF8";
   };
   const opacityOf = (i: number) => {
     if (pick === null) return 1;
@@ -196,8 +198,11 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
   const out = pick !== null ? read.options[pick].outcome : null;
 
   return (
-    <div>
-      <div className="mb-2 flex h-8 items-center justify-between">
+    // on a wide screen the choices sit beside the court, so nobody scrolls to answer
+    <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6 lg:gap-y-3">
+      {intro ? <div className="lg:col-start-2 lg:row-start-1">{intro}</div> : null}
+      <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <div className="mb-1.5 flex h-7 items-center justify-between sm:mb-2 sm:h-8">
         {phase === "develop" ? (
           <span className="label">Watch the play</span>
         ) : (
@@ -222,7 +227,7 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
           </button>
         ) : null}
       </div>
-      <div className="relative overflow-hidden border border-white/10 bg-[#0D1016]">
+      <div className="read-fit relative overflow-hidden border border-white/10 bg-[#0D1016]">
         <CourtStage
           play={read}
           refs={refs}
@@ -271,7 +276,7 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
                       <circle cx={a.badge[0]} cy={a.badge[1]} r="26" fill="transparent" />
                       <circle cx={a.badge[0]} cy={a.badge[1]} r="16" fill={colorOf(i)} stroke="#0D1016" strokeWidth="3" />
                       <text x={a.badge[0]} y={a.badge[1] + 6} textAnchor="middle" fontSize="17" fontWeight="800" fill="#0D1016">
-                        {i + 1}
+                        {"ABC"[i]}
                       </text>
                     </g>
                   ))}
@@ -300,8 +305,10 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
           }
         />
       </div>
+      </div>
 
-      <div className="mt-3 grid gap-2">
+      {/* on a phone the three choices sit side by side, so the court keeps its height */}
+      <div className="mt-2 grid grid-cols-3 content-start gap-2 sm:mt-3 sm:grid-cols-1 lg:col-start-2 lg:row-start-2 lg:mt-0">
         {read.options.map((opt, i) => {
           const state = settled
             ? i === read.best
@@ -320,10 +327,11 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
               type="button"
               disabled={phase !== "freeze"}
               onClick={() => choose(i)}
-              className={`flex min-h-[3.25rem] items-center gap-3 border px-4 py-2 text-left text-base font-semibold leading-snug transition-colors ${state}`}
+              className={`flex min-h-[3.25rem] flex-col items-center gap-1.5 border px-1.5 py-2 text-center text-[0.82rem] font-semibold leading-tight transition-colors sm:flex-row sm:gap-3 sm:px-4 sm:text-left sm:text-base sm:leading-snug ${state}`}
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-sm font-extrabold text-btc-black">
-                {i + 1}
+              {/* letters, never numbers: a number on the court means a player */}
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-extrabold text-btc-black" style={{ background: "#38BDF8" }}>
+                {"ABC"[i]}
               </span>
               <span>{opt.label}</span>
             </button>
