@@ -5,7 +5,7 @@
 // answering it ten times in one sitting. Getting it wrong sends it back to the start.
 // Mastered means right on four separate occasions spread over more than a week.
 
-import type { ReadRecord } from "@/lib/training";
+import { counts, failed, succeeded, type ReadRecord } from "@/lib/training";
 
 export const DAY = 24 * 60 * 60 * 1000;
 // Days to wait before a concept in each box comes back. Box 0 is due right away.
@@ -27,21 +27,23 @@ export type ConceptProgress = {
 
 export function progressFor(reads: ReadRecord[], now: number): ConceptProgress[] {
   const by = new Map<string, ConceptProgress>();
-  for (const r of [...reads].sort((a, b) => a.at - b.at)) {
+  // Replays never count. Trying another choice to see what happens is how athletes learn.
+  for (const r of reads.filter(counts).sort((a, b) => a.at - b.at)) {
     for (const concept of r.concepts ?? []) {
       const p = by.get(concept) ?? { concept, box: 0, total: 0, correct: 0, lastAt: 0, dueAt: 0, due: true, state: "learning" as MasteryState };
       p.total += 1;
       p.lastAt = r.at;
-      if (r.correct) {
+      if (succeeded(r)) {
         p.correct += 1;
         if (r.at >= p.dueAt) {
           p.box = Math.min(TOP_BOX, p.box + 1);
           p.dueAt = r.at + WAIT_DAYS[p.box] * DAY;
         }
-      } else {
+      } else if (failed(r)) {
         p.box = 0;
         p.dueAt = r.at;
       }
+      // An Acceptable decision is neither. It is on the record, but mastery does not move.
       by.set(concept, p);
     }
   }

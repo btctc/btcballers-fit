@@ -14,6 +14,11 @@ const SPEEDS = {
 } as const;
 type Speed = keyof typeof SPEEDS;
 const TIMED_OUT = -1; // stored as the pick when the clock runs out
+// A read tests the action the play is named for, not every action in it. Credit only that.
+const testedBy = (play: Play): string[] => {
+  const named = play.actions.filter((a) => play.name.toLowerCase().includes(a.toLowerCase().replace(/ (screen|cut)$/, "")));
+  return named.length ? named : play.actions.slice(0, 1);
+};
 const LEAD_IN = 1800; // ms the players stand still before a play starts from the top
 
 const LEVEL = { 1: "Level 1", 2: "Level 2", 3: "Level 3" } as const;
@@ -213,7 +218,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const answer = (i: number) => {
     if (!quiz || quiz.pick !== null) return;
     setQuiz({ ...quiz, pick: i });
-    logRead({ game: "5on5", play: play.id, read: String(option), concepts: play.actions, correct: i === option, timedOut: false, mode }, frozeAt.current);
+    logRead({ game: "5on5", play: play.id, read: String(option), action: String(i), concepts: testedBy(play), format: "choice", correct: i === option, timedOut: false, mode }, frozeAt.current);
     setAnswered((n) => n + 1);
     if (i === option) onSolved();
     stopStep.current = null;
@@ -232,7 +237,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     frozeAt.current = stamp();
     if (seconds === null) return;
     const id = window.setTimeout(() => {
-      logRead({ game: "5on5", play: play.id, read: String(option), concepts: play.actions, correct: false, timedOut: true, mode }, null);
+      logRead({ game: "5on5", play: play.id, read: String(option), concepts: testedBy(play), format: "choice", correct: false, timedOut: true, mode }, null);
       setQuiz((q) => (q && q.pick === null ? { ...q, pick: TIMED_OUT } : q));
       setAnswered((n) => n + 1);
       stopStep.current = null;
@@ -240,7 +245,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     }, seconds * 1000);
     return () => window.clearTimeout(id);
     // the mode is read when the question appears; changing it mid-question restarts the clock
-  }, [deciding, seconds, mode, option, play.id, play.actions]);
+  }, [deciding, seconds, mode, option, play]);
 
   // Coming from "Next play": bring the new play to the top of the screen.
   useEffect(() => {

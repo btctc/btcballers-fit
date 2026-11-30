@@ -48,3 +48,40 @@ describe("what to train", () => {
     expect(toughest(progressFor([read(0, false), read(1, false), read(2, true)], 5)).map((p) => p.concept)).toEqual(["Drop"]);
   });
 });
+
+// Coach T's platform grades a tactical decision on five levels. Mastery has to respect that.
+import { GRADE_SCORE, summarize, type DecisionGrade } from "@/lib/training";
+const graded = (at: number, grade: DecisionGrade, kind: "assessment" | "replay" = "assessment"): ReadRecord => ({
+  ...read(at),
+  v: 2,
+  grade,
+  score: GRADE_SCORE[grade],
+  correct: GRADE_SCORE[grade] >= 0.8,
+  kind,
+});
+
+describe("five grades, not right or wrong", () => {
+  it("a Strong decision counts as getting it right", () => {
+    expect(one([graded(0, "Strong")], 1).box).toBe(1);
+  });
+  it("an Acceptable decision is on the record but does not move mastery either way", () => {
+    const p = one([graded(0, "Optimal"), graded(1 * DAY, "Optimal"), graded(4 * DAY, "Acceptable")], 4 * DAY);
+    expect(p.box).toBe(2);
+    expect(p.total).toBe(3);
+    expect(p.correct).toBe(2);
+  });
+  it("a Risky or Poor decision sends the concept back to the start", () => {
+    expect(one([graded(0, "Optimal"), graded(1 * DAY, "Risky")], 1 * DAY).box).toBe(0);
+    expect(one([graded(0, "Optimal"), graded(1 * DAY, "Poor")], 1 * DAY).box).toBe(0);
+  });
+  it("trying another choice to see what happens is never held against the athlete", () => {
+    const p = one([graded(0, "Optimal"), graded(10, "Poor", "replay"), graded(20, "Risky", "replay")], 30);
+    expect(p.box).toBe(1);
+    expect(p.total).toBe(1);
+    expect(summarize([graded(0, "Optimal"), graded(10, "Poor", "replay")]).accuracy).toBe(1);
+  });
+  it("a record saved before grades existed still reads as right or wrong", () => {
+    expect(one([read(0, true)], 1).box).toBe(1);
+    expect(one([read(0, true), read(1 * DAY, false)], 1 * DAY).box).toBe(0);
+  });
+});

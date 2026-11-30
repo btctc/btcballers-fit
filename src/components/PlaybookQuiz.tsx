@@ -407,7 +407,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   // Remember how the player did on a term. Saved right away so quitting mid-run keeps it.
   const credit = (term: string, right: boolean) => {
-    logRead({ game: "iq", play: "iq", read: term, concepts: [term], correct: right, timedOut: false, mode: "study" }, null);
+    logRead({ game: "iq", play: "iq", read: term, action: term, concepts: [term], format: "vocab", correct: right, timedOut: false, mode: "study" }, null);
     setSave((prev) => {
       const had = Math.max(prev.terms[term] ?? 0, 0);
       const next: Save = { ...prev, terms: { ...prev.terms, [term]: right ? Math.min(MASTERED, had + 1) : -1 } };
@@ -806,8 +806,8 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const wasRight = round.kind === "choice" && picked === round.answer;
 
   return (
-    <div ref={topRef} className={`${shell} scroll-mt-24 max-md:scroll-mt-[4.25rem]`}>
-      <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-8">
+    <div ref={topRef} className={`${shell} scroll-mt-24 max-md:scroll-mt-[3.75rem]`}>
+      <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-2.5 sm:px-8 sm:py-4">
         <button
           type="button"
           onClick={() => {
@@ -837,7 +837,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         </div>
       </div>
 
-      <div className="flex gap-1 px-5 pt-4 sm:px-8" aria-hidden="true">
+      <div className="flex gap-1 px-4 pt-3 sm:px-8 sm:pt-4" aria-hidden="true">
         {rounds.map((_, n) => (
           <span key={n} className="h-1 flex-1 bg-white/10">
             <span
@@ -857,7 +857,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           />
         ) : null}
       </div>
-      <div key={step} className="quiz-in px-5 pb-8 pt-7 sm:px-8 md:pb-10 md:pt-9">
+      <div key={step} className="quiz-in px-4 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-7 md:pb-10 md:pt-9">
         {round.kind === "read" ? (
           <div className="mx-auto max-w-2xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -921,7 +921,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                 <h3
                   className={
                     round.focus.length > 28
-                      ? "mt-3 max-w-3xl text-2xl font-semibold leading-snug md:text-3xl"
+                      ? "mt-2 max-w-3xl text-xl font-semibold leading-snug sm:mt-3 sm:text-2xl md:text-3xl"
                       : "display mt-3 text-5xl md:text-7xl [@media(max-height:700px)]:!text-4xl md:[@media(max-height:700px)]:!text-5xl"
                   }
                 >
@@ -929,7 +929,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                 </h3>
               </>
             ) : (
-              <h3 className="mt-4 max-w-3xl text-2xl font-semibold leading-snug md:text-4xl">{round.prompt}</h3>
+              <h3 className="mt-3 max-w-3xl text-xl font-semibold leading-snug sm:mt-4 sm:text-2xl md:text-4xl">{round.prompt}</h3>
             )}
 
             {/* With a diagram, the answers sit beside the court so both are on screen together. */}
@@ -939,7 +939,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                 <PlayDiagram name={round.diagram} />
               </div>
             ) : null}
-            <div className={round.diagram ? "grid content-start gap-3" : `mt-8 grid gap-3 [@media(max-height:700px)]:!mt-4 [@media(max-height:700px)]:!gap-2 ${round.options.length === 2 ? "grid-cols-2 max-w-xl" : "md:grid-cols-2"}`}>
+            <div className={round.diagram ? "grid content-start gap-3" : `mt-4 grid gap-2 sm:mt-8 sm:gap-3 [@media(max-height:700px)]:!mt-4 [@media(max-height:700px)]:!gap-2 ${round.options.length === 2 ? "grid-cols-2 max-w-xl" : round.options.every((o) => o.length <= 18) ? "grid-cols-2" : "md:grid-cols-2"}`}>
               {round.options.map((opt, i) => {
                 const isAnswer = i === round.answer;
                 const isPicked = i === picked;
@@ -955,7 +955,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                     type="button"
                     disabled={answered}
                     onClick={() => pick(i)}
-                    className={`flex min-h-[3.75rem] items-center gap-3 border px-4 py-3 text-left text-base leading-snug transition-colors [@media(max-height:700px)]:!min-h-[3.25rem] [@media(max-height:700px)]:!py-2 ${state} ${
+                    className={`flex min-h-[3.25rem] items-center gap-3 border px-3 py-2 text-left text-base leading-snug transition-colors sm:min-h-[3.75rem] sm:px-4 sm:py-3 [@media(max-height:700px)]:!min-h-[3.25rem] [@media(max-height:700px)]:!py-2 ${state} ${
                       round.options.length === 2 ? "justify-center text-lg font-semibold" : ""
                     }`}
                   >

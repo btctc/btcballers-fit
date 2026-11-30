@@ -145,17 +145,18 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   const [mode, setMode] = useClockMode();
   const seconds = secondsFor(mode, "tap"); // null in Study mode: no clock
   const frozeAt = useRef(0); // when the play froze, to time the decision
+  const replaying = useRef(false); // true after "Try a different choice": exploring, so it is not held against the athlete
   useEffect(() => {
     if (phase !== "frozen") return;
     frozeAt.current = stamp();
     if (seconds === null) return;
     const id = window.setTimeout(() => {
-      logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [...lab.concepts, coverage.concept], correct: false, timedOut: true, mode }, null);
+      logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: true, mode }, null);
       setPick(null);
       setPhase("late");
     }, seconds * 1000);
     return () => window.clearTimeout(id);
-  }, [phase, seconds, mode, coverage, lab.id, lab.concepts]);
+  }, [phase, seconds, mode, coverage, lab.id]);
   const clock = useRef(0);
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
@@ -213,6 +214,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
     setOrder(shuffled(coverages.length));
     setAt(0);
     clock.current = 0;
+    replaying.current = false;
     setChoice(null);
     setPhase("lead");
     toTop();
@@ -223,7 +225,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
     setPick(null);
     setChoice(id);
     setPhase("outcome");
-    logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [...lab.concepts, coverage.concept], correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
+    logRead({ game: "lab", play: lab.id, read: coverage.id, action: id, grade: coverage.outcomes[id].grade, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: false, mode }, frozeAt.current);
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
@@ -237,6 +239,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   // back to the freeze, same coverage, to try something else
   const again = () => {
     clock.current = (FREEZE_AFTER - 1) * PERIOD + MOVE;
+    replaying.current = true;
     setPick(null);
     setChoice(null);
     setPhase("frozen");
@@ -252,6 +255,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
       setAt(0);
     }
     clock.current = 0;
+    replaying.current = false;
     setChoice(null);
     setPhase("lead");
   };

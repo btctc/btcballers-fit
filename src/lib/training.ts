@@ -32,12 +32,34 @@ export type ReadRecord = {
   play: string; // play, lab or level id
   concepts?: string[]; // the terms this decision tests, by name
   read: string; // which coverage or read was shown
-  correct: boolean;
+  correct: boolean; // kept so old records still read. New code asks succeeded() and failed() instead.
+  // --- added in version 2. Old records do not have these. ---
+  v?: 2;
+  id?: string; // one per attempt
+  action?: string; // what the athlete chose: a lab choice, an answer, a term
+  grade?: DecisionGrade; // labs only. A tactical decision is not just right or wrong.
+  score?: number; // 0 to 1. See GRADE_SCORE.
+  kind?: AttemptKind; // a replay is the athlete exploring, and never counts for or against them
+  format?: "tap" | "choice" | "vocab";
   timedOut: boolean;
   ms: number | null; // time from the freeze to the answer. null when there was no way to measure it
   mode: ClockModeId;
   at: number; // when, in ms since 1970
 };
+
+// A tactical decision has five grades. Vocabulary stays right or wrong.
+export type DecisionGrade = "Optimal" | "Strong" | "Acceptable" | "Risky" | "Poor";
+// DRAFT for Coach T to approve: how much each grade is worth, and where success and failure sit.
+export const GRADE_SCORE: Record<DecisionGrade, number> = { Optimal: 1, Strong: 0.8, Acceptable: 0.5, Risky: 0.25, Poor: 0 };
+export const SUCCESS_AT = 0.8; // Optimal and Strong count as getting it right
+export const FAIL_AT = 0.25; // Risky and Poor count as a miss. Acceptable is neither: it does not move mastery either way.
+// assessment: the first answer to a question. replay: trying another choice to see what happens.
+export type AttemptKind = "assessment" | "replay";
+
+const scoreFor = (r: ReadRecord) => r.score ?? (r.correct ? 1 : 0);
+export const counts = (r: ReadRecord) => r.kind !== "replay";
+export const succeeded = (r: ReadRecord) => scoreFor(r) >= SUCCESS_AT;
+export const failed = (r: ReadRecord) => r.timedOut || scoreFor(r) <= FAIL_AT;
 
 export const MODE_KEY = "btc-clock-mode-v1";
 export const READS_KEY = "btc-reads-v1";
@@ -61,6 +83,10 @@ export function parseReads(raw: string | null): ReadRecord[] {
         typeof r.play === "string" &&
         typeof r.read === "string" &&
         typeof r.correct === "boolean" &&
+        (r.score === undefined || (typeof r.score === "number" && r.score >= 0 && r.score <= 1)) &&
+        (r.grade === undefined || r.grade in GRADE_SCORE) &&
+        (r.kind === undefined || r.kind === "assessment" || r.kind === "replay") &&
+        (r.action === undefined || (typeof r.action === "string" && r.action.length <= 80)) &&
         typeof r.timedOut === "boolean" &&
         (r.ms === null || (typeof r.ms === "number" && r.ms >= 0)) &&
         CLOCK_MODES.some((m) => m.id === r.mode) &&
@@ -72,8 +98,9 @@ export function parseReads(raw: string | null): ReadRecord[] {
 }
 
 export type ReadSummary = { total: number; correct: number; accuracy: number | null; timedOut: number; avgCorrectMs: number | null };
-export function summarize(list: ReadRecord[]): ReadSummary {
-  const right = list.filter((r) => r.correct);
+export function summarize(all: ReadRecord[]): ReadSummary {
+  const list = all.filter(counts); // replays are exploring, not answers
+  const right = list.filter(succeeded);
   const timed = right.filter((r) => r.ms !== null);
   return {
     total: list.length,
@@ -129,6 +156,18 @@ export function saveRead(r: ReadRecord) {
 
 // Timing helpers, so the games never read the clock while they are drawing.
 export const stamp = (): number => performance.now();
-export function logRead(r: Omit<ReadRecord, "ms" | "at">, since: number | null) {
-  saveRead({ ...r, ms: since === null ? null : Math.round(performance.now() - since), at: Date.now() });
+export function logRead(r: Omit<ReadRecord, "ms" | "at" | "v" | "id" | "correct" | "score"> & { correct?: boolean }, since: number | null) {
+  const at = Date.now();
+  // a lab decision is scored from its grade. Everything else is right or wrong.
+  const score = r.timedOut ? 0 : r.grade ? GRADE_SCORE[r.grade] : r.correct ? 1 : 0;
+  saveRead({
+    ...r,
+    v: 2,
+    id: `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    kind: r.kind ?? "assessment",
+    score,
+    correct: score >= SUCCESS_AT,
+    ms: since === null ? null : Math.round(performance.now() - since),
+    at,
+  });
 }
