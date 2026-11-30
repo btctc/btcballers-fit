@@ -369,7 +369,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
           ) : phase === "lead" ? (
             <div className="border border-white/15 bg-btc-black p-5">
               <div className="label text-btc-orange">Watch the defense</div>
-              <p className="display mt-2 text-3xl md:text-4xl">What is the big doing?</p>
+              <p className="display mt-2 text-3xl md:text-4xl">{lab.watch ?? "What is the big doing?"}</p>
               <p className="mt-2 text-btc-white/70">{seconds === null ? "The play will freeze. Then it is your decision. Take your time." : `The play will freeze. Then the shot clock starts: ${seconds} seconds.`}</p>
               <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">
                 <span className="label text-btc-orange">Shot clock</span>

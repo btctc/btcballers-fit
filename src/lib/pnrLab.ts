@@ -350,6 +350,7 @@ export type Lab = {
   id: string; // used to save progress, so never change it once athletes have played
   title: string;
   ready: string; // the line under the court before the lab starts
+  watch?: string; // the question shown while the defense sets up
   concepts: string[]; // Study hall terms every read in this lab counts toward
   freezeAfter: number; // steps shown before the athlete is asked
   choices: readonly { id: string; label: string }[];

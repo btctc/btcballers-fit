@@ -1,4 +1,4 @@
-import PnrLab from "@/components/PnrLab";
+import LabHub from "@/components/LabHub";
 import PlaybookDock from "@/components/PlaybookDock";
 
 const title = "Pick and Roll Lab - BTC Ballers";
@@ -23,7 +23,7 @@ export default function Page() {
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
       <PlaybookDock />
       <section id="lab" className="scroll-mt-28">
-        <PnrLab />
+        <LabHub />
       </section>
     </div>
   );
