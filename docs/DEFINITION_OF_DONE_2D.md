@@ -26,7 +26,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | 14 | Placement test, so a new athlete starts at the right level | Not started |
 | 15 | Court Vision exercises (find the open player, find the help) | Not started |
 | 16 | Situational basketball (time, score, fouls) | Not started. Needs Coach T's content. |
-| 17 | Progress export and import as a file, checked before it is read | Not started |
+| 17 | Progress export and import as a file, checked before it is read | Built 2026-11-30 on My progress. A loaded file is merged with what is on the device, never replaces it. Not yet tried on a real phone. |
 | 18 | Tested on real phones | Partly. Coach T tests on his iPhone and has found five problems, all fixed. Browser tests now run at a phone size on every push. |
 
 ## Labs after the first three

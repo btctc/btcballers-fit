@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ProgressBackup from "@/components/ProgressBackup";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { conceptKey, parseStore, progressFromStore, toughest, trainToday, type ConceptProgress, type MasteryState } from "@/lib/mastery";
 import { eraseReads, loadMastery, masteryRaw, onReadsChange, parseReads, readRaw, rightNow, summarize } from "@/lib/training";
@@ -86,6 +87,7 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
       <h1 className="display mt-2 text-4xl md:text-6xl">My progress.</h1>
 
       {empty ? (
+        <>
         <div className="mt-6 border border-btc-orange/50 bg-btc-black p-5">
           <p className="text-lg font-semibold">Nothing to show yet.</p>
           <p className="mt-2 max-w-xl text-base leading-relaxed text-btc-white/80">Play a game and your reads show up here: what you know, what you are forgetting and what to work on next. No account. Nothing leaves this device.</p>
@@ -101,6 +103,7 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
             </Link>
           </div>
         </div>
+        </>
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -171,7 +174,14 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
             </section>
           ) : null}
 
-          <div className="mt-10 border-t border-white/10 pt-5 text-sm text-btc-white/65">
+        </>
+      )}
+
+      {/* outside the two views above, so its message stays put when a loaded backup fills the page */}
+      <ProgressBackup hasProgress={!empty} />
+      {empty ? null : (
+        <>
+          <div className="mt-6 border-t border-white/10 pt-5 text-sm text-btc-white/65">
             {confirming ? (
               <span className="flex flex-wrap items-center gap-3">
                 Erase every saved read on this device? This cannot be undone.

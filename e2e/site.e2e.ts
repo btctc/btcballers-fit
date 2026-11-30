@@ -61,3 +61,32 @@ test.describe("My progress", () => {
     await expect(page.getByText(/0\s*Mastered/)).toBeVisible(); // two right answers long ago is not mastery
   });
 });
+
+test.describe("changing devices", () => {
+  test("progress saved to a file comes back on a clean device", async ({ page }) => {
+    const now = Date.now();
+    const due = { box: 0, total: 2, correct: 0, lastAt: now - 86_400_000, dueAt: now - 86_400_000 };
+    await fresh(page, "/progress", { "btc-mastery-v1": { v: 1, migrated: true, concepts: { ice: due, drop: due } }, "btc-playbook-quiz-v1": { stars: { rookie: 3 }, xp: 120, bestStreak: 4, terms: {} } });
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup file" }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^btc-ballers-progress-\d{4}-\d{2}-\d{2}\.json$/);
+    const path = await download.path();
+    const text = (await import("node:fs")).readFileSync(path!, "utf8");
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "v"]);
+
+    // a new device: nothing saved
+    await fresh(page, "/progress");
+    await expect(page.getByText("Nothing to show yet.")).toBeVisible();
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await expect(page.getByText(/Backup loaded\. 2 terms on record now/)).toBeVisible();
+    await expect(page.getByText("Nothing to show yet.")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1") ?? "{}").xp)).toBe(120);
+  });
+
+  test("a file that is not a backup is turned away and changes nothing", async ({ page }) => {
+    await fresh(page, "/progress");
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "notes.json", mimeType: "application/json", buffer: Buffer.from('{"app":"something-else","mastery":{"v":1,"concepts":{"drop":{"box":4,"total":9,"correct":9,"lastAt":1,"dueAt":1}}}}') });
+    await expect(page.getByText("That file is not a BTC Ballers progress backup.")).toBeVisible();
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-reads-v1"))).toBeNull();
+    await expect(page.getByText("Nothing to show yet.")).toBeVisible();
+  });
+});
