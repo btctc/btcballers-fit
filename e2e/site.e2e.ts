@@ -29,6 +29,15 @@ test.describe("Playbook home", () => {
     await expect(page).toHaveURL(/\/iq\?train=5/);
     await expect(page.locator("#quiz").getByText(/streak/)).toBeVisible();
   });
+  test("every part of the Playbook has a way back to it", async ({ page }) => {
+    for (const part of ["/iq", "/chalkboard", "/lab", "/study", "/progress"]) {
+      await page.goto(part);
+      const home = page.getByRole("link", { name: /The Playbook/ }).first();
+      await expect(home, part).toBeVisible();
+      await home.click();
+      await expect(page).toHaveURL(/\/playbook$/);
+    }
+  });
   test("an athlete with reviews waiting is told how many", async ({ page }) => {
     const now = Date.now();
     const due = { box: 0, total: 2, correct: 0, lastAt: now - 86_400_000, dueAt: now - 86_400_000 };

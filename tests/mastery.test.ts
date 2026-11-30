@@ -1,6 +1,6 @@
 // Mastery must reflect getting it right over time, not finishing a quiz.
 import { describe, expect, it } from "vitest";
-import { DAY, progressFor, toughest, trainToday } from "@/lib/mastery";
+import { DAY, progressFor, toughest, trainToday, isLearned, missedLast } from "@/lib/mastery";
 import type { ReadRecord } from "@/lib/training";
 
 const read = (at: number, correct = true, concept = "Drop"): ReadRecord => ({ game: "lab", play: "pnr", read: "x", concepts: [concept], correct, timedOut: false, ms: 2000, mode: "rookie", at });
@@ -115,5 +115,21 @@ describe("the saved mastery record", () => {
     expect(parseStore(JSON.stringify({ v: 9, concepts: {} }))).toEqual(EMPTY_STORE);
     const s = parseStore(JSON.stringify({ v: 1, concepts: { drop: { box: 2, total: 3, correct: 2, lastAt: 5, dueAt: 9 }, bad: { box: 99, total: 1, correct: 1, lastAt: 1, dueAt: 1 }, liar: { box: 1, total: 1, correct: 7, lastAt: 1, dueAt: 1 } } }));
     expect(Object.keys(s.concepts)).toEqual(["drop"]);
+  });
+  it("learned in the IQ Game is read from the same record: right twice and not missed last time", () => {
+    const s = (box: number, total: number, correct: number) => ({ box, total, correct, lastAt: 1, dueAt: 1 });
+    expect(isLearned(undefined)).toBe(false);
+    expect(isLearned(s(1, 1, 1))).toBe(false); // right once
+    expect(isLearned(s(1, 2, 2))).toBe(true); // right twice in one sitting: the box moved once, the count twice
+    expect(isLearned(s(0, 3, 2))).toBe(false); // missed the last time
+    expect(missedLast(s(0, 3, 2))).toBe(true);
+    expect(missedLast(s(1, 2, 2))).toBe(false);
+    expect(missedLast(undefined)).toBe(false);
+  });
+  it("progress saved under the old two-answer rule still counts as learned after it is carried over", () => {
+    const carried = withOldQuizProgress(EMPTY_STORE, { Drop: 2, Ice: 1, Hedge: -1 }, 5);
+    expect(isLearned(carried.concepts.drop)).toBe(true);
+    expect(isLearned(carried.concepts.ice)).toBe(false);
+    expect(missedLast(carried.concepts.hedge)).toBe(true);
   });
 });

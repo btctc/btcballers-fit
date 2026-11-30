@@ -31,6 +31,12 @@ export type Summary = { box: number; total: number; correct: number; lastAt: num
 export type MasteryStore = { v: 1; concepts: Record<string, Summary>; migrated?: boolean };
 export const EMPTY_STORE: MasteryStore = { v: 1, concepts: {} };
 
+// What the IQ Game shows as "learned": right at least twice, and not missed the last time it
+// was asked. It is a lower bar than mastered, which takes weeks. Both are read from this one record.
+export const LEARNED_AT = 2;
+export const isLearned = (s: Summary | undefined) => !!s && s.correct >= LEARNED_AT && s.box >= 1;
+export const missedLast = (s: Summary | undefined) => !!s && s.total > 0 && s.box === 0;
+
 // One name for one concept, however a game spelled it.
 export const conceptKey = (name: string) => name.trim().toLowerCase();
 

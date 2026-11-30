@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { allStars, expectOnScreen, fresh, reads } from "./helpers";
+import { allTerms } from "../src/lib/quiz";
 
 test.describe("IQ Game", () => {
   test("starting a level puts the question and every answer on one screen", async ({ page }) => {
@@ -42,22 +43,31 @@ test.describe("IQ Game", () => {
   });
 });
 
+test.describe("one record of what an athlete knows", () => {
+  test("Terms learned in the IQ Game comes from the mastery record, not a separate count", async ({ page }) => {
+    const now = Date.now();
+    const learned = { box: 1, total: 2, correct: 2, lastAt: now, dueAt: now + 86_400_000 };
+    const once = { box: 1, total: 1, correct: 1, lastAt: now, dueAt: now + 86_400_000 };
+    // the game's own older count says nothing is learned. The mastery record says two terms are.
+    await fresh(page, "/iq", { "btc-mastery-v1": { v: 1, migrated: true, concepts: { wing: learned, corner: learned, elbow: once } }, "btc-playbook-quiz-v1": { stars: {}, xp: 10, bestStreak: 1, terms: {} } });
+    await expect(page.locator("#quiz").getByText(/^2 of \d+/).first()).toBeVisible();
+  });
+});
+
 test.describe("leaving in the middle", () => {
   test("XP earned so far is kept when the athlete leaves a run early", async ({ page }) => {
     await fresh(page, "/iq");
     await page.getByRole("button", { name: /Start the game/ }).click();
     const quiz = page.locator("#quiz");
-    // answer until one is right, then leave
-    for (let i = 0; i < 12; i++) {
-      await page.waitForTimeout(700);
-      const xp = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1") ?? "{}").xp ?? 0);
-      if (xp > 0) break;
-      const next = quiz.getByRole("button", { name: "Next", exact: true });
-      if (await next.count()) await next.click();
-      else await quiz.locator("button:not([disabled])").filter({ hasNotText: /Levels/i }).first().click();
-    }
+    // the first question of a level asks what a term means. Look the answer up and tap it.
+    const term = (await quiz.locator("h3").first().innerText()).trim();
+    const meaning = allTerms.find((t) => t.term.toLowerCase() === term.toLowerCase())?.meaning;
+    expect(meaning, `no meaning found for "${term}"`).toBeTruthy();
+    await page.waitForTimeout(700);
+    await quiz.locator("button", { hasText: meaning! }).first().click();
+    await page.waitForTimeout(300);
     const earned = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1") ?? "{}").xp ?? 0);
-    expect(earned, "no answer was right in 12 tries").toBeGreaterThan(0);
+    expect(earned).toBeGreaterThan(0);
     await quiz.getByRole("button", { name: /Levels/ }).click();
     await expect(quiz.getByText(String(earned), { exact: true }).first()).toBeVisible();
   });

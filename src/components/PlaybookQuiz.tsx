@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayDiagram from "@/components/PlayDiagram";
 import PnrLab from "@/components/PnrLab";
 import ReadCourt from "@/components/ReadCourt";
 import { diagramFor, diagrams, studyDiagramFor, type Diagram, type DiagramKey } from "@/lib/diagrams";
-import { allTerms, levels, MASTERED, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
+import { allTerms, levels, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
 import type { Read } from "@/lib/reads";
-import { loadMastery, loadReads, logRead, rightNow } from "@/lib/training";
+import { loadMastery, loadReads, logRead, masteryRaw, onReadsChange, rightNow } from "@/lib/training";
+import { conceptKey, isLearned, missedLast, parseStore, type MasteryStore } from "@/lib/mastery";
 import { courtRoundsFor, mixRounds, pickCourt, planTraining, SESSION_SIZES, type CourtItem } from "@/lib/todaysTraining";
 import { pnrLab, type Lab } from "@/lib/pnrLab";
 import { sidePnrLab } from "@/lib/sidePnrLab";
@@ -17,7 +18,9 @@ import { usePlaying } from "@/lib/usePlaying";
 // ---------- saved progress (this device only) ----------
 
 const STORE = "btc-playbook-quiz-v1";
-// terms: right answers per term. MASTERED or more = mastered, -1 = missed last time, absent = never seen.
+// terms: the game's older count per term. It is no longer written or read here: what an athlete
+// knows comes from the one mastery record (src/lib/mastery.ts). The field is kept so progress
+// saved before that change can still be carried over.
 type Save = { stars: Record<string, number>; xp: number; bestStreak: number; terms: Record<string, number> };
 const EMPTY: Save = { stars: {}, xp: 0, bestStreak: 0, terms: {} };
 
@@ -45,8 +48,8 @@ function writeSave(s: Save) {
   }
 }
 
-const isMastered = (save: Save, term: string) => (save.terms[term] ?? 0) >= MASTERED;
-const masteredIn = (save: Save, list: Term[]) => list.filter((x) => isMastered(save, x.term)).length;
+const known = (store: MasteryStore, term: string) => store.concepts[conceptKey(term)];
+const masteredIn = (store: MasteryStore, list: Term[]) => list.filter((x) => isLearned(known(store, x.term))).length;
 
 // ---------- building a level ----------
 
@@ -91,10 +94,10 @@ function shuffle<T>(list: T[]): T[] {
 
 // The terms for one run. Missed terms come back first, then terms never seen,
 // then terms still being learned. Mastered terms only fill leftover spots.
-function pickRunTerms(level: Level, save: Save): Term[] {
+function pickRunTerms(level: Level, store: MasteryStore): Term[] {
   const order = (x: Term) => {
-    const n = save.terms[x.term];
-    return n === -1 ? 0 : n === undefined ? 1 : n >= MASTERED ? 3 : 2;
+    const s = known(store, x.term);
+    return missedLast(s) ? 0 : !s ? 1 : isLearned(s) ? 3 : 2;
   };
   const picks: Term[] = [];
   const families = new Set<string>();
@@ -335,10 +338,14 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   useEffect(() => {
     setSave(loadSave());
+    loadMastery(); // the first visit carries older IQ Game progress into the mastery record
     return () => clearTimeout(timer.current);
   }, []);
 
   // Today's Training runs through the same game, as a level built for this athlete right now.
+  // what the athlete knows, from the one mastery record. It redraws whenever an answer is saved.
+  const masteryText = useSyncExternalStore(onReadsChange, masteryRaw, () => "");
+  const store = useMemo(() => parseStore(masteryText), [masteryText]);
   const [training, setTraining] = useState<Term[] | null>(null);
   const [trainSize, setTrainSize] = useState(0);
   const level: Level = training ? { id: "today", rank: "Today's Training", theme: "What is due, what you keep missing, and something new", terms: training } : levels[levelIndex];
@@ -377,7 +384,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     setTraining(picks);
     setTrainSize(size);
     setRun(picks);
-    setMasteredAtStart(masteredIn(save, picks));
+    setMasteredAtStart(masteredIn(store, picks));
     // question formats come from the middle of the ladder: not the easiest, not the hardest
     setRounds(mixRounds(trainingRounds(picks), court.map(courtRound)));
     setStep(0);
@@ -400,10 +407,10 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const startLevel = (i: number) => {
     clearTimeout(timer.current);
     setTraining(null);
-    const picks = pickRunTerms(levels[i], save);
+    const picks = pickRunTerms(levels[i], loadMastery());
     setLevelIndex(i);
     setRun(picks);
-    setMasteredAtStart(masteredIn(save, levels[i].terms));
+    setMasteredAtStart(masteredIn(store, levels[i].terms));
     setRounds(buildRounds(levels[i], i, picks));
     setStep(0);
     setTally(ZERO);
@@ -473,12 +480,6 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   // Remember how the player did on a term. Saved right away so quitting mid-run keeps it.
   const credit = (term: string, right: boolean) => {
     logRead({ game: "iq", play: "iq", read: term, action: term, concepts: [term], format: "vocab", correct: right, timedOut: false, mode: "study" }, null);
-    setSave((prev) => {
-      const had = Math.max(prev.terms[term] ?? 0, 0);
-      const next: Save = { ...prev, terms: { ...prev.terms, [term]: right ? Math.min(MASTERED, had + 1) : -1 } };
-      writeSave(next);
-      return next;
-    });
   };
 
   const buzz = () => {
@@ -584,11 +585,11 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   if (view === "levels") {
     const cleared = levels.filter((l) => (save.stars[l.id] ?? 0) >= 2).length;
-    const totalMastered = masteredIn(save, allTerms);
+    const totalMastered = masteredIn(store, allTerms);
     const nextUp = levels.reduce((best, _, i) => (unlocked(i) ? i : best), 0);
     const pillars = (Object.keys(sideNames) as Side[]).map((key) => {
       const list = allTerms.filter((x) => sideOf(x) === key);
-      return { key, name: sideNames[key], done: masteredIn(save, list), of: list.length };
+      return { key, name: sideNames[key], done: masteredIn(store, list), of: list.length };
     });
     return (
       <div ref={topRef} className={`${shell} scroll-mt-24 p-5 sm:p-8 md:p-10`}>
@@ -688,7 +689,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           {levels.map((l, i) => {
             const open = unlocked(i);
             const stars = save.stars[l.id] ?? 0;
-            const have = masteredIn(save, l.terms);
+            const have = masteredIn(store, l.terms);
             const allDone = l.terms.length > 0 && have === l.terms.length;
             return (
               <li key={l.id} className={l.reads ? "md:col-span-2 lg:col-span-3" : undefined}>
@@ -756,10 +757,10 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     const passed = earnedStars >= 2;
     const hasNext = levelIndex + 1 < levels.length;
     const pct = tally.total ? Math.round((tally.correct / tally.total) * 100) : 0;
-    const rankHas = masteredIn(save, level.terms);
+    const rankHas = masteredIn(store, level.terms);
     const gained = Math.max(0, rankHas - masteredAtStart);
     const moreToLearn = level.terms.length > 0 && rankHas < level.terms.length;
-    const toStudy = run.filter((x) => save.terms[x.term] === -1 && studyLinks[x.term]);
+    const toStudy = run.filter((x) => missedLast(known(store, x.term)) && studyLinks[x.term]);
     return (
       <div ref={topRef} className={`${shell} scroll-mt-24 px-5 py-12 text-center sm:px-8 md:py-16`}>
         {passed ? <Confetti /> : null}

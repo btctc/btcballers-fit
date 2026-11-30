@@ -18,7 +18,6 @@ export type Term = { term: string; meaning: string; pillar: Pillar; situation?: 
 export type Level = { id: string; rank: string; theme: string; terms: Term[]; reads?: Read[] };
 
 export const TERMS_PER_RUN = 8;
-export const MASTERED = 2; // right answers needed before a term counts as mastered
 
 export const levels: Level[] = [
   {

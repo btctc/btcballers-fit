@@ -1,5 +1,6 @@
 import PlayBoard from "@/components/PlayBoard";
 import PlaybookDock from "@/components/PlaybookDock";
+import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 import { actionStudyLinks } from "@/lib/playbookLinks";
 
 const title = "The Chalkboard: 5 on 5 plays - BTC Ballers";
@@ -23,6 +24,7 @@ export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
       <PlaybookDock />
+      <PlaybookHomeLink />
       <section id="plays" className="scroll-mt-28">
         <PlayBoard studyLinks={actionStudyLinks} />
       </section>

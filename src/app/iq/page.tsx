@@ -1,5 +1,6 @@
 import PlaybookQuiz from "@/components/PlaybookQuiz";
 import PlaybookDock from "@/components/PlaybookDock";
+import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 import { gameStudyLinks } from "@/lib/playbookLinks";
 
 const title = "Basketball IQ Game - BTC Ballers";
@@ -23,6 +24,7 @@ export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
       <PlaybookDock />
+      <PlaybookHomeLink />
       <section id="quiz" className="scroll-mt-28 max-md:scroll-mt-[3.75rem]">
         <PlaybookQuiz studyLinks={gameStudyLinks} />
       </section>
