@@ -282,7 +282,7 @@ function Confetti() {
 type Tally = { correct: number; total: number; xp: number; streak: number; best: number; bySide: Record<Side, [number, number]> };
 const ZERO: Tally = { correct: 0, total: 0, xp: 0, streak: 0, best: 0, bySide: { offense: [0, 0], defense: [0, 0] } };
 
-// studyLinks: for each game term, the id of its Study hall entry on this page (worked out on the server).
+// studyLinks: for each game term, the link to its Study hall entry (worked out on the server).
 export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<string, string> }) {
   const [save, setSave] = useState<Save>(EMPTY);
   const [view, setView] = useState<"levels" | "play" | "result">("levels");
@@ -477,11 +477,12 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const moveOnMs = !current
     ? 0
     : gotIt
-      ? current.kind === "match"
-        ? 1200
+      ? // Coach T: leave the right answer up long enough to read before the next question comes.
+        current.kind === "match"
+        ? 2400
         : current.kind === "read"
-          ? 2400
-          : 1700
+          ? 5000
+          : 3600
       : 0;
 
   useEffect(() => {
@@ -709,7 +710,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                 {toStudy.map((x) => (
                   <li key={x.term}>
                     <a
-                      href={`#${studyLinks[x.term]}`}
+                      href={studyLinks[x.term]}
                       className="mono block border border-btc-orange/50 px-2.5 py-1.5 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
                     >
                       {x.term} <span aria-hidden="true">↓</span>

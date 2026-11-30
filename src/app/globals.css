@@ -384,12 +384,12 @@ body { padding-bottom: var(--ticker-h); }
   border-top: 1px solid rgba(244, 148, 42, 0.4);
   backdrop-filter: blur(8px);
 }
-@media (max-width: 1023px) and (min-height: 700px) {
+@media (max-width: 1023px) and (min-height: 780px) {
   :root:has(.playbook-dock) { --dock-h: 3.25rem; }
   body:has(.playbook-dock) { padding-bottom: calc(var(--ticker-h) + var(--dock-h)); }
 }
 /* On a short phone the games need every bit of height, so the dock steps aside. */
-@media (max-height: 699px) {
+@media (max-height: 779px) {
   .playbook-dock { display: none; }
 }
 @media print {
@@ -453,7 +453,14 @@ body { padding-bottom: var(--ticker-h); }
 @media (max-width: 1023px) {
   .board-col { margin-inline: auto; width: 100%; }
   /* during a test on a phone the question sits under the court, so the court gives up more room */
-  .board-col.is-test { max-width: max(13rem, calc((100dvh - 27rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  .board-col.is-test { max-width: max(13rem, calc((100dvh - 29rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  /* the Pick and Roll Lab keeps a slightly bigger court, because the athlete taps on it */
+  .board-col.is-lab { max-width: max(13rem, calc((100dvh - 27rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+}
+
+/* On a tablet held upright the question text is larger, so the court gives up a bit more. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .board-col.is-test { max-width: max(13rem, calc((100dvh - 35rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
 }
 
 /* The question box pulses while it waits for an answer */

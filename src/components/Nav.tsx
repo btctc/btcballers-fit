@@ -12,12 +12,12 @@ export default function Nav() {
 
         <nav className="flex items-center gap-2 sm:gap-3 md:gap-5 lg:gap-7 text-[11px] sm:text-xs md:text-sm lg:text-base">
           <Link href="/programs" className="whitespace-nowrap hover:text-btc-orange transition">Programs</Link>
-          <Link href="/playbook#quiz" className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap font-semibold text-btc-orange hover:text-btc-white transition">
+          <Link href="/iq" className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap font-semibold text-btc-orange hover:text-btc-white transition">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-btc-orange game-pulse md:h-2 md:w-2" aria-hidden="true" />
             <span className="sm:hidden">IQ Game</span>
             <span className="hidden sm:inline">Play the IQ Game</span>
           </Link>
-          <Link href="/playbook#plays" className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap font-semibold text-btc-orange hover:text-btc-white transition">
+          <Link href="/chalkboard" className="inline-flex items-center gap-1 sm:gap-1.5 whitespace-nowrap font-semibold text-btc-orange hover:text-btc-white transition">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-btc-orange game-pulse md:h-2 md:w-2" aria-hidden="true" />
             <span className="sm:hidden">5 on 5</span>
             <span className="hidden sm:inline">Play the 5 on 5 Game</span>

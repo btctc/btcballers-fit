@@ -14,7 +14,7 @@ Last filled in: 2026-11-29, Phase 0.
 | E1 | Type check passes | `npm run typecheck` | Yes | Run 2026-11-29 |
 | E2 | Lint has 0 errors | `npm run lint` | Yes | 0 errors, 21 warnings |
 | E3 | Lint has 0 warnings | `npm run lint` | No | 21 open |
-| E4 | All tests pass | `npm test` | Yes | 1,322 of 1,322 |
+| E4 | All tests pass | `npm test` | Yes | 1,326 of 1,326 |
 | E5 | Production build passes with no network | `npm run build` | Yes | Run 2026-11-29 |
 | E6 | 0 known advisories | `npm audit` | Yes | 0 found |
 | E7 | CI runs on every pull request | GitHub Actions tab | Yes | Coach T confirmed green on `develop`, 2026-11-29 |

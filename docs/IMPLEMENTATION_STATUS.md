@@ -45,9 +45,12 @@ Pindown). They are left as they are and go into the first review batch for Coach
 | Interactive 2D pick and roll | Built, on a preview | Pick and Roll Lab on the Playbook page. You are the ballhandler against six looks: Low Drop, Drop with the big up, Drop with the big in between, Blitz, Switch and Under. Six choices. The play freezes, you choose, and it keeps going to show what happens. Every choice is graded Optimal, Strong, Acceptable, Risky or Poor with the when, where and why. |
 | Grades for the lab | With Coach T | `docs/reviews/PNR_LAB.md`. The best answers come from the Chalkboard. The other grades are drafts. |
 | Choosing by tapping the court | Done, on a preview | Tap yourself to shoot or float, the rim to drive, 5 or 2 to pass. Yourself and 5 ask one more thing: how. Buttons are still there behind "Use buttons instead", and every target works from a keyboard. |
-| Phone bottom nav | Done, on a preview | A bar above the quote ticker on the Playbook page: IQ Game, 5 on 5, Lab, Study. It lights up the part you are in. Hidden on laptops, and on phones shorter than 700 px so the games keep their height. |
+| Phone bottom nav | Done, on a preview | A bar above the quote ticker on the Playbook page: IQ Game, 5 on 5, Lab, Study. It lights up the part you are in. Hidden on laptops, and on phones shorter than 780 px so the games keep their height. |
 | Search | Done, on a preview | A search box at the top of Study hall. Finds a term by its name, by another name it goes by, or by words in its meaning, and forgives small typos. Results jump to the entry. Uses Fuse.js. |
-| Routes per feature, dashboard | Not started | |
+| A page per part | Done, on a preview | `/iq`, `/chalkboard`, `/lab` and `/study`. `/playbook` is now the way in, with a card for each. Old links such as `/playbook#quiz` still land in the right place. Links from the games to a Study hall term go to `/study` and light the term up. |
+| One-screen fit, 5 on 5 | Re-measured 2026-11-29 | Court and every answer on screen with no scrolling at 11 sizes, from 360 x 740 phones to 1440 x 900 laptops and an upright tablet, for 3-answer and 4-answer plays, before and after answering. |
+| IQ Game pace | Slowed 2026-11-29 | A right answer now stays up 3.6 seconds (was 1.7), a Film Room read 5 seconds (was 2.4), a matching round 2.4 seconds (was 1.2). |
+| A page per term, dashboard | Not started | |
 
 ## Phase 0 detail
 

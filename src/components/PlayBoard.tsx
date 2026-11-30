@@ -239,10 +239,10 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const main = "bg-btc-orange px-5 py-2.5 text-sm font-semibold text-btc-black transition hover:bg-btc-white disabled:opacity-40 disabled:hover:bg-btc-orange";
 
   return (
-    <div ref={board} className="grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 lg:scroll-mt-[5.5rem] lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div ref={board} className="grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* The buttons, the court and the controls are sized to fit one screen together.
           The court shrinks on a short window so nothing is pushed below the fold. */}
-      <div className={`board-col min-w-0 lg:sticky lg:top-[5.5rem] lg:self-start ${quiz ? "is-test" : ""}`}>
+      <div className={`board-col min-w-0 lg:sticky lg:top-24 lg:self-start ${quiz ? "is-test" : ""}`}>
         {quiz ? null : (
           <div className={`mb-2 grid gap-2 ${reads ? "grid-cols-2" : ""}`}>
           {!started ? (
@@ -412,7 +412,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
               studyLinks[a] ? (
                 <li key={i}>
                   <a
-                    href={`#${studyLinks[a]}`}
+                    href={studyLinks[a]}
                     title={`Study ${a}`}
                     className="mono block border border-btc-orange/50 px-2.5 py-1 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
                   >
@@ -526,7 +526,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   );
 }
 
-// studyLinks: for each action name, the id of its Study hall entry on this page (worked out on the server).
+// studyLinks: for each action name, the link to its Study hall entry (worked out on the server).
 export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<string, string> }) {
   const [category, setCategory] = useState<Category>("half");
   const [playId, setPlayId] = useState(plays.find((p) => p.category === "half" && p.level === 1)!.id);
