@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayerCard from "@/components/PlayerCard";
+import ShareApp from "@/components/ShareApp";
 import TrophyCase from "@/components/TrophyCase";
 import { achievements, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
@@ -72,8 +73,10 @@ export default function PlayerHub() {
       <div className="label text-btc-orange">My Player</div>
       <h1 className="display mt-1 text-5xl md:text-7xl">Who is training?</h1>
 
-      <div className="mt-5">
-        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} />
+      {/* While the athlete designs their player the card stays on screen, just under the top bar,
+          so every change shows without scrolling back up (Coach T, 2026-11-30). */}
+      <div className={styling ? "sticky top-12 z-30 -mx-2 mt-5 bg-btc-black px-2 pb-2 pt-2" : "mt-5"} data-testid="card-holder">
+        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} compact={styling} />
       </div>
 
       <section className="mt-3 border border-white/15 bg-btc-black p-4">
@@ -241,6 +244,8 @@ export default function PlayerHub() {
           </button>
         )}
       </section>
+
+      <ShareApp />
 
       <p className="mt-3 min-h-[1.5rem] text-base font-semibold text-red-300" role="status">
         {note}

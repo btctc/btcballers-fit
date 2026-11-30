@@ -94,7 +94,14 @@ test.describe("My Player", () => {
     await fresh(page, "/player");
     const card = page.getByTestId("player-card");
     await expect(card).toContainText("Tryout"); // nothing cleared yet
+    await expect(card).toHaveCSS("background-color", "rgb(255, 255, 255)"); // a white card
     await page.getByRole("button", { name: "Design my player" }).click();
+    // the card stays on screen while the choices below it are scrolled to
+    await page.getByLabel("Jersey color").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 400));
+    const box = await card.boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(40);
+    expect(box!.y + box!.height).toBeLessThan(page.viewportSize()!.height * 0.5);
     await page.getByRole("button", { name: "Afro" }).click();
     await page.getByRole("button", { name: "Tone 5" }).click();
     await page.getByRole("button", { name: "Headband" }).click();
@@ -110,6 +117,10 @@ test.describe("My Player", () => {
     const look = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].look);
     expect(look).toMatchObject({ hair: "afro", skin: 4, band: true, c1: "#1D4ED8" });
     await expect(card.locator("svg path[fill='#1D4ED8']").first()).toBeVisible();
+    // the top bar wears the same look: their avatar, and the number tab in their jersey color
+    const tab = page.getByTestId("player-chip");
+    await expect(tab.locator("svg")).toBeVisible();
+    await expect(tab.locator("span.mono")).toHaveCSS("background-color", "rgb(29, 78, 216)");
   });
 
   test("badges and the card title come from the athlete's own record", async ({ page }) => {
@@ -149,5 +160,16 @@ test.describe("My Player", () => {
     expect(sent, "a logo must never be sent anywhere").toEqual([]);
     await page.getByRole("button", { name: "Remove logo" }).click();
     await expect(page.getByTestId("player-card").getByAltText("Team logo")).toHaveCount(0);
+  });
+
+  test("sharing the app sends the plain address and nothing about the athlete", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await fresh(page, "/player", firstAthlete);
+    await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined })); // no share sheet in the test browser
+    await page.reload();
+    await expect(page.getByText(/Sending the link shares the app, not you\./)).toBeVisible();
+    await page.getByRole("button", { name: "Share BTC Ballers IQ" }).click();
+    await expect(page.getByText("Link copied. Paste it in a text or message.")).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training");
   });
 });
