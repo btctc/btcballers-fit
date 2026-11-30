@@ -458,6 +458,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
           <>
         <div className="label text-btc-orange">
           {categories[play.category].name} · {LEVEL[play.level]} · {play.entry}
+          {play.timeout ? <span className="ml-2 border border-btc-orange/60 px-1.5 py-0.5 text-btc-orange">Good out of a timeout</span> : null}
         </div>
         <h3 className="display mt-2 text-4xl md:text-5xl">{play.name}</h3>
         <p className="mt-3 text-base leading-relaxed text-btc-white/80">

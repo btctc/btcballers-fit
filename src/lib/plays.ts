@@ -15,11 +15,12 @@
 import type { StagePlay } from "@/components/CourtStage";
 import type { Stop } from "@/lib/courtMath";
 
-export type Category = "half" | "early" | "ato" | "blob" | "coverages";
+// Coach T, 2026-11-29: "after a timeout" is when a coach calls a play, not a kind of play. Those
+// plays are half-court plays, so they live there with a tag (see Play.timeout).
+export type Category = "half" | "early" | "blob" | "coverages";
 export const categories: Record<Category, { name: string; about: string }> = {
   half: { name: "Half court", about: "Set plays against a defense that is back and set." },
   early: { name: "Early offense", about: "Quick actions in transition before the defense gets set." },
-  ato: { name: "ATO", about: "After timeout. The play the coach draws on the board in the huddle." },
   blob: { name: "BLOB", about: "Baseline out of bounds. Inbounding the ball under your own basket." },
   coverages: { name: "Coverages", about: "The ways a defense can guard one action, and what each one gives up." },
 };
@@ -37,6 +38,7 @@ export type Play = {
   category: Category;
   level: 1 | 2 | 3; // 1 = start here, 3 = most moving parts
   goal: string; // what the play is trying to get
+  timeout?: boolean; // a play coaches like to call out of a timeout (ATO)
   contested?: boolean; // the lab shows bad decisions too, so its defenders stay where the data puts them
   start: Record<string, [number, number]>;
   ball: string; // who starts with the ball
@@ -1004,7 +1006,8 @@ export const plays: Play[] = [
   {
     id: "elevator",
     name: "Elevator Doors",
-    category: "ato",
+    category: "half",
+    timeout: true,
     level: 1,
     goal: "An open three at the top when you need one.",
     start: { "1": [250, 140], "2": [250, 395], "3": [432, 255], "4": [190, 272], "5": [310, 272] },
@@ -1046,7 +1049,8 @@ export const plays: Play[] = [
   {
     id: "stagger-slip",
     name: "Stagger Slip",
-    category: "ato",
+    category: "half",
+    timeout: true,
     level: 2,
     goal: "A layup when the defense jumps out at your shooter.",
     start: { "1": [165, 168], "2": [480, 420], "3": [20, 420], "4": [448, 348], "5": [404, 244] },
@@ -1090,7 +1094,8 @@ export const plays: Play[] = [
   {
     id: "screen-the-screener",
     name: "Cross Screen, Screen the Screener",
-    category: "ato",
+    category: "half",
+    timeout: true,
     level: 2,
     goal: "A three for a shooter while the defense worries about the post.",
     start: { "1": [345, 170], "2": [330, 390], "3": [20, 420], "4": [215, 200], "5": [170, 390] },
@@ -1133,7 +1138,8 @@ export const plays: Play[] = [
   {
     id: "hammer",
     name: "Hammer",
-    category: "ato",
+    category: "half",
+    timeout: true,
     level: 2,
     goal: "A corner three on the side nobody is watching.",
     start: { "1": [250, 150], "2": [428, 250], "3": [72, 250], "4": [150, 335], "5": [330, 272] },

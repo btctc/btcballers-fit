@@ -58,6 +58,9 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Away and Screen Away are two terms. Away is the high cross screen. Screen Away is pass one way, screen the other side.
   - If a player is supposed to shoot, he has to look open. No defender stands next to the open shooter.
   - A defender goes over a screen or under it, never through it. The picture has to match what the read says.
+  - ATO is not a kind of play. It is when a coach calls one. Those plays are half-court plays with a "Good out of a timeout" tag. A real ATO section needs sideline inbound (SLOB) plays.
+  - Choices an athlete can tap are sky blue and lettered A, B, C. A number on the court always means a player.
+  - The labs run on a shot clock: 30 for Rookie, 24 for Sixth Man.
   - Weak means sending the ballhandler to the weak hand. The weak side of the ball is a different
     thing.
   - Delay is the five-out series that starts with a pass to the trailing big at the top. It is not
