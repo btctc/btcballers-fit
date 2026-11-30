@@ -42,6 +42,27 @@ test.describe("IQ Game", () => {
   });
 });
 
+test.describe("leaving in the middle", () => {
+  test("XP earned so far is kept when the athlete leaves a run early", async ({ page }) => {
+    await fresh(page, "/iq");
+    await page.getByRole("button", { name: /Start the game/ }).click();
+    const quiz = page.locator("#quiz");
+    // answer until one is right, then leave
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(700);
+      const xp = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1") ?? "{}").xp ?? 0);
+      if (xp > 0) break;
+      const next = quiz.getByRole("button", { name: "Next", exact: true });
+      if (await next.count()) await next.click();
+      else await quiz.locator("button:not([disabled])").filter({ hasNotText: /Levels/i }).first().click();
+    }
+    const earned = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1") ?? "{}").xp ?? 0);
+    expect(earned, "no answer was right in 12 tries").toBeGreaterThan(0);
+    await quiz.getByRole("button", { name: /Levels/ }).click();
+    await expect(quiz.getByText(String(earned), { exact: true }).first()).toBeVisible();
+  });
+});
+
 test.describe("Today's Training on the court", () => {
   test("a session mixes in a Film Room read and a lab decision, each on one screen and saved once", async ({ page }) => {
     test.setTimeout(120_000);

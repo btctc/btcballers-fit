@@ -421,7 +421,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         ...prev,
         // stars belong to the levels. A training session earns XP but no stars.
         stars: training ? prev.stars : { ...prev.stars, [level.id]: Math.max(prev.stars[level.id] ?? 0, stars) },
-        xp: prev.xp + final.xp,
+        // XP and the best streak were already saved answer by answer
         bestStreak: Math.max(prev.bestStreak, final.best),
       };
       writeSave(next);
@@ -459,6 +459,14 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
       best: Math.max(tally.best, streak),
     };
     setTally(next);
+    // Saved right away, so leaving in the middle of a run keeps what was earned.
+    const gained = next.xp - tally.xp;
+    if (gained > 0 || next.best > save.bestStreak)
+      setSave((prev) => {
+        const kept: Save = { ...prev, xp: prev.xp + gained, bestStreak: Math.max(prev.bestStreak, next.best) };
+        writeSave(kept);
+        return kept;
+      });
     return next;
   };
 
