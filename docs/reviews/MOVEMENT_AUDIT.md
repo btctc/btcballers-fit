@@ -95,4 +95,4 @@ Screens where nobody passes within about 4 feet, checked one by one:
 - On purpose (backdoor, slip, reject, top lock, Ice): Veer 2, Drag Wide Pin 2, Stagger Slip 3, Pindown coverages 2 and 3, Hammer 2 and 3, Side pick and roll Ice, the first Stagger Twirl screen from 5.
 - Loose, about 4 feet, to tighten in batch 3: Horns Flare Dive, Spain, Flare the Flarer, Peja, Box Lob, Elevator.
 
-Open question for Coach T: the Line BLOB has no screen in it. See the note in the chat of 2026-11-29.
+Line BLOB (Coach T, 2026-11-29): it had no screen in it. Now 4 turns and screens the defender on 5, 5 steps to the ball, and 4 cuts to the opposite block. Reads: defender caught on the screen (5 open), defender fights over and gets in front while the corner defender sinks (2 open in the corner), the two defenders switch (4 open on the other block).
