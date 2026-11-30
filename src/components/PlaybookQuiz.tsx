@@ -6,6 +6,7 @@ import ReadCourt from "@/components/ReadCourt";
 import { diagramFor, diagrams, studyDiagramFor, type Diagram, type DiagramKey } from "@/lib/diagrams";
 import { allTerms, levels, MASTERED, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
 import type { Read } from "@/lib/reads";
+import { logRead } from "@/lib/training";
 
 // ---------- saved progress (this device only) ----------
 
@@ -397,6 +398,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   // Remember how the player did on a term. Saved right away so quitting mid-run keeps it.
   const credit = (term: string, right: boolean) => {
+    logRead({ game: "iq", play: "iq", read: term, concepts: [term], correct: right, timedOut: false, mode: "study" }, null);
     setSave((prev) => {
       const had = Math.max(prev.terms[term] ?? 0, 0);
       const next: Save = { ...prev, terms: { ...prev.terms, [term]: right ? Math.min(MASTERED, had + 1) : -1 } };

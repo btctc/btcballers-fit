@@ -63,6 +63,14 @@ const parts = [
     count: `${glossaryEntryCount} terms`,
     go: "Study the terms",
   },
+  {
+    href: "/progress",
+    label: "My progress",
+    title: "Know what to work on.",
+    about: "What you have learned, what you are forgetting and what to train today. Saved on this device only.",
+    count: "No account",
+    go: "See my progress",
+  },
 ];
 
 export default function PlaybookPage() {

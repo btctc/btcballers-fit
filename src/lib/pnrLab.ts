@@ -38,6 +38,7 @@ export type Outcome = {
 
 export type Coverage = {
   id: string;
+  concept: string; // the Study hall term this coverage belongs to
   name: string;
   show: Step; // the step where the defense shows the coverage
   when: string; // what you saw
@@ -59,6 +60,7 @@ const off: NonNullable<Step["go"]> = { "1": [320, 155, 352, 206], "x1": [298, 15
 export const coverages: Coverage[] = [
   {
     id: "low-drop",
+    concept: "Drop",
     name: "Low Drop",
     show: { say: "You come off the screen. The big sinks all the way back to the rim.", go: { ...off, "x5": [300, 366] } },
     when: "The big sinks all the way back to the rim. Your defender is trailing behind you.",
@@ -95,6 +97,7 @@ export const coverages: Coverage[] = [
   },
   {
     id: "drop-up",
+    concept: "Drop",
     name: "Drop, big steps up",
     show: { say: "You come off the screen. The big comes up to stop the ball.", go: { ...off, "x5": [344, 246] } },
     when: "The big comes up toward you to stop the ball.",
@@ -131,6 +134,7 @@ export const coverages: Coverage[] = [
   },
   {
     id: "drop-between",
+    concept: "Drop",
     name: "Drop, big in between",
     show: { say: "You come off the screen. The big sits in between, not up on you and not back at the rim.", go: { ...off, "x5": [324, 290] } },
     when: "The big is in between. He has not come up to you and he has not gone back to the rim.",
@@ -167,6 +171,7 @@ export const coverages: Coverage[] = [
   },
   {
     id: "blitz",
+    concept: "Blitz",
     name: "Blitz",
     show: { say: "You come off the screen. The big jumps out above the screen and two defenders trap you.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
     when: "The big jumps out above the screen. Two defenders are on the ball.",
@@ -203,6 +208,7 @@ export const coverages: Coverage[] = [
   },
   {
     id: "switch",
+    concept: "Switch",
     name: "Switch",
     show: { say: "You come off the screen. The two defenders trade players. The big is on you now, and your defender is on 5.", go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
     when: "The two defenders trade players. A big is guarding you and a guard is guarding 5.",
@@ -239,6 +245,7 @@ export const coverages: Coverage[] = [
   },
   {
     id: "under",
+    concept: "Under",
     name: "Under",
     show: { say: "You come off the screen. Your defender slides under the screen to meet you on the other side.", go: { "1": [316, 152, 338, 168], "x1": [282, 214, 326, 226], "x5": [300, 236] } },
     when: "Your defender goes under the screen instead of chasing you over it.",

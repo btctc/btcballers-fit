@@ -28,8 +28,9 @@ export const secondsFor = (id: string, kind: "text" | "tap"): number | null => {
 // One decision an athlete made. Accuracy and speed are kept apart on purpose:
 // a fast wrong answer is not better than a slower right one.
 export type ReadRecord = {
-  game: "5on5" | "lab";
-  play: string; // play or lab id
+  game: "5on5" | "lab" | "iq";
+  play: string; // play, lab or level id
+  concepts?: string[]; // the terms this decision tests, by name
   read: string; // which coverage or read was shown
   correct: boolean;
   timedOut: boolean;
@@ -40,7 +41,7 @@ export type ReadRecord = {
 
 export const MODE_KEY = "btc-clock-mode-v1";
 export const READS_KEY = "btc-reads-v1";
-export const MAX_READS = 600; // the oldest are dropped past this, so storage never fills up
+export const MAX_READS = 1500; // the oldest are dropped past this, so storage never fills up
 
 export function addRead(list: ReadRecord[], r: ReadRecord): ReadRecord[] {
   return [...list, r].slice(-MAX_READS);
@@ -55,7 +56,8 @@ export function parseReads(raw: string | null): ReadRecord[] {
       (r): r is ReadRecord =>
         !!r &&
         typeof r === "object" &&
-        (r.game === "5on5" || r.game === "lab") &&
+        (r.game === "5on5" || r.game === "lab" || r.game === "iq") &&
+        (r.concepts === undefined || (Array.isArray(r.concepts) && r.concepts.length <= 12 && r.concepts.every((c: unknown) => typeof c === "string" && c.length <= 60))) &&
         typeof r.play === "string" &&
         typeof r.read === "string" &&
         typeof r.correct === "boolean" &&
@@ -91,9 +93,35 @@ export function loadReads(): ReadRecord[] {
     return [];
   }
 }
+export const readRaw = (): string => {
+  try {
+    return window.localStorage.getItem(READS_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+};
+const CHANGED = "btc-reads-changed";
+export const onReadsChange = (fn: () => void) => {
+  window.addEventListener(CHANGED, fn);
+  window.addEventListener("storage", fn);
+  return () => {
+    window.removeEventListener(CHANGED, fn);
+    window.removeEventListener("storage", fn);
+  };
+};
+export function eraseReads() {
+  try {
+    window.localStorage.removeItem(READS_KEY);
+  } catch {
+    // nothing saved, nothing to erase
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
+export const rightNow = (): number => Date.now();
 export function saveRead(r: ReadRecord) {
   try {
     window.localStorage.setItem(READS_KEY, JSON.stringify(addRead(loadReads(), r)));
+    window.dispatchEvent(new Event(CHANGED));
   } catch {
     // private browsing: history just does not save
   }

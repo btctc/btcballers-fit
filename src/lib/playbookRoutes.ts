@@ -5,6 +5,7 @@ export const stops = [
   { href: "/chalkboard", label: "5 on 5", was: "plays" },
   { href: "/lab", label: "Lab", was: "lab" },
   { href: "/study", label: "Study", was: "glossary" },
+  { href: "/progress", label: "Progress", was: "progress" },
 ] as const;
 
 // Every part used to be a section of one long page at /playbook, reached with a # link such as

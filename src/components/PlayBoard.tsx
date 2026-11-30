@@ -213,7 +213,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const answer = (i: number) => {
     if (!quiz || quiz.pick !== null) return;
     setQuiz({ ...quiz, pick: i });
-    logRead({ game: "5on5", play: play.id, read: String(option), correct: i === option, timedOut: false, mode }, frozeAt.current);
+    logRead({ game: "5on5", play: play.id, read: String(option), concepts: play.actions, correct: i === option, timedOut: false, mode }, frozeAt.current);
     setAnswered((n) => n + 1);
     if (i === option) onSolved();
     stopStep.current = null;
@@ -232,7 +232,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     frozeAt.current = stamp();
     if (seconds === null) return;
     const id = window.setTimeout(() => {
-      logRead({ game: "5on5", play: play.id, read: String(option), correct: false, timedOut: true, mode }, null);
+      logRead({ game: "5on5", play: play.id, read: String(option), concepts: play.actions, correct: false, timedOut: true, mode }, null);
       setQuiz((q) => (q && q.pick === null ? { ...q, pick: TIMED_OUT } : q));
       setAnswered((n) => n + 1);
       stopStep.current = null;
@@ -240,7 +240,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     }, seconds * 1000);
     return () => window.clearTimeout(id);
     // the mode is read when the question appears; changing it mid-question restarts the clock
-  }, [deciding, seconds, mode, option, play.id]);
+  }, [deciding, seconds, mode, option, play.id, play.actions]);
 
   // Coming from "Next play": bring the new play to the top of the screen.
   useEffect(() => {

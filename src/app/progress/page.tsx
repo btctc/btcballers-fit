@@ -1,0 +1,31 @@
+import PlaybookDock from "@/components/PlaybookDock";
+import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
+import { conceptFor } from "@/lib/concepts";
+import { termAnchor } from "@/lib/playbookLinks";
+import { plays } from "@/lib/plays";
+import { coverages } from "@/lib/pnrLab";
+import { allTerms } from "@/lib/quiz";
+
+const title = "My Progress - BTC Ballers";
+const description = "What you have learned, what you are forgetting and what to train today. Saved on your device only.";
+
+export const metadata = { title, description, robots: { index: false } };
+
+// Every name the games save a read under, pointed at one concept, so "Ball screen" from a play
+// and "Ball Screen" from the IQ Game count as the same thing.
+const names = [...new Set([...allTerms.map((t) => t.term), ...plays.flatMap((p) => p.actions), ...coverages.map((c) => c.concept), "Ball screen"])];
+const canon: Canon = Object.fromEntries(
+  names.map((n) => {
+    const c = conceptFor(n) ?? conceptFor(n.replace(/ (screen|cut)$/i, ""));
+    return [n, c ? { name: c.name, href: c.studyTerm ? `/study#${termAnchor(c.id)}` : undefined } : { name: n }];
+  }),
+);
+
+export default function Page() {
+  return (
+    <div className="mx-auto max-w-6xl px-5 pb-24 pt-6 md:pt-8">
+      <PlaybookDock />
+      <ProgressBoard canon={canon} />
+    </div>
+  );
+}

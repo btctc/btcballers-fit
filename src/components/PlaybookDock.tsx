@@ -10,7 +10,7 @@ export default function PlaybookDock() {
   const path = usePathname();
   return (
     <nav aria-label="Playbook sections" className="playbook-dock lg:hidden">
-      <ul className="mx-auto grid h-full max-w-md grid-cols-4">
+      <ul className="mx-auto grid h-full max-w-md grid-cols-5">
         {stops.map((s) => {
           const on = path === s.href || path.startsWith(`${s.href}/`);
           return (

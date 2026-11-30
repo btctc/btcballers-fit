@@ -211,7 +211,7 @@ export default function PnrLab() {
     setPick(null);
     setChoice(id);
     setPhase("outcome");
-    logRead({ game: "lab", play: "pnr", read: coverage.id, correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
+    logRead({ game: "lab", play: "pnr", read: coverage.id, concepts: ["Ball screen", coverage.concept], correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
