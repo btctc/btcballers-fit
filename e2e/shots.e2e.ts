@@ -147,11 +147,31 @@ test.describe("Shot tracker", () => {
 
   test("the check-in comes right after the makes and has no quote bar under it", async ({ page }) => {
     await fresh(page, "/shots");
-    const checkIn = await page.getByRole("heading", { name: "How did it feel?" }).boundingBox();
+    const checkIn = await page.getByRole("heading", { name: "How do I feel?" }).boundingBox();
     const lastShot = await page.getByRole("heading", { name: "Free throws" }).boundingBox();
     const career = await page.getByRole("heading", { name: "Career" }).boundingBox();
     expect(checkIn!.y).toBeGreaterThan(lastShot!.y);
     expect(checkIn!.y).toBeLessThan(career!.y);
+  });
+
+  test("tapping Check in puts all 30 faces on one screen", async ({ page }) => {
+    await fresh(page, "/shots");
+    await page.getByRole("button", { name: "Check in" }).click();
+    const faces = page.getByRole("radio");
+    await expect(faces).toHaveCount(30);
+    await page.waitForTimeout(1200); // the scroll and the pop-in
+    if (page.viewportSize()!.height >= 660) await expectOnScreen(page, faces, "face");
+    // no label runs into the next one
+    const first = await faces.nth(21).boundingBox(); // lovestruck
+    const second = await faces.nth(22).boundingBox(); // mischievous
+    expect(first!.x + first!.width).toBeLessThanOrEqual(second!.x + 1);
+    // every word is whole, and none spills out of its own box
+    for (const word of ["embarrassed", "mischievous", "overwhelmed"]) {
+      const face = page.getByRole("radio", { name: word, exact: true });
+      const label = await face.locator("span").boundingBox();
+      const box = await face.boundingBox();
+      expect(label!.width, word).toBeLessThanOrEqual(box!.width + 1);
+    }
   });
 
   test("fast taps are all counted", async ({ page }) => {

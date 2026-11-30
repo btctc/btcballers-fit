@@ -60,6 +60,12 @@ export default function ShotTracker() {
   const [feel, setFeel] = useState<Feel | null>(null);
   const [why, setWhy] = useState("");
   const [typed, setTyped] = useState<Partial<Record<ShotCat, string>>>({});
+  const feelBox = useRef<HTMLElement>(null);
+  // Coach T, 2026-11-30: tapping Check in brings the faces to the top, so all 30 are on screen.
+  const openFeel = () => {
+    setAsking(true);
+    window.setTimeout(() => feelBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
   const [fixing, setFixing] = useState<ShotCat | null>(null); // the shot whose total is being corrected
   const picker = useRef<HTMLInputElement>(null);
 
@@ -343,26 +349,28 @@ export default function ShotTracker() {
       </p>
 
       {/* how the session felt. Kept on this device. */}
-      <section className="mt-3 border-2 border-btc-orange bg-btc-orange/10 p-4">
+      <section ref={feelBox} className={`mt-3 scroll-mt-12 border-2 border-btc-orange bg-btc-orange/10 ${asking ? "p-3" : "p-4"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="display text-2xl sm:text-3xl">How did it feel?</h2>
-            <p className="mt-1 text-sm text-btc-white/80">Check in after your session. It stays on this device. Nobody is sent it.</p>
+            <h2 className="display text-2xl sm:text-3xl">How do I feel?</h2>
+            {/* once the faces are open, every face has to fit on one screen, so this line steps aside */}
+            {asking ? null : <p className="mt-1 text-sm text-btc-white/80">Check in after your session. It stays on this device. Nobody is sent it.</p>}
           </div>
           {asking ? null : (
-            <button type="button" onClick={() => setAsking(true)} className="min-h-[3rem] bg-btc-orange px-6 text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white">
+            <button type="button" onClick={openFeel} className="min-h-[3rem] bg-btc-orange px-6 text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white">
               Check in
             </button>
           )}
         </div>
         {asking ? (
-          <div className="mt-3">
-            <p className="text-lg font-semibold">Pick the face that fits best. No wrong answers.</p>
-            <div className="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-6 md:grid-cols-10" role="radiogroup" aria-label="How the session felt">
-              {FEELS.map((f) => (
-                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`flex flex-col items-center gap-0.5 border p-1 transition-colors duration-150 ${feel === f ? "border-btc-orange bg-btc-orange/15" : "border-transparent hover:border-white/30"}`}>
-                  <Image src={`/faces/${f}.png`} alt="" width={56} height={56} className="h-12 w-12" />
-                  <span className="text-[0.7rem] leading-tight">{f}</span>
+          <div className="mt-1">
+            <p className="text-base font-semibold">Pick the face that fits best. No wrong answers.</p>
+            <div className="feel-grid mt-1 grid grid-cols-5 gap-x-1 gap-y-0.5 sm:grid-cols-6 md:grid-cols-10" role="radiogroup" aria-label="How I feel">
+              {FEELS.map((f, i) => (
+                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`feel-face flex min-w-0 flex-col items-center gap-0.5 border px-0.5 py-1 ${feel === f ? "is-picked border-btc-orange bg-btc-orange/20" : "border-transparent hover:border-white/30"}`} style={{ animationDelay: `${i * 18}ms` }}>
+                  <Image src={`/faces/${f}.png`} alt="" width={160} height={160} sizes="64px" quality={75} className="h-12 w-12" style={{ animationDelay: `${(i % 7) * -0.45}s` }} />
+                  {/* the whole word always shows. Long words get slightly smaller letters instead of being cut. */}
+                  <span className={`whitespace-nowrap text-center leading-tight tracking-tight ${f.length > 9 ? "text-[0.58rem]" : "text-[0.68rem]"}`}>{f}</span>
                 </button>
               ))}
             </div>
