@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import PlayerChip from "@/components/PlayerChip";
+import ShareApp from "@/components/ShareApp";
 import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
 import { APP_NAME, hostKind, SITE_HOST } from "@/lib/domains";
 
@@ -169,6 +170,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <a href={siteHref} className="underline underline-offset-4 hover:text-btc-orange">
             Back to the BTC Ballers website
           </a>
+          {" · "}
+          <ShareApp />
         </footer>
       </div>
 

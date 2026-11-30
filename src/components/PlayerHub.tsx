@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayerCard from "@/components/PlayerCard";
-import ShareApp from "@/components/ShareApp";
 import TrophyCase from "@/components/TrophyCase";
 import { achievements, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
@@ -244,8 +243,6 @@ export default function PlayerHub() {
           </button>
         )}
       </section>
-
-      <ShareApp />
 
       <p className="mt-3 min-h-[1.5rem] text-base font-semibold text-red-300" role="status">
         {note}

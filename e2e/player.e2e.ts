@@ -167,8 +167,10 @@ test.describe("My Player", () => {
     await fresh(page, "/player", firstAthlete);
     await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined })); // no share sheet in the test browser
     await page.reload();
-    await expect(page.getByText(/Sending the link shares the app, not you\./)).toBeVisible();
-    await page.getByRole("button", { name: "Share BTC Ballers IQ" }).click();
+    // it sits at the bottom of every training page, next to Install and the website link
+    await page.goto("/shots");
+    await expect(page.locator("footer").getByText(/Sharing sends the link, not you\./)).toBeVisible();
+    await page.locator("footer").getByRole("button", { name: "Share the app" }).click();
     await expect(page.getByText("Link copied. Paste it in a text or message.")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training");
   });
