@@ -14,7 +14,9 @@ describe("clock modes", () => {
   });
   it("sentence answers never get less time than it takes to read them", () => {
     for (const m of CLOCK_MODES) if (m.seconds !== null) expect(secondsFor(m.id, "text")).toBeGreaterThanOrEqual(TEXT_FLOOR);
-    expect(secondsFor("hof", "tap")).toBe(3);
+    expect(secondsFor("hof", "tap")).toBe(4);
+    expect(secondsFor("rookie", "tap")).toBe(30); // the labs run on a shot clock
+    expect(secondsFor("sixth", "tap")).toBe(24);
   });
   it("an unknown saved mode falls back to Rookie", () => {
     expect(modeById("nonsense").id).toBe("rookie");

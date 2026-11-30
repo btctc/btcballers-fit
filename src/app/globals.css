@@ -455,7 +455,7 @@ body { padding-bottom: var(--ticker-h); }
   /* during a test on a phone the question sits under the court, so the court gives up more room */
   .board-col.is-test { max-width: max(13rem, calc((100dvh - 29rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
   /* the Pick and Roll Lab keeps a slightly bigger court, because the athlete taps on it */
-  .board-col.is-lab { max-width: max(13rem, calc((100dvh - 27rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  .board-col.is-lab { max-width: max(13rem, calc((100dvh - 26.5rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
 }
 
 /* On a tablet held upright the question text is larger, so the court gives up a bit more. */

@@ -106,13 +106,28 @@ function Target({ at, label, on, active, tag }: { at: [number, number]; label: s
     >
       {/* the tap area is bigger than the ring, so a thumb does not have to be exact */}
       <circle r="42" fill="transparent" />
-      <circle className={active ? "" : "read-you"} r="23" fill={active ? "rgba(255,255,255,0.18)" : "rgba(244,148,42,0.10)"} stroke={active ? "#FFFFFF" : "#F4942A"} strokeWidth="3.5" />
+      <circle className={active ? "" : "read-you"} r="23" fill={active ? "rgba(255,255,255,0.18)" : "rgba(56,189,248,0.14)"} stroke={active ? "#FFFFFF" : "#38BDF8"} strokeWidth="3.5" />
       {tag ? (
-        <text y="-31" textAnchor="middle" fontSize="15" fontWeight="800" fill="#F4942A" stroke="#0D1016" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke">
+        <text y="-31" textAnchor="middle" fontSize="15" fontWeight="800" fill="#38BDF8" stroke="#0D1016" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke">
           {tag}
         </text>
       ) : null}
     </g>
+  );
+}
+
+// A shot clock that counts down the whole seconds left. The lab itself decides when time is up.
+function ShotClock({ seconds }: { seconds: number }) {
+  const [left, setLeft] = useState(seconds);
+  useEffect(() => {
+    const started = stamp();
+    const id = window.setInterval(() => setLeft(Math.max(0, seconds - Math.floor((stamp() - started) / 1000))), 200);
+    return () => window.clearInterval(id);
+  }, [seconds]);
+  return (
+    <span role="timer" aria-label={`${left} seconds on the shot clock`} className={`mono border px-2 py-0.5 text-lg font-semibold tabular-nums ${left <= 5 ? "border-red-400 text-red-300" : "border-btc-orange text-btc-orange"}`}>
+      {left}
+    </span>
   );
 }
 
@@ -129,7 +144,6 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   const solved = useMemo(() => [...new Set([...parseSaved(saved), ...earned])], [saved, earned]);
   const [moving, setMoving] = useState(0); // the step on screen while the play is running
   const [pick, setPick] = useState<string | null>(null); // tapped a target that asks one more thing, such as yourself or 5
-  const [buttons, setButtons] = useState(false); // show every choice as a button, for anyone who would rather not tap the court
   const [view, setView] = useState<"2d" | "3d">("2d"); // 3D is for athletes who already know the reads
   const [camera, setCamera] = useState<CameraMode>("broadcast");
   const [no3D, setNo3D] = useState(false); // this device could not draw 3D
@@ -283,10 +297,9 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
     : null;
   const asked = lab.targets.find((t) => t.at === pick)?.ask ?? null;
   const in3D = view === "3d";
-  const showButtons = buttons || (in3D && camera === "eyes");
   const pill = (on: boolean) =>
     `min-h-[2.25rem] border px-3 text-sm font-semibold transition ${on ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/25 bg-btc-black/80 text-btc-white hover:border-btc-orange hover:text-btc-orange"}`;
-  const option = "border border-white/25 bg-btc-dim px-3 py-3 text-left text-[0.95rem] font-semibold leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base";
+  const option = "border border-white/25 bg-btc-dim px-3 py-2 text-left text-sm font-semibold sm:py-2.5 sm:text-[0.95rem] leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base";
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 
@@ -330,7 +343,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
                 </div>
               ) : null}
             </div>
-            <figcaption className="min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white">
+            <figcaption className={`min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white ${asking ? "max-sm:hidden" : ""}`}>
               {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
               {phase === "ready" ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
             </figcaption>
@@ -355,28 +368,28 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
             <div className="border border-white/15 bg-btc-black p-5">
               <div className="label text-btc-orange">Watch the defense</div>
               <p className="display mt-2 text-3xl md:text-4xl">What is the big doing?</p>
-              <p className="mt-2 text-btc-white/70">{seconds === null ? "The play will freeze. Then it is your decision. Take your time." : `The play will freeze. Then you have ${seconds} seconds to decide.`}</p>
+              <p className="mt-2 text-btc-white/70">{seconds === null ? "The play will freeze. Then it is your decision. Take your time." : `The play will freeze. Then the shot clock starts: ${seconds} seconds.`}</p>
               <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">
-                <span className="label text-btc-orange">Clock</span>
+                <span className="label text-btc-orange">Shot clock</span>
                 <select value={mode} onChange={(e) => setMode(e.target.value as ClockModeId)} className="min-h-[2.25rem] border border-white/25 bg-btc-black px-2 text-sm font-semibold text-btc-white">
                   {CLOCK_MODES.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.name}
-                      {m.seconds === null ? " (no clock)" : ` (${m.seconds}s)`}
+                      {m.seconds === null ? " (no clock)" : ` (${secondsFor(m.id, "tap")}s)`}
                     </option>
                   ))}
                 </select>
               </label>
             </div>
           ) : asking ? (
-            <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-4 sm:p-5">
-              <div className="label text-btc-orange">Your decision</div>
+            <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-3 sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="label text-btc-orange">Your decision</div>
+                {seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+              </div>
               {seconds !== null ? (
-                <div className="mt-2 flex items-center gap-3" role="timer" aria-label={`${seconds} seconds to decide`}>
-                  <div className="h-1.5 flex-1 overflow-hidden bg-white/15">
-                    <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
-                  </div>
-                  <span className="mono text-xs text-btc-white/70">{seconds}s</span>
+                <div className="mt-1.5 h-1.5 overflow-hidden bg-white/15" aria-hidden="true">
+                  <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
                 </div>
               ) : null}
               {asked ? (
@@ -395,31 +408,16 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
                 </>
               ) : (
                 <>
-                  <p className="display mt-1 text-3xl md:text-4xl">Tap the court.</p>
-                  <ul className="mt-3 grid gap-1.5 text-[0.95rem] leading-snug text-btc-white/85">
-                    {lab.tapHelp.map(([what, does]) => (
-                      <li key={what}>
-                        <span className="font-semibold text-btc-white">{what}</span> {does}
-                      </li>
+                  <p className="display mt-1 text-2xl md:text-4xl">What is your play?</p>
+                  <p className="mt-1 hidden text-sm text-btc-white/70 sm:block">Pick one here, or tap it on the court.</p>
+                  {/* every choice is always written out, so nobody has to guess what a tap means */}
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {choices.map((x) => (
+                      <button key={x.id} type="button" onClick={() => choose(x.id)} className={option}>
+                        {x.label}
+                      </button>
                     ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => setButtons((v) => !v)}
-                    aria-expanded={buttons}
-                    className="mt-3 text-sm text-btc-white/70 underline underline-offset-4 hover:text-btc-orange"
-                  >
-                    {buttons ? "Hide the buttons" : "Use buttons instead"}
-                  </button>
-                  {showButtons ? (
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      {choices.map((x) => (
-                        <button key={x.id} type="button" onClick={() => choose(x.id)} className={option}>
-                          {x.label}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
+                  </div>
                 </>
               )}
             </div>

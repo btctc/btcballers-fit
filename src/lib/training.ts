@@ -19,11 +19,17 @@ export const DEFAULT_MODE: ClockModeId = "rookie";
 // Answers written as sentences have to be read first, so the clock never goes below this for them.
 export const TEXT_FLOOR = 5;
 
+// The labs run on a shot clock. Coach T, 2026-11-29: the first lab clock was too fast, give a
+// 24 or 30 second shot clock. So Rookie gets the 30, Sixth Man the 24, Starter the 14 a team
+// gets after an offensive rebound, and it tightens from there. Still his to tune.
+export const TAP_SECONDS: Partial<Record<ClockModeId, number>> = { rookie: 30, sixth: 24, starter: 14, captain: 10, allstar: 6, hof: 4 };
+
 export const modeById = (id: string): ClockMode => CLOCK_MODES.find((m) => m.id === id) ?? CLOCK_MODES.find((m) => m.id === DEFAULT_MODE)!;
 // "text" answers are sentences to read. "tap" answers are places on the court.
 export const secondsFor = (id: string, kind: "text" | "tap"): number | null => {
   const s = modeById(id).seconds;
-  return s === null ? null : kind === "text" ? Math.max(TEXT_FLOOR, s) : s;
+  if (s === null) return null;
+  return kind === "text" ? Math.max(TEXT_FLOOR, s) : TAP_SECONDS[modeById(id).id] ?? s;
 };
 
 // One decision an athlete made. Accuracy and speed are kept apart on purpose:
