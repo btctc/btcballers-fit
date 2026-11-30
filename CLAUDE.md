@@ -77,7 +77,7 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 - Answers sit beside the court. Step 1 and Step 2 buttons are obvious.
 - IQ Game: a right answer moves on by itself. A wrong answer waits for the athlete.
   Film Room and 5 on 5 reads only move on when the athlete chooses to.
-- The quote bar stays at the bottom of every page and never covers a control.
+- The quote bar stays at the bottom of every page of the business website and never covers a control. It is not shown in BTC Ballers IQ (Coach T, 2026-11-30: it is a distraction there and the layout needs the room).
 - Animation is clean or it is not shipped. Pulsing lights are liked. No slop.
 - Copy is plain language. No em dashes. Nothing that sounds machine written.
 

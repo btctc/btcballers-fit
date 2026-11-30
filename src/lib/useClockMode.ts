@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DEFAULT_MODE, MODE_KEY, modeById, type ClockModeId } from "@/lib/training";
+import { device } from "@/lib/device";
 
 // The clock mode an athlete picked, shared by every game on the page and remembered in this browser.
 const EVENT = "btc-clock-mode";
@@ -15,7 +16,7 @@ const subscribe = (fn: () => void) => {
 };
 const read = (): ClockModeId => {
   try {
-    return modeById(window.localStorage.getItem(MODE_KEY) ?? DEFAULT_MODE).id;
+    return modeById(device.get(MODE_KEY) ?? DEFAULT_MODE).id;
   } catch {
     return DEFAULT_MODE;
   }
@@ -25,7 +26,7 @@ export function useClockMode(): [ClockModeId, (id: ClockModeId) => void] {
   const mode = useSyncExternalStore(subscribe, read, () => DEFAULT_MODE);
   const set = (id: ClockModeId) => {
     try {
-      window.localStorage.setItem(MODE_KEY, id);
+      device.set(MODE_KEY, id);
     } catch {
       // private browsing: the choice lasts for this visit only
     }

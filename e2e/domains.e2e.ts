@@ -32,6 +32,16 @@ test.describe("two addresses, one site", () => {
     await expect(page.locator("header").getByRole("link", { name: "Programs" })).toHaveCount(0);
   });
 
+  test("from the app's address, both links back to the website really go to the website", async ({ page }) => {
+    await page.goto(`${APP}/playbook`);
+    await page.locator("header").getByRole("link", { name: "BTC Ballers site" }).click();
+    await expect(page).toHaveURL(`${SITE}/`);
+    await expect(page.locator("header").getByRole("link", { name: "Programs" })).toBeVisible();
+    await page.goto(`${APP}/study`);
+    await page.getByRole("link", { name: "Back to the BTC Ballers website" }).click();
+    await expect(page).toHaveURL(`${SITE}/`);
+  });
+
   test("the business address still opens the business website", async ({ page }) => {
     await page.goto(`${SITE}/`);
     await expect(page).toHaveURL(`${SITE}/`);
@@ -65,48 +75,19 @@ test.describe("two addresses, one site", () => {
     expect((await get("/manifest.webmanifest")).status).toBe(404);
   });
 
-  test("an old training link with nothing saved goes straight to the same page on the new address", async ({ page }) => {
-    await page.goto(`${SITE}/study/drop`);
-    await expect(page).toHaveURL(`${APP}/study/drop`);
-    await expect(page.getByRole("heading", { level: 1, name: "Drop" })).toBeVisible();
+  test("every training link on the old address goes straight to the same page on the new one, with no questions", async ({ page }) => {
+    await seed(page, SITE); // even with progress saved on the old address: everyone starts new
+    for (const path of ["/study/drop", "/iq", "/shots", "/progress", "/playbook"]) {
+      await page.goto(`${SITE}${path}`);
+      await expect(page).toHaveURL(`${APP}${path}`);
+    }
+    await expect(page.getByText(/has a new home/)).toHaveCount(0);
+    await expect(page.getByText("New here? Start with Quick.")).toBeVisible();
   });
 
-  test("an athlete with progress on the old address is asked first, and one tap brings it along", async ({ page }) => {
-    await seed(page, SITE);
-    await page.goto(`${SITE}/iq`);
-    await expect(page).toHaveURL(`${SITE}/iq`); // not redirected
-    await expect(page.getByRole("heading", { name: /has a new home/ })).toBeVisible();
-    await page.getByRole("button", { name: /Move my progress/ }).click();
-
-    await expect(page).toHaveURL(`${APP}/playbook`); // arrived, and the data is out of the address bar
-    await expect(page.getByText(/Your progress is here\. 2 terms on record/)).toBeVisible();
-    const there = await page.evaluate(() => ({ m: JSON.parse(window.localStorage.getItem("btc-mastery-v1")!), q: JSON.parse(window.localStorage.getItem("btc-playbook-quiz-v1")!) }));
-    expect(Object.keys(there.m.concepts).sort()).toEqual(["drop", "ice"]);
-    expect(there.m.concepts.drop).toMatchObject({ box: 1, total: 3, correct: 2 });
-    expect(there.q).toMatchObject({ xp: 140, bestStreak: 5, stars: { rookie: 3 } });
-    await expect(page.getByText(/2 things are due|Nothing is due right now/)).toBeVisible(); // Today knows this athlete
-
-    // refreshing does not load it twice
-    await page.reload();
-    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-mastery-v1")!).concepts.drop.total)).toBe(3);
-
-    // nothing was deleted from the old address, and next time it goes straight across
-    await page.goto(`${SITE}/lab`);
-    await expect(page).toHaveURL(`${APP}/lab`);
-  });
-
-  test("Not now keeps the athlete training where they are", async ({ page }) => {
-    await seed(page, SITE);
-    await page.goto(`${SITE}/iq`);
-    await page.getByRole("button", { name: "Not now" }).click();
-    await expect(page.getByRole("heading", { name: "Climb the depth chart." })).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("heading", { name: "Climb the depth chart." })).toBeVisible(); // not asked again this visit
-    await expect(page).toHaveURL(`${SITE}/iq`);
-  });
-
-  test("a link that carries something other than clean progress changes nothing", async ({ page }) => {
-    await page.goto(`${APP}/playbook#move=${Buffer.from(JSON.stringify({ app: "something-else", mastery: { v: 1, concepts: { drop: record } } })).toString("base64url")}`);
+  test("nothing in a link can change what is saved", async ({ page }) => {
+    // the old one-tap move read progress from the link. That door is closed.
+    await page.goto(`${APP}/playbook#move=${Buffer.from(JSON.stringify({ app: "btc-ballers-iq", v: 1, mastery: { v: 1, concepts: { drop: record } } })).toString("base64url")}`);
     await expect(page.getByText("New here? Start with Quick.")).toBeVisible();
     expect(await page.evaluate(() => Object.keys(JSON.parse(window.localStorage.getItem("btc-mastery-v1") ?? '{"concepts":{}}').concepts).length)).toBe(0);
   });

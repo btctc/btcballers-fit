@@ -1,7 +1,7 @@
 // The training app and the marketing site share one codebase and one address. This file says
 // which pages belong to the app, and what its six destinations are. Plain data, safe anywhere.
 
-export const APP_PREFIXES = ["/playbook", "/play", "/iq", "/chalkboard", "/lab", "/study", "/progress", "/install", "/shots"] as const;
+export const APP_PREFIXES = ["/playbook", "/play", "/iq", "/chalkboard", "/lab", "/study", "/progress", "/install", "/shots", "/player"] as const;
 export const isAppPath = (path: string) => APP_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 
 export type AppStop = { id: "today" | "shots" | "study" | "play" | "lab" | "progress"; label: string; href: string; covers: string[] };

@@ -22,8 +22,8 @@ The sections under it are the history of how we got here and are not kept up to 
 
 ### What an athlete can do today (live)
 
-- **Shot tracker (simple version):** `/shots`. Makes only, five categories, +1 / +5 / +10, undo, daily goal, streak, career totals and milestones. Threes unlock at 5,000 mid-range and free throw makes (layups and floaters do not count, Coach T 2026-11-30). Session check-in with the 30 faces, kept on the device and never sent. Reads the first tracker's backup file. Included in the progress backup. Built 2026-11-30, on a preview. Not built yet: shot creation, movement, the move library, combinations, saved workouts.
-- **BTC Ballers IQ at its own address:** btcballers.training opens the app, btcballers.fit stays the business site, same deployment. Install manifest, icons from the existing logo, an install page with steps per device, and a one-tap move for progress saved on the old address. Built 2026-11-30, on a preview, not live. No real-device install has been tested. See `PWA_ARCHITECTURE.md`.
+- **Shot tracker (simple version):** `/shots`. Makes only, five categories, +5 / +10 / +25 / +50, a typed number, undo, Fix to set the right total, daily goal, streak, career totals and milestones. Threes unlock at 5,000 mid-range and free throw makes (layups and floaters do not count, Coach T 2026-11-30). Session check-in with the 30 faces, kept on the device and never sent. Reads the first tracker's backup file. Included in the progress backup. Built 2026-11-30, on a preview. Not built yet: shot creation, movement, the move library, combinations, saved workouts.
+- **BTC Ballers IQ at its own address:** btcballers.training opens the app, btcballers.fit stays the business site, same deployment. Install manifest, icons from the existing logo, an install page with steps per device, and training links on the old address go straight to the new one (everyone starts new, Coach T 2026-11-30). Built 2026-11-30. No real-device install has been tested. See `PWA_ARCHITECTURE.md`.
 - **App shell:** training pages have their own frame, separate from the marketing site: a slim top bar, five destinations (Today, Study, Play, Lab, Progress) as a bottom bar on phones and a side rail on laptops, and a Menu button during a game. `/play` is new and leads to the IQ Game, 5 on 5 and the Film Room. Built 2026-11-30, on a preview, not live. Evidence in `UI_UX_AUDIT.md`.
 - **Playbook home:** leads with Today's Training (Quick, Standard, Long) and says how many things are due on this device. Built 2026-11-30, on a preview, not live. Session lengths shown (3, 6, 9 minutes) are estimates, not measured.
 - **IQ Game:** seven levels, a Film Room level with lettered blue choices, and Today's Training (Quick, Standard, Long) built from what is due, weak and new.
@@ -47,7 +47,7 @@ The sections under it are the history of how we got here and are not kept up to 
 - Mastery is one measure. It does not separate recognizing from applying.
 - The open-shooter rule is a floor, not basketball truth. Plays where it fires should have that defender redrawn.
 - Player facing direction is not in the data.
-- No nickname profiles, no export or import, no per-concept pages, no placement test.
+- Athlete profiles (nickname and jersey number, up to 8 per device, each with separate records), backup export and import, and a page per term are built. No placement test.
 - The Film Room cuts off the last choice on a very short laptop window (about 557 px tall).
 - Nothing has been timed for performance since the pages were split.
 - Movement was measured by script for every screen, but only about 30 of 101 reads were looked at by eye, and none are approved by Coach T as plays.

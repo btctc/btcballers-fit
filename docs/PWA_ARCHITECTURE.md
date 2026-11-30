@@ -26,16 +26,19 @@ Search engines: every training page names its btcballers.training address as can
 
 Which frame a page gets (marketing menu or app shell) is decided by the page's path in `src/components/SiteChrome.tsx`, not by folders. Coach T accepted that on 2026-11-30.
 
-## Athletes who trained on the old address
+## Training links on the old address
 
-Progress is saved per address. What was earned on btcballers.fit is not on btcballers.training. So training pages on the old address are **not** redirected by the server. The page checks the device (`src/components/MoveGate.tsx`):
+Coach T, 2026-11-30: everyone starts new on btcballers.training. So the server sends every training page on btcballers.fit to the same page on btcballers.training (`routeFor` in `src/lib/domains.ts`). Shared links and bookmarks keep working. There is no "new home" screen and no question.
 
-- Nothing saved here: go straight to the same page on the new address. Shared links and bookmarks keep working.
-- Progress saved here: stay, and offer three choices. **Move my progress** carries mastery, stars, XP, solved lab coverages and the clock setting to the new address in the part of the link after `#`, which browsers do not send to any server. **Save a backup file instead** carries everything including answer history. **Not now** keeps training here for this visit.
+Progress is saved per address, so anything earned on btcballers.fit before the move is not on the new address. It is not deleted, but there is no longer a page on the old address to see it from. The earlier one-tap move that carried progress in the link was removed: nothing in a link can change what is saved.
 
-The new address treats arriving progress exactly like a backup file: size-checked, parsed as plain data, every field cleaned, then merged with what is already there. The data is removed from the address bar at once. Loading it twice changes nothing. Nothing is ever deleted from the old address.
+## Athletes and what is saved
 
-To look at this on a preview link before going live, add `?as=fit` to a training page address.
+Everything the app saves goes through one file, `src/lib/device.ts`. Nothing else touches the browser's storage.
+
+- **Athlete profiles.** A device can hold up to 8 athletes. Each has a permanent id, a nickname and a jersey number. The first athlete uses the record names the app has always used. Every other athlete's records are kept under their own id (`btc-p-<id>:<record>`), so two athletes on one phone never see or change each other's progress. `/player` adds, switches and renames. The top bar always shows who is training.
+- **Makes are a list of entries.** Every tap, typed number, undo and fixed total is its own entry with a permanent id. Totals are added up from the list. Two copies of the record are put together by entry id, so loading a backup never counts a make twice and never brings back a number that was corrected.
+- **Backup file.** Holds one athlete's progress, plus their nickname, number and id. No real name is asked for.
 
 ## The install manifest
 
@@ -81,9 +84,8 @@ Plan for later, to be approved separately: a small service worker that caches on
 
 In the build container, with a scripted Chrome pointed at both names:
 
-- Unit tests for every routing rule and for moving progress in a link (`tests/domains.test.ts`).
-- Browser tests (`e2e/domains.e2e.ts`): each address lands where it should, www and business pages redirect, the manifest and every icon load from the app's address and not from the old one, an old link with nothing saved goes straight across, an athlete with progress is asked and one tap brings it over intact, a refresh does not load it twice, Not now works, a bad link changes nothing, the install page names the app and shows steps and does not mention offline.
-- axe found no rule failures on the install page or the move screen.
+- Unit tests for every routing rule (`tests/domains.test.ts`), for profiles (`tests/device.test.ts`) and for makes and merging (`tests/shots.test.ts`).
+- Browser tests (`e2e/domains.e2e.ts`, `e2e/player.e2e.ts`, `e2e/shots.e2e.ts`): each address lands where it should, www and business pages redirect, the manifest and every icon load from the app's address only, every training link on the old address goes straight across, nothing in a link changes what is saved, a second athlete starts from zero and leaves the first one's records untouched byte for byte, each backup holds only its own athlete, twelve fast taps are all counted, a corrected total stays corrected after an older backup is loaded.
 
 Not tested: any real install on any device, how the name shows under the icon, Apple's separate storage, standalone display, landscape, browser zoom, Safari's engine (it could not be downloaded in the build container), Firefox.
 

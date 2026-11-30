@@ -1,5 +1,6 @@
 import { conceptKeyFor } from "@/lib/conceptIds";
 import { EMPTY_STORE, parseStore, record, storeFromReads, withOldQuizProgress, type MasteryStore } from "@/lib/mastery";
+import { device } from "@/lib/device";
 // Training settings and the athlete's read history. Everything stays in this browser.
 // No names, no accounts, nothing is sent anywhere.
 
@@ -125,14 +126,14 @@ export function summarize(all: ReadRecord[]): ReadSummary {
 
 export function loadReads(): ReadRecord[] {
   try {
-    return parseReads(window.localStorage.getItem(READS_KEY));
+    return parseReads(device.get(READS_KEY));
   } catch {
     return [];
   }
 }
 export const readRaw = (): string => {
   try {
-    return window.localStorage.getItem(READS_KEY) ?? "[]";
+    return device.get(READS_KEY) ?? "[]";
   } catch {
     return "[]";
   }
@@ -148,8 +149,8 @@ export const onReadsChange = (fn: () => void) => {
 };
 export function eraseReads() {
   try {
-    window.localStorage.removeItem(READS_KEY);
-    window.localStorage.setItem(MASTERY_KEY, JSON.stringify({ ...EMPTY_STORE, migrated: true }));
+    device.remove(READS_KEY);
+    device.set(MASTERY_KEY, JSON.stringify({ ...EMPTY_STORE, migrated: true }));
   } catch {
     // nothing saved, nothing to erase
   }
@@ -161,7 +162,7 @@ export const MASTERY_KEY = "btc-mastery-v1";
 const OLD_QUIZ_KEY = "btc-playbook-quiz-v1";
 export const masteryRaw = (): string => {
   try {
-    return window.localStorage.getItem(MASTERY_KEY) ?? "";
+    return device.get(MASTERY_KEY) ?? "";
   } catch {
     return "";
   }
@@ -170,17 +171,17 @@ export const masteryRaw = (): string => {
 // from the IQ Game's older progress, so nobody starts over.
 export function loadMastery(): MasteryStore {
   try {
-    const raw = window.localStorage.getItem(MASTERY_KEY);
+    const raw = device.get(MASTERY_KEY);
     let store = raw ? parseStore(raw) : storeFromReads(loadReads());
     if (!store.migrated) {
       let terms: Record<string, number> = {};
       try {
-        terms = JSON.parse(window.localStorage.getItem(OLD_QUIZ_KEY) ?? "{}").terms ?? {};
+        terms = JSON.parse(device.get(OLD_QUIZ_KEY) ?? "{}").terms ?? {};
       } catch {
         // no older progress to carry over
       }
       store = withOldQuizProgress(store, terms, Date.now());
-      window.localStorage.setItem(MASTERY_KEY, JSON.stringify(store));
+      device.set(MASTERY_KEY, JSON.stringify(store));
       window.dispatchEvent(new Event(CHANGED));
     }
     return store;
@@ -190,9 +191,9 @@ export function loadMastery(): MasteryStore {
 }
 export function saveRead(r: ReadRecord) {
   try {
-    window.localStorage.setItem(READS_KEY, JSON.stringify(addRead(loadReads(), r)));
+    device.set(READS_KEY, JSON.stringify(addRead(loadReads(), r)));
     // mastery is kept on its own, so it survives when old history is dropped
-    window.localStorage.setItem(MASTERY_KEY, JSON.stringify(record(loadMastery(), r)));
+    device.set(MASTERY_KEY, JSON.stringify(record(loadMastery(), r)));
     window.dispatchEvent(new Event(CHANGED));
   } catch {
     // private browsing: history just does not save

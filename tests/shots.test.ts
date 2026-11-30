@@ -1,9 +1,11 @@
 // The shot tracker counts makes, and every make counts once.
 import { describe, expect, it } from "vitest";
-import { addCheckIn, addMakes, bestDay, career, dayTotal, EMPTY_SHOTS, fromOldTracker, makesOn, mergeShots, nextMilestone, parseShots, removeCheckIn, roadTo3, setGoal, shiftDay, SHOT_CATS, streak, threesUnlocked, UNLOCK_AT, type ShotStore } from "@/lib/shots";
+import { addCheckIn, addMakes, bestDay, career, dayTotal, EMPTY_SHOTS, fromOldTracker, makesOn, mergeShots, nextMilestone, parseShots, removeCheckIn, roadTo3, setGoal, shiftDay, SHOT_CATS, streak, threesUnlocked, totalsByDay, UNLOCK_AT, type ShotStore } from "@/lib/shots";
 
 const D = "2026-11-30";
-const add = (s: ShotStore, cat: Parameters<typeof addMakes>[2], n: number, day = D) => addMakes(s, day, cat, n);
+let tick = 1000;
+// each call is its own entry, with its own id and time, the way taps are
+const add = (s: ShotStore, cat: Parameters<typeof addMakes>[2], n: number, day = D) => addMakes(s, day, cat, n, (tick += 1), `t${tick}`);
 
 describe("counting makes", () => {
   it("has five primary categories", () => {
@@ -26,7 +28,8 @@ describe("counting makes", () => {
     expect(addMakes(EMPTY_SHOTS, D, "mid", 0)).toBe(EMPTY_SHOTS);
   });
   it("a detailed set of 25 makes with three moves on it adds exactly 25", () => {
-    const s: ShotStore = { ...add(EMPTY_SHOTS, "mid", 10), sets: [{ id: "s1", day: D, cat: "mid", makes: 25, at: 1, tags: { moves: ["punch-dribble", "pullback", "side-step"] } }] };
+    const base = add(EMPTY_SHOTS, "mid", 10);
+    const s: ShotStore = { ...base, entries: [...base.entries, { id: "s1", day: D, cat: "mid", n: 25, at: 1, tags: { moves: ["punch-dribble", "pullback", "side-step"] } }] };
     expect(makesOn(s, D).mid).toBe(35);
     expect(career(s).total).toBe(35);
   });
@@ -107,35 +110,73 @@ describe("saved and loaded records", () => {
     const s = addCheckIn(setGoal(add(add(EMPTY_SHOTS, "mid", 40), "rim", 12), 300), D, "happy", "good day", 5);
     expect(parseShots(JSON.stringify(s))).toEqual(s);
   });
+  it("every tap is its own entry with a permanent id", () => {
+    const s = add(add(add(EMPTY_SHOTS, "mid", 5), "mid", 5), "ft", 10);
+    expect(s.entries).toHaveLength(3);
+    expect(new Set(s.entries.map((e) => e.id)).size).toBe(3);
+    expect(s.entries.every((e) => e.day === D && e.at > 0)).toBe(true);
+  });
   it("throws away anything that does not look right, and keeps the rest", () => {
     const s = parseShots(
       JSON.stringify({
-        v: 1,
+        v: 2,
         goal: "lots",
-        days: { [D]: { mid: 40, ft: -3, three: 2.9, dunks: 99, rim: "<script>" }, "not-a-day": { mid: 5 }, "2026-11-29": "nope" },
-        sets: [{ id: "ok-1", day: D, cat: "mid", makes: 25, at: 1 }, { id: "BAD ID", day: D, cat: "mid", makes: 5, at: 1 }, { id: "x", day: D, cat: "dunk", makes: 5, at: 1 }],
+        entries: [
+          { id: "ok-1", day: D, cat: "mid", n: 40, at: 5 },
+          { id: "ok-1", day: D, cat: "mid", n: 40, at: 5 }, // the same id twice
+          { id: "BAD ID", day: D, cat: "mid", n: 5, at: 1 },
+          { id: "x1", day: D, cat: "dunk", n: 5, at: 1 },
+          { id: "x2", day: "not-a-day", cat: "mid", n: 5, at: 1 },
+          { id: "x3", day: D, cat: "ft", n: 2.5, at: 1 },
+          { id: "x4", day: D, cat: "ft", n: 0, at: 1 },
+          { id: "<script>", day: D, cat: "rim", n: 9, at: 1 },
+          "junk",
+        ],
         checkins: { [D]: [{ f: "happy", why: "ok", at: 5, makes: 1 }, { f: "<img onerror=x>", why: "x", at: 6, makes: 1 }, "junk"] },
       }),
     );
-    expect(s.days).toEqual({ [D]: { mid: 40, three: 2 } });
-    expect(s.sets.map((x) => x.id)).toEqual(["ok-1"]);
+    expect(s.entries.map((e) => e.id)).toEqual(["ok-1"]);
     expect(s.checkins[D].map((c) => c.f)).toEqual(["happy"]);
     expect(s.goal).toBe(250);
     expect(JSON.stringify(s)).not.toContain("<");
-    for (const bad of ["nope", "null", "[]", JSON.stringify({ v: 2, days: {} })]) expect(parseShots(bad)).toEqual(EMPTY_SHOTS);
+    for (const bad of ["nope", "null", "[]", JSON.stringify({ v: 9, entries: [] })]) expect(parseShots(bad)).toEqual(EMPTY_SHOTS);
   });
+  it("a record saved before entries existed is read once, and reading it again adds nothing", () => {
+    const old = JSON.stringify({ v: 1, goal: 300, days: { [D]: { mid: 40, ft: 10 } }, sets: [{ id: "s1", day: D, cat: "rim", makes: 25, at: 9 }], checkins: {} });
+    const s = parseShots(old);
+    expect(makesOn(s, D)).toMatchObject({ mid: 40, ft: 10, rim: 25 });
+    expect(s.goal).toBe(300);
+    expect(career(mergeShots(s, parseShots(old))).total).toBe(75);
+  });
+});
+
+describe("putting two copies of the record together", () => {
   it("loading the same record twice never counts a make twice", () => {
     const s = add(add(EMPTY_SHOTS, "mid", 40), "ft", 10);
     const once = mergeShots(s, s);
     expect(career(once).total).toBe(50);
     expect(mergeShots(once, s)).toEqual(once);
   });
-  it("two devices that logged different days end up with both", () => {
-    const a = add(EMPTY_SHOTS, "mid", 40, "2026-11-01");
-    const b = add(add(EMPTY_SHOTS, "ft", 20, "2026-11-02"), "mid", 55, "2026-11-01");
-    const m = mergeShots(a, b);
-    expect(m.days["2026-11-01"].mid).toBe(55); // the same day: the larger count, not the sum
-    expect(m.days["2026-11-02"].ft).toBe(20);
+  it("two devices that logged different things end up with all of it", () => {
+    const shared = add(EMPTY_SHOTS, "mid", 40, "2026-11-01");
+    const phone = add(shared, "ft", 20, "2026-11-02");
+    const tablet = add(shared, "mid", 15, "2026-11-01");
+    const m = mergeShots(phone, tablet);
+    expect(totalsByDay(m)["2026-11-01"].mid).toBe(55); // 40 they share, once, plus the tablet's 15
+    expect(totalsByDay(m)["2026-11-02"].ft).toBe(20);
+  });
+  it("a total that was corrected stays corrected when an older backup is loaded", () => {
+    const mistake = add(EMPTY_SHOTS, "mid", 50); // meant to tap 5
+    const backup = mistake; // a backup saved before the fix
+    const fixed = add(add(mistake, "mid", -50), "mid", 5);
+    expect(makesOn(fixed, D).mid).toBe(5);
+    expect(makesOn(mergeShots(fixed, backup), D).mid).toBe(5); // the 50 does not come back
+    expect(makesOn(mergeShots(backup, fixed), D).mid).toBe(5); // whichever way round
+  });
+  it("undo travels with the record like any other entry", () => {
+    const s = add(add(EMPTY_SHOTS, "ft", 25), "ft", -25);
+    expect(s.entries).toHaveLength(2);
+    expect(career(mergeShots(EMPTY_SHOTS, s)).total).toBe(0);
   });
 });
 
@@ -143,7 +184,8 @@ describe("bringing in the first shot tracker's backup", () => {
   it("reads its days, goal and check-ins", () => {
     const s = fromOldTracker(JSON.stringify({ goal: 300, days: { "2026-10-01": { mid: 120, ft: 40, three: 0 }, "2026-10-02": 75 }, moods: { "2026-10-01": [{ f: "confident", why: "hit my goal", at: "2026-10-01T22:10:00.000Z", makes: 160 }] } }));
     expect(s).not.toBeNull();
-    expect(s!.days).toEqual({ "2026-10-01": { mid: 120, ft: 40 }, "2026-10-02": { mid: 75 } }); // a bare number was mid-range
+    expect(totalsByDay(s!)).toMatchObject({ "2026-10-01": { mid: 120, ft: 40, three: 0 }, "2026-10-02": { mid: 75 } }); // a bare number was mid-range
+    expect(career(mergeShots(s!, fromOldTracker(JSON.stringify({ days: { "2026-10-01": { mid: 120, ft: 40 }, "2026-10-02": 75 } }))!)).total).toBe(235); // the same file twice is still 235
     expect(s!.goal).toBe(300);
     expect(s!.checkins["2026-10-01"][0]).toMatchObject({ f: "confident", why: "hit my goal", makes: 160 });
     expect(career(s!).total).toBe(235);

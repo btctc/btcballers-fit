@@ -41,10 +41,9 @@ export function routeFor(host: string | null | undefined, path: string): Route {
   if (kind === "site") {
     // the app is installed from its own address only
     if (path === "/manifest.webmanifest") return { to: null, gone: true };
-    if (under(path, ["/install"])) return { to: { host: APP_HOST, path } };
-    // Training pages on the old address are NOT redirected here. An athlete may have progress
-    // saved on this address, and the server cannot see it. The page itself checks and offers to
-    // bring the progress along (see MoveGate).
+    // Every training page lives on the app's address. Coach T, 2026-11-30: everyone starts new
+    // there, so the old address just sends them across. Nothing saved here is deleted.
+    if (isAppPath(path)) return { to: { host: APP_HOST, path } };
   }
   // www goes to the plain address
   if (raw.startsWith("www.")) return { to: { host: here, path } };

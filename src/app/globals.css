@@ -367,6 +367,9 @@ body { padding-bottom: var(--ticker-h); }
   backface-visibility: hidden;
 }
 
+/* BTC Ballers IQ has no quote bar, so nothing there leaves room for one. */
+body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
+
 /* Anything that sticks to the bottom sits on top of the bar, not under it. */
 .above-ticker { bottom: var(--ticker-h); }
 

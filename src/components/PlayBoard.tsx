@@ -6,6 +6,7 @@ import { categories, plays, stepsFor, toStage, type Category, type Play } from "
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
+import { device } from "@/lib/device";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -28,7 +29,7 @@ const ORDER = Object.keys(categories) as Category[];
 
 function loadSolved(): string[] {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = device.get(KEY);
     const list = raw ? JSON.parse(raw) : [];
     return Array.isArray(list) ? list.filter((x) => typeof x === "string") : [];
   } catch {
@@ -604,7 +605,7 @@ export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<str
       if (prev.includes(id)) return prev;
       const next = [...prev, id];
       try {
-        window.localStorage.setItem(KEY, JSON.stringify(next));
+        device.set(KEY, JSON.stringify(next));
       } catch {
         // private browsing: progress just does not save
       }

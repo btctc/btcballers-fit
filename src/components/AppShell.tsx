@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import MoveGate from "@/components/MoveGate";
+import PlayerChip from "@/components/PlayerChip";
 import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
 import { APP_NAME, hostKind, SITE_HOST } from "@/lib/domains";
 
@@ -129,7 +129,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Image src="/logo.png" alt="" width={140} height={56} priority className="h-auto w-[4.25rem]" />
             <span className="display text-2xl leading-none text-btc-orange">IQ</span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
+            <PlayerChip />
             <a href={siteHref} className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
               BTC Ballers site
             </a>
@@ -157,7 +158,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div id="app-main" className="app-main">
         <main className="min-h-screen">
-          <MoveGate>{children}</MoveGate>
+          {children}
         </main>
         <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-sm text-btc-white/60">
           {APP_NAME}. Your progress is saved on this device only.{" "}

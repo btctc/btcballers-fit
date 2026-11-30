@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 import { expectOnScreen, fresh } from "./helpers";
 
 const saved = (page: import("@playwright/test").Page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-shots-v1") ?? "null"));
-const road = (mid: number) => ({ "btc-shots-v1": { v: 1, goal: 250, sets: [], checkins: {}, days: { "2026-01-05": { mid } } } });
+const road = (mid: number) => ({ "btc-shots-v1": { v: 2, goal: 250, checkins: {}, entries: [{ id: "seed1", day: "2026-01-05", cat: "mid", n: mid, at: 1 }] } });
+type Entry = { id: string; day: string; cat: string; n: number };
+const total = (s: { entries: Entry[] }, cat: string, day?: string) => s.entries.filter((e) => e.cat === cat && (!day || e.day === day)).reduce((sum, e) => sum + e.n, 0);
 
 const typeIn = async (page: import("@playwright/test").Page, label: string, amount: number) => {
   await page.getByLabel(`Type how many ${label} you made`).fill(String(amount));
@@ -58,9 +60,10 @@ test.describe("Shot tracker", () => {
     await page.getByRole("button", { name: /^Undo/ }).click(); // takes back the +5
     await page.reload();
     const s = await saved(page);
-    const day = Object.values(s.days)[0] as Record<string, number>;
-    expect(day.mid).toBe(62);
-    expect(day.ft ?? 0).toBe(0);
+    expect(total(s, "mid")).toBe(62);
+    expect(total(s, "ft")).toBe(0);
+    expect(s.entries).toHaveLength(4); // 37, 25, 5, and the undo, each kept with its own id
+    expect(new Set(s.entries.map((e: Entry) => e.id)).size).toBe(4);
     await expect(page.getByText("188 to go")).toBeVisible(); // the goal stays in front of them
   });
 
@@ -74,7 +77,7 @@ test.describe("Shot tracker", () => {
     await expect(page.getByText(/Threes unlocked\. 5,000 mid-range and free throw makes/)).toBeVisible();
     await page.getByRole("button", { name: "Add 5 Three-pointers" }).click();
     const s = await saved(page);
-    expect(Object.values(s.days).some((d) => (d as Record<string, number>).three === 5)).toBe(true);
+    expect(total(s, "three")).toBe(5);
   });
 
   test("a session check-in is saved on the device and can be removed", async ({ page }) => {
@@ -103,18 +106,76 @@ test.describe("Shot tracker", () => {
     await page.getByLabel("Choose an old shot tracker backup file").setInputFiles(file);
     await expect(page.getByText("Those makes are already here.")).toBeVisible();
     const s = await saved(page);
-    expect(s.days["2026-10-02"].mid).toBe(75);
-    expect(s.days["2026-10-01"]).toEqual({ mid: 120, ft: 40 });
+    expect(total(s, "mid", "2026-10-02")).toBe(75);
+    expect(total(s, "mid", "2026-10-01")).toBe(120);
+    expect(total(s, "ft", "2026-10-01")).toBe(40);
   });
 
   test("makes are part of the progress backup file", async ({ page }) => {
     await fresh(page, "/progress", road(60));
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup file" }).click()]);
     const text = (await import("node:fs")).readFileSync((await download.path())!, "utf8");
-    expect(JSON.parse(text).shots.days["2026-01-05"].mid).toBe(60);
+    expect(total(JSON.parse(text).shots, "mid", "2026-01-05")).toBe(60);
+    expect(JSON.parse(text).athlete).toMatchObject({ id: "main", name: "Player 1" });
     await fresh(page, "/progress");
     await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) });
     await expect(page.getByText(/Backup loaded/)).toBeVisible();
-    expect((await saved(page)).days["2026-01-05"].mid).toBe(60);
+    expect(total(await saved(page), "mid", "2026-01-05")).toBe(60);
+    // loading the same file again does not double anything
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    expect(total(await saved(page), "mid", "2026-01-05")).toBe(60);
+  });
+
+  test("a wrong number can be fixed by typing the right total", async ({ page }) => {
+    await fresh(page, "/shots");
+    await typeIn(page, "Mid-range", 500); // meant 50
+    await page.getByRole("button", { name: "Fix the Mid-range total" }).click();
+    const box = page.getByLabel("The right total for Mid-range on this day");
+    await expect(box).toHaveValue("500"); // starts from what is there
+    await box.fill("50");
+    await page.getByRole("button", { name: "Set the Mid-range total" }).click();
+    await expect(page.getByText("200 to go")).toBeVisible();
+    await page.reload();
+    expect(total(await saved(page), "mid")).toBe(50);
+    // and it can go up as well as down, or be cancelled
+    await page.getByRole("button", { name: "Fix the Mid-range total" }).click();
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByLabel("Type how many Mid-range you made")).toHaveValue("");
+    expect(total(await saved(page), "mid")).toBe(50);
+  });
+
+  test("the check-in comes right after the makes and has no quote bar under it", async ({ page }) => {
+    await fresh(page, "/shots");
+    const checkIn = await page.getByRole("heading", { name: "How did it feel?" }).boundingBox();
+    const lastShot = await page.getByRole("heading", { name: "Free throws" }).boundingBox();
+    const career = await page.getByRole("heading", { name: "Career" }).boundingBox();
+    expect(checkIn!.y).toBeGreaterThan(lastShot!.y);
+    expect(checkIn!.y).toBeLessThan(career!.y);
+  });
+
+  test("fast taps are all counted", async ({ page }) => {
+    await fresh(page, "/shots");
+    const plus = page.getByRole("button", { name: "Add 5 Mid-range" });
+    await plus.evaluate((b) => { for (let i = 0; i < 12; i++) (b as HTMLButtonElement).click(); }); // twelve taps before the screen can redraw
+    await expect(page.getByText("190 to go")).toBeVisible();
+    expect(total(await saved(page), "mid")).toBe(60);
+  });
+
+  test("a total fixed after a backup stays fixed when that backup is loaded", async ({ page }) => {
+    await fresh(page, "/shots");
+    await page.getByRole("button", { name: "Add 50 Mid-range" }).click(); // meant to tap 5
+    await page.goto("/progress");
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup file" }).click()]);
+    const text = (await import("node:fs")).readFileSync((await download.path())!, "utf8");
+    await page.goto("/shots");
+    await page.getByRole("button", { name: "Fix the Mid-range total" }).click();
+    await page.getByLabel("The right total for Mid-range on this day").fill("5");
+    await page.getByRole("button", { name: "Set the Mid-range total" }).click();
+    expect(total(await saved(page), "mid")).toBe(5);
+    await page.goto("/progress");
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    expect(total(await saved(page), "mid")).toBe(5); // the 50 did not come back
   });
 });

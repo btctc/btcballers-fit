@@ -19,7 +19,7 @@ import {
   parseShots,
   removeCheckIn,
   roadTo3,
-  saveShots,
+  changeShots,
   setGoal,
   shiftDay,
   SHOT_CATS,
@@ -60,6 +60,7 @@ export default function ShotTracker() {
   const [feel, setFeel] = useState<Feel | null>(null);
   const [why, setWhy] = useState("");
   const [typed, setTyped] = useState<Partial<Record<ShotCat, string>>>({});
+  const [fixing, setFixing] = useState<ShotCat | null>(null); // the shot whose total is being corrected
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -72,27 +73,29 @@ export default function ShotTracker() {
     return () => window.clearTimeout(id);
   }, []);
 
-  const write = (next: ShotStore) => {
-    if (next === store) return false;
-    if (!saveShots(next)) {
-      setNote("This device would not save. Private browsing turns saving off.");
-      return false;
-    }
-    return true;
+  // Every change is made to the record as it is saved right now, so two fast taps both count.
+  const change = (fn: (now: ShotStore) => ShotStore) => {
+    const done = changeShots(fn);
+    if (!done.saved) setNote("This device would not save. Private browsing turns saving off, or storage is full.");
+    return done;
   };
 
   const bump = (cat: ShotCat, by: number) => {
-    const before = makesOn(store, day)[cat];
-    const next = addMakes(store, day, cat, by);
-    if (!write(next)) return;
-    const change = makesOn(next, day)[cat] - before;
-    setLast({ day, cat, n: change });
     const wasLocked = !threesUnlocked(store);
-    setNote(wasLocked && threesUnlocked(next) ? "Threes unlocked. 5,000 mid-range and free throw makes. You earned the line." : "");
+    let added = 0;
+    const done = change((now) => {
+      const next = addMakes(now, day, cat, by, Date.now());
+      added = makesOn(next, day)[cat] - makesOn(now, day)[cat];
+      return next;
+    });
+    if (!done.changed || !done.saved) return;
+    setLast({ day, cat, n: added });
+    setNote(wasLocked && threesUnlocked(done.store) ? "Threes unlocked. 5,000 mid-range and free throw makes. You earned the line." : "");
   };
+  // Undo is a correction entry, so it travels with a backup like any other entry.
   const undo = () => {
     if (!last) return;
-    write(addMakes(store, last.day, last.cat, -last.n));
+    change((now) => addMakes(now, last.day, last.cat, -last.n, Date.now()));
     setLast(null);
     setNote("Undone.");
   };
@@ -117,9 +120,7 @@ export default function ShotTracker() {
         ? "Logged. Every make counts."
         : "Fill in this day so nothing gets lost."
       : !total
-        ? run
-          ? `Keep the ${run}-day streak alive. Get one on the board.`
-          : "Get your first make on the board today."
+        ? "Get your first make on the board today."
         : total >= goal
           ? "Goal done. Everything from here is extra work."
           : `${n(goal - total)} more to hit today's goal.`;
@@ -128,7 +129,8 @@ export default function ShotTracker() {
 
   const saveCheckIn = () => {
     if (!feel) return;
-    if (write(addCheckIn(store, day, feel, why, Date.now()))) {
+    const done = change((now) => addCheckIn(now, day, feel, why, Date.now()));
+    if (done.changed && done.saved) {
       setAsking(false);
       setFeel(null);
       setWhy("");
@@ -141,10 +143,13 @@ export default function ShotTracker() {
     if (file.size > 2_000_000) return setNote("That file is too big to be a shot tracker backup.");
     const old = fromOldTracker(await file.text().catch(() => ""));
     if (!old) return setNote("That file is not a shot tracker backup.");
-    const merged = mergeShots(store, old);
     // the same file a second time changes nothing, and says so
-    if (JSON.stringify(merged) === JSON.stringify(store)) return setNote("Those makes are already here.");
-    if (write(merged)) setNote(`Brought in ${n(career(old).total)} makes from ${Object.keys(old.days).length} days. Nothing was counted twice.`);
+    const done = change((now) => {
+      const merged = mergeShots(now, old);
+      return merged.entries.length === now.entries.length && JSON.stringify(merged.checkins) === JSON.stringify(now.checkins) ? now : merged;
+    });
+    if (!done.changed) return setNote("Those makes are already here.");
+    if (done.saved) setNote(`Brought in ${n(career(old).total)} makes from ${new Set(old.entries.map((e) => e.day)).size} days. Nothing was counted twice.`);
   };
 
   return (
@@ -156,7 +161,7 @@ export default function ShotTracker() {
         </div>
         <div className="flex items-center gap-2 text-base">
           <span className="mono text-2xl text-btc-orange">{run}</span>
-          <span className="text-btc-white/75">day streak</span>
+          <span className="text-btc-white/75">{run === 1 ? "day in a row" : "days in a row"}</span>
         </div>
       </div>
 
@@ -214,7 +219,7 @@ export default function ShotTracker() {
             min={1}
             max={5000}
             value={goal}
-            onChange={(e) => write(setGoal(store, Number(e.target.value)))}
+            onChange={(e) => change((now) => setGoal(now, Number(e.target.value)))}
             className="mono h-9 w-20 border border-white/25 bg-btc-black px-2 text-center text-base text-btc-white"
             aria-label="Daily goal"
           />
@@ -248,34 +253,84 @@ export default function ShotTracker() {
                       </button>
                     ))}
                   </div>
-                  <form
-                    className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-1.5"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      const amount = Math.floor(Number(typed[c.id]));
-                      if (!Number.isFinite(amount) || amount < 1) return;
-                      bump(c.id, Math.min(amount, 2000));
-                      setTyped((t) => ({ ...t, [c.id]: "" }));
-                    }}
-                  >
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={2000}
-                      value={typed[c.id] ?? ""}
-                      onChange={(e) => setTyped((t) => ({ ...t, [c.id]: e.target.value }))}
-                      placeholder="Type a number"
-                      aria-label={`Type how many ${c.label} you made`}
-                      className="mono min-h-[2.75rem] w-full min-w-0 border border-white/25 bg-btc-black px-3 text-base text-btc-white placeholder:text-btc-white/45"
-                    />
-                    <button type="submit" disabled={!(Number(typed[c.id]) >= 1)} className={small} aria-label={`Add the typed number to ${c.label}`}>
-                      Add
-                    </button>
-                    <button type="button" onClick={() => bump(c.id, -1)} disabled={!store.days[day]?.[c.id]} className={small} aria-label={`Take 1 off ${c.label}`}>
-                      −1
-                    </button>
-                  </form>
+                  {fixing === c.id ? (
+                    // Typed 500 and meant 50: set the day's total for this shot to the right number.
+                    <form
+                      className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-1.5"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const want = Math.floor(Number(typed[c.id]));
+                        if (typed[c.id] === "" || typed[c.id] === undefined || !Number.isFinite(want) || want < 0) return;
+                        const by = Math.min(want, 5000) - made[c.id];
+                        if (by !== 0) bump(c.id, by);
+                        setTyped((t) => ({ ...t, [c.id]: "" }));
+                        setFixing(null);
+                      }}
+                    >
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={5000}
+                        autoFocus
+                        value={typed[c.id] ?? ""}
+                        onChange={(e) => setTyped((t) => ({ ...t, [c.id]: e.target.value }))}
+                        aria-label={`The right total for ${c.label} on this day`}
+                        className="mono min-h-[2.75rem] w-full min-w-0 border-2 border-btc-orange bg-btc-black px-3 text-base text-btc-white"
+                      />
+                      <button type="submit" className="min-h-[2.75rem] bg-btc-orange px-3 text-base font-semibold text-btc-black" aria-label={`Set the ${c.label} total`}>
+                        Set total
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTyped((t) => ({ ...t, [c.id]: "" }));
+                          setFixing(null);
+                        }}
+                        className={small}
+                      >
+                        Cancel
+                      </button>
+                    </form>
+                  ) : (
+                    <form
+                      className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-1.5"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const amount = Math.floor(Number(typed[c.id]));
+                        if (!Number.isFinite(amount) || amount < 1) return;
+                        bump(c.id, Math.min(amount, 2000));
+                        setTyped((t) => ({ ...t, [c.id]: "" }));
+                      }}
+                    >
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={2000}
+                        value={typed[c.id] ?? ""}
+                        onChange={(e) => setTyped((t) => ({ ...t, [c.id]: e.target.value }))}
+                        placeholder="Type a number"
+                        aria-label={`Type how many ${c.label} you made`}
+                        className="mono min-h-[2.75rem] w-full min-w-0 border border-white/25 bg-btc-black px-3 text-base text-btc-white placeholder:text-btc-white/45"
+                      />
+                      <button type="submit" disabled={!(Number(typed[c.id]) >= 1)} className={small} aria-label={`Add the typed number to ${c.label}`}>
+                        Add
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTyped((t) => ({ ...t, [c.id]: String(made[c.id]) }));
+                          setFixing(c.id);
+                        }}
+                        disabled={!made[c.id]}
+                        className={small}
+                        aria-label={`Fix the ${c.label} total`}
+                      >
+                        Fix
+                      </button>
+                    </form>
+                  )}
                 </>
               )}
             </li>
@@ -287,49 +342,15 @@ export default function ShotTracker() {
         {note}
       </p>
 
-      {/* the road to the three-point line, and the career numbers */}
-      <section className="mt-4 grid gap-3 md:grid-cols-2">
-        <div className="border border-white/15 bg-btc-black p-4">
-          <h2 className="label text-btc-orange">{unlocked ? "Threes unlocked" : "Road to the three-point line"}</h2>
-          <p className="mt-1 text-lg font-semibold">
-            <span className="mono text-btc-orange">{n(Math.min(road, UNLOCK_AT))}</span> of {n(UNLOCK_AT)} mid-range and free throw makes
-          </p>
-          <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
-            <div className="h-full bg-btc-orange" style={{ width: `${Math.min(100, (road / UNLOCK_AT) * 100)}%` }} />
-          </div>
-          <p className="mt-2 text-sm text-btc-white/65">Layups and floaters count toward your total, not toward this.</p>
-        </div>
-        <div className="border border-white/15 bg-btc-black p-4">
-          <h2 className="label text-btc-orange">Career</h2>
-          <p className="mt-1 text-lg font-semibold">
-            <span className="mono text-btc-orange">{n(all.total)}</span> makes
-            {next ? <span className="text-btc-white/70">. Next milestone: {n(next)}.</span> : null}
-          </p>
-          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-btc-white/80">
-            {SHOT_CATS.map((c) => (
-              <li key={c.id} className="flex justify-between gap-2">
-                <span>{c.short}</span>
-                <span className="mono">{n(all[c.id])}</span>
-              </li>
-            ))}
-          </ul>
-          {best ? (
-            <p className="mt-2 text-sm text-btc-white/65">
-              Best day: {n(best.makes)}, {best.day === today ? "today" : best.day === shiftDay(today, -1) ? "yesterday" : `on ${nice(best.day, today)}`}.
-            </p>
-          ) : null}
-        </div>
-      </section>
-
       {/* how the session felt. Kept on this device. */}
-      <section className="mt-4 border border-white/15 bg-btc-black p-4">
+      <section className="mt-3 border-2 border-btc-orange bg-btc-orange/10 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="label text-btc-orange">Session check-in</h2>
-            <p className="mt-1 text-sm text-btc-white/70">How did it feel? This stays on this device. Nobody is sent it.</p>
+            <h2 className="display text-2xl sm:text-3xl">How did it feel?</h2>
+            <p className="mt-1 text-sm text-btc-white/80">Check in after your session. It stays on this device. Nobody is sent it.</p>
           </div>
           {asking ? null : (
-            <button type="button" onClick={() => setAsking(true)} className={small}>
+            <button type="button" onClick={() => setAsking(true)} className="min-h-[3rem] bg-btc-orange px-6 text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white">
               Check in
             </button>
           )}
@@ -376,13 +397,47 @@ export default function ShotTracker() {
                   <div className="text-base font-semibold capitalize">{c.f}</div>
                   <div className="break-words text-sm text-btc-white/75">{c.why}</div>
                 </div>
-                <button type="button" onClick={() => write(removeCheckIn(store, day, c.at))} className="min-h-[2.75rem] shrink-0 px-2 text-sm text-btc-white/65 underline underline-offset-4 hover:text-btc-orange" aria-label={`Remove the ${c.f} check-in`}>
+                <button type="button" onClick={() => change((now) => removeCheckIn(now, day, c.at))} className="min-h-[2.75rem] shrink-0 px-2 text-sm text-btc-white/65 underline underline-offset-4 hover:text-btc-orange" aria-label={`Remove the ${c.f} check-in`}>
                   Remove
                 </button>
               </li>
             ))}
           </ul>
         ) : null}
+      </section>
+
+      {/* the road to the three-point line, and the career numbers */}
+      <section className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="border border-white/15 bg-btc-black p-4">
+          <h2 className="label text-btc-orange">{unlocked ? "Threes unlocked" : "Road to the three-point line"}</h2>
+          <p className="mt-1 text-lg font-semibold">
+            <span className="mono text-btc-orange">{n(Math.min(road, UNLOCK_AT))}</span> of {n(UNLOCK_AT)} mid-range and free throw makes
+          </p>
+          <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
+            <div className="h-full bg-btc-orange" style={{ width: `${Math.min(100, (road / UNLOCK_AT) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-btc-white/65">Layups and floaters count toward your total, not toward this.</p>
+        </div>
+        <div className="border border-white/15 bg-btc-black p-4">
+          <h2 className="label text-btc-orange">Career</h2>
+          <p className="mt-1 text-lg font-semibold">
+            <span className="mono text-btc-orange">{n(all.total)}</span> makes
+            {next ? <span className="text-btc-white/70">. Next milestone: {n(next)}.</span> : null}
+          </p>
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-btc-white/80">
+            {SHOT_CATS.map((c) => (
+              <li key={c.id} className="flex justify-between gap-2">
+                <span>{c.short}</span>
+                <span className="mono">{n(all[c.id])}</span>
+              </li>
+            ))}
+          </ul>
+          {best ? (
+            <p className="mt-2 text-sm text-btc-white/65">
+              Best day: {n(best.makes)}, {best.day === today ? "today" : best.day === shiftDay(today, -1) ? "yesterday" : `on ${nice(best.day, today)}`}.
+            </p>
+          ) : null}
+        </div>
       </section>
 
       <section className="mt-4 text-sm text-btc-white/65">

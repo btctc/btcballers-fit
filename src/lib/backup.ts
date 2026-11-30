@@ -1,12 +1,14 @@
 // Progress backup: one file an athlete can save and load on another device. No account.
 //
-// The file holds answers, scores, makes and session check-ins. No name, no email, no account.
+// The file holds answers, scores, makes, session check-ins, and the nickname and jersey number
+// the athlete chose. No real name is asked for, no email, no account.
 // A check-in has a sentence the athlete wrote, so the file is theirs to keep private.
 // A file being loaded is never trusted: it is size-checked, parsed as plain JSON, and every part
 // goes through the same checks as data already on the device. Anything that does not look right
 // is dropped. Nothing in a file is ever run or put on the page as HTML.
 
 import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
+import { cleanName, cleanNumber, device } from "@/lib/device";
 import { EMPTY_SHOTS, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
 import { CLOCK_MODES, MASTERY_KEY, MAX_READS, MODE_KEY, parseReads, READS_KEY, type ReadRecord } from "@/lib/training";
 
@@ -19,7 +21,10 @@ const LAB_KEY = /^btc-(pnr-lab|lab-[a-z0-9-]{1,40})-v1$/;
 export type QuizSave = { stars: Record<string, number>; xp: number; bestStreak: number };
 // shots: the shot tracker. Older backups do not have it, and read as an empty tracker.
 export type Progress = { mastery: MasteryStore; reads: ReadRecord[]; quiz: QuizSave; labs: Record<string, string[]>; clockMode: string | null; shots: ShotStore };
-export type Backup = Progress & { app: typeof BACKUP_APP; v: typeof BACKUP_VERSION; savedAt: number };
+// athlete: whose backup this is. A nickname and a jersey number the athlete typed, and the
+// permanent id of their profile. Older backups do not have it.
+export type BackupAthlete = { id: string; name: string; number: string };
+export type Backup = Progress & { app: typeof BACKUP_APP; v: typeof BACKUP_VERSION; savedAt: number; athlete?: BackupAthlete };
 
 const whole = (n: unknown, max: number) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
 const shortId = (s: unknown): s is string => typeof s === "string" && /^[a-z0-9-]{1,40}$/.test(s);
@@ -38,7 +43,12 @@ export function cleanLabs(raw: unknown): Record<string, string[]> {
 }
 const cleanMode = (m: unknown): string | null => (CLOCK_MODES.some((x) => x.id === m) ? (m as string) : null);
 
-export const makeBackup = (p: Progress, now: number): Backup => ({ app: BACKUP_APP, v: BACKUP_VERSION, savedAt: now, ...p });
+export const makeBackup = (p: Progress, now: number, athlete?: BackupAthlete): Backup => ({ app: BACKUP_APP, v: BACKUP_VERSION, savedAt: now, ...(athlete ? { athlete } : {}), ...p });
+const cleanAthlete = (raw: unknown): BackupAthlete | undefined => {
+  if (!raw || typeof raw !== "object") return undefined;
+  const a = raw as Record<string, unknown>;
+  return typeof a.id === "string" && /^[a-z0-9]{4,16}$/.test(a.id) ? { id: a.id, name: cleanName(a.name), number: cleanNumber(a.number) } : undefined;
+};
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; why: string };
 // Check a file's text. On success every part has been cleaned and is safe to merge.
@@ -60,6 +70,7 @@ export function readBackup(text: string): ReadResult {
       app: BACKUP_APP,
       v: BACKUP_VERSION,
       savedAt: whole(b.savedAt, 8.64e15),
+      ...(cleanAthlete(b.athlete) ? { athlete: cleanAthlete(b.athlete) } : {}),
       mastery: parseStore(JSON.stringify(b.mastery ?? null)),
       reads: parseReads(JSON.stringify(Array.isArray(b.reads) ? b.reads.slice(-MAX_READS) : [])),
       quiz: cleanQuiz(b.quiz),
@@ -98,56 +109,42 @@ export function mergeProgress(here: Progress, file: Progress): Progress {
   };
 }
 
-// ---- browser storage ----
+export const hasProgress = (p: Progress) => Object.keys(p.mastery.concepts).length > 0 || p.reads.length > 0 || p.quiz.xp > 0 || Object.keys(p.quiz.stars).length > 0 || p.shots.entries.length > 0 || Object.values(p.labs).some((l) => l.length > 0);
+
+// ---- browser storage, for the athlete using the device now ----
 
 export function loadProgress(): Progress {
-  const get = (k: string) => {
-    try {
-      return window.localStorage.getItem(k);
-    } catch {
-      return null;
-    }
-  };
   const json = (k: string): unknown => {
     try {
-      return JSON.parse(get(k) ?? "null");
+      return JSON.parse(device.get(k) ?? "null");
     } catch {
       return null;
     }
   };
   const labs: Record<string, unknown> = {};
-  try {
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && LAB_KEY.test(k)) labs[k] = json(k);
-    }
-  } catch {
-    // private browsing: nothing saved
-  }
-  return { mastery: parseStore(get(MASTERY_KEY)), reads: parseReads(get(READS_KEY)), quiz: cleanQuiz(json(QUIZ_KEY)), labs: cleanLabs(labs), clockMode: cleanMode(get(MODE_KEY)), shots: loadShots() };
+  for (const k of device.names(LAB_KEY)) labs[k] = json(k);
+  return { mastery: parseStore(device.get(MASTERY_KEY)), reads: parseReads(device.get(READS_KEY)), quiz: cleanQuiz(json(QUIZ_KEY)), labs: cleanLabs(labs), clockMode: cleanMode(device.get(MODE_KEY)), shots: loadShots() };
 }
 
 // Returns false when the device would not save (private browsing, storage full).
 export function saveProgress(p: Progress): boolean {
+  // the IQ Game keeps a few fields of its own in this entry. Keep them, change only the scores.
+  let old: Record<string, unknown> = {};
   try {
-    window.localStorage.setItem(MASTERY_KEY, JSON.stringify(p.mastery));
-    window.localStorage.setItem(READS_KEY, JSON.stringify(p.reads));
-    // the IQ Game keeps a few fields of its own in this entry. Keep them, change only the scores.
-    let old: Record<string, unknown> = {};
-    try {
-      old = JSON.parse(window.localStorage.getItem(QUIZ_KEY) ?? "{}") ?? {};
-    } catch {
-      old = {};
-    }
-    window.localStorage.setItem(QUIZ_KEY, JSON.stringify({ ...old, ...p.quiz }));
-    for (const [k, list] of Object.entries(p.labs)) window.localStorage.setItem(k, JSON.stringify(list));
-    if (p.clockMode) window.localStorage.setItem(MODE_KEY, p.clockMode);
-    if (!saveShots(p.shots)) return false;
-    window.dispatchEvent(new Event("btc-reads-changed"));
-    return true;
+    old = JSON.parse(device.get(QUIZ_KEY) ?? "{}") ?? {};
   } catch {
-    return false;
+    old = {};
   }
+  const ok = [
+    device.set(MASTERY_KEY, JSON.stringify(p.mastery)),
+    device.set(READS_KEY, JSON.stringify(p.reads)),
+    device.set(QUIZ_KEY, JSON.stringify({ ...old, ...p.quiz })),
+    ...Object.entries(p.labs).map(([k, list]) => device.set(k, JSON.stringify(list))),
+    p.clockMode ? device.set(MODE_KEY, p.clockMode) : true,
+    saveShots(p.shots),
+  ].every(Boolean);
+  window.dispatchEvent(new Event("btc-reads-changed"));
+  return ok;
 }
 
 export const backupFileName = (now: number) => `btc-ballers-progress-${new Date(now).toISOString().slice(0, 10)}.json`;

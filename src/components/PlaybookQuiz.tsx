@@ -14,6 +14,7 @@ import { pnrLab, type Lab } from "@/lib/pnrLab";
 import { sidePnrLab } from "@/lib/sidePnrLab";
 import { conceptsFor, reads as filmReads, type Read as FilmRead } from "@/lib/reads";
 import { usePlaying } from "@/lib/usePlaying";
+import { device } from "@/lib/device";
 
 // ---------- saved progress (this device only) ----------
 
@@ -26,7 +27,7 @@ const EMPTY: Save = { stars: {}, xp: 0, bestStreak: 0, terms: {} };
 
 function loadSave(): Save {
   try {
-    const raw = window.localStorage.getItem(STORE);
+    const raw = device.get(STORE);
     if (!raw) return EMPTY;
     const p = JSON.parse(raw);
     return {
@@ -42,7 +43,7 @@ function loadSave(): Save {
 
 function writeSave(s: Save) {
   try {
-    window.localStorage.setItem(STORE, JSON.stringify(s));
+    device.set(STORE, JSON.stringify(s));
   } catch {
     // Private mode or storage full: the quiz still works, it just won't remember.
   }

@@ -59,6 +59,15 @@ test.describe("Playbook home", () => {
     await page.locator("header").getByRole("link", { name: "BTC Ballers site" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
+  test("the quote bar is on the website and not in the app", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".quote-ticker")).toBeVisible();
+    for (const path of ["/playbook", "/shots", "/iq", "/lab", "/study", "/progress", "/player"]) {
+      await page.goto(path);
+      await expect(page.locator(".quote-ticker"), path).toHaveCount(0);
+    }
+  });
+
   test("Play leads to the three games", async ({ page }) => {
     await page.goto("/play");
     for (const href of ["/iq", "/chalkboard", "/iq?room=film"]) await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
@@ -96,7 +105,7 @@ test.describe("changing devices", () => {
     expect(download.suggestedFilename()).toMatch(/^btc-ballers-progress-\d{4}-\d{2}-\d{2}\.json$/);
     const path = await download.path();
     const text = (await import("node:fs")).readFileSync(path!, "utf8");
-    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["app", "athlete", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
 
     // a new device: nothing saved
     await fresh(page, "/progress");

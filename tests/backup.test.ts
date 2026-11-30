@@ -11,7 +11,7 @@ const progress = (more: Partial<Progress> = {}): Progress => ({
   quiz: { stars: { rookie: 2 }, xp: 40, bestStreak: 3 },
   labs: { "btc-pnr-lab-v1": ["low-drop"] },
   clockMode: "rookie",
-  shots: { v: 1, days: { "2026-11-29": { mid: 40, ft: 10 } }, sets: [], goal: 300, checkins: {} },
+  shots: { v: 2, entries: [{ id: "e1", day: "2026-11-29", cat: "mid", n: 40, at: 7 }, { id: "e2", day: "2026-11-29", cat: "ft", n: 10, at: 8 }], goal: 300, checkins: {} },
   ...more,
 });
 
@@ -22,7 +22,13 @@ describe("progress backup", () => {
     expect(got.ok).toBe(true);
     if (got.ok) expect(got.backup).toEqual(made);
   });
-  it("holds nothing about who the athlete is", () => {
+  it("carries the athlete's nickname, number and permanent id, cleaned on the way in", () => {
+    const got = readBackup(JSON.stringify(makeBackup(progress(), 1, { id: "abc123", name: "Fuego <b>", number: "10" })));
+    expect(got.ok && got.backup.athlete).toEqual({ id: "abc123", name: "Fuego b", number: "10" });
+    const bad = readBackup(JSON.stringify({ ...makeBackup(progress(), 1), athlete: { id: "../../x", name: "x" } }));
+    expect(bad.ok && bad.backup.athlete).toBeUndefined();
+  });
+  it("asks for nothing beyond that about who the athlete is", () => {
     expect(Object.keys(makeBackup(progress(), 1)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
   });
   it("turns away a file that is not a backup, with a plain reason", () => {

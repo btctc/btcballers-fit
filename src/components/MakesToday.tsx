@@ -21,7 +21,7 @@ export default function MakesToday() {
         <span className="label block text-btc-orange">Shot tracker</span>
         <span className="mt-1 block text-lg font-semibold">
           <span className="mono text-2xl text-btc-orange">{made.toLocaleString("en-US")}</span> of {store.goal.toLocaleString("en-US")} makes today
-          {run > 1 ? <span className="text-btc-white/70">. {run}-day streak.</span> : null}
+          {run > 1 ? <span className="text-btc-white/70">. {run} days in a row.</span> : null}
         </span>
       </span>
       <span className="inline-flex min-h-[2.75rem] shrink-0 items-center border border-white/30 px-4 font-semibold transition-colors duration-150 group-hover:border-btc-orange group-hover:text-btc-orange">

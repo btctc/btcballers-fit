@@ -76,11 +76,7 @@ export function suggestFocus(shots: ShotStore, reads: ReadRecord[], today: strin
 
 // The record as it stood when today began. The focus is picked from this, so it does not change
 // under the athlete's thumb as they log makes.
-export const beforeToday = (shots: ShotStore, today: string): ShotStore => {
-  const days = { ...shots.days };
-  delete days[today];
-  return { ...shots, days, sets: shots.sets.filter((s) => s.day !== today) };
-};
+export const beforeToday = (shots: ShotStore, today: string): ShotStore => ({ ...shots, entries: shots.entries.filter((e) => e.day !== today) });
 
 // The line an athlete reads. The focus is part of the daily goal, never a stand-in for it.
 export function focusLine(f: Focus, madeInCat: number, dayTotal: number, goal: number): string {

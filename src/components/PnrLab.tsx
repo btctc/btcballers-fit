@@ -9,6 +9,7 @@ import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
+import { device } from "@/lib/device";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
 const Court3D = dynamic(() => import("@/components/Court3D"), {
@@ -69,7 +70,7 @@ function shuffled(n: number): number[] {
 const noChange = () => () => {};
 const readSaved = (key: string) => () => {
   try {
-    return window.localStorage.getItem(key) ?? "[]";
+    return device.get(key) ?? "[]";
   } catch {
     return "[]"; // private browsing: progress just does not save
   }
@@ -261,7 +262,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
-        window.localStorage.setItem(KEY, JSON.stringify([...solved, coverage.id]));
+        device.set(KEY, JSON.stringify([...solved, coverage.id]));
       } catch {
         // private browsing: progress just does not save
       }

@@ -5,7 +5,9 @@ export const LEVELS = ["rookie", "sixth-man", "starter", "captain", "all-star", 
 // Coach T's rule: the play and every answer are on one screen. Nothing an athlete has to tap may
 // sit under the menu at the top or under the quote bar at the bottom.
 export async function expectOnScreen(page: Page, items: Locator, what: string) {
-  const bar = await page.locator(".quote-ticker").boundingBox();
+  // the quote bar is on the business website only. In the app there is none.
+  const ticker = page.locator(".quote-ticker");
+  const bar = (await ticker.count()) ? await ticker.boundingBox() : null;
   const menu = await page.locator("header").first().boundingBox();
   // the app's bottom bar covers what is under it too, whenever it is showing
   const dock = await page.locator(".app-dock").boundingBox().catch(() => null);

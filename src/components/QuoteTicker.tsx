@@ -1,9 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { isAppPath } from "@/lib/appRoutes";
 import { sayings, voices } from "@/lib/sayings";
 
-// One slim light gray bar at the bottom of the screen, on every page. It drifts on
+// One slim light gray bar at the bottom of the screen, on every page of the business website.
+// Coach T, 2026-11-30: not in BTC Ballers IQ. It is a distraction there and the games need the room.
+// It drifts on
 // its own and picks up speed as the page scrolls, always in the same direction. The page reserves room for it
 // (see --ticker-h in globals.css), so it never sits on top of other content.
 
@@ -19,6 +23,11 @@ const items: Item[] = sayings.flatMap((text, n) => {
 });
 
 export default function QuoteTicker() {
+  const path = usePathname();
+  return isAppPath(path) ? null : <Bar />;
+}
+
+function Bar() {
   const trackRef = useRef<HTMLDivElement>(null);
   const copyRef = useRef<HTMLDivElement>(null);
 

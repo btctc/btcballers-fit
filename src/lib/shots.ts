@@ -4,8 +4,18 @@
 // shot was created, movement, moves, hand, a saved workout) is optional detail on a set, and a
 // set of 25 makes adds exactly 25 to the total however many moves are tagged on it.
 //
+// How it is saved: as a list of entries. Every tap is one entry with its own permanent id, the
+// day, the category and how many. A correction is an entry too, with a minus number. Totals are
+// always added up from the entries, so there is one source of truth and nothing to keep in step.
+//
+// Why a list and not a total per day: two copies of the record (this phone and a backup file)
+// can be put together by keeping each entry once. Nothing is counted twice, and a number the
+// athlete corrected stays corrected, because the correction is in the list too.
+//
 // Saved on the device only. The record is versioned, every category and feeling has a stable id,
 // and a loaded file is checked field by field before any of it is kept.
+
+import { device } from "@/lib/device";
 
 export const SHOT_CATS = [
   { id: "rim", label: "Layups and rim finishes", short: "Rim" },
@@ -34,33 +44,47 @@ export const MAX_CHECKINS_A_DAY = 6;
 export type DayMakes = Partial<Record<ShotCat, number>>;
 // A session check-in. It never leaves the device except inside a backup file the athlete saves.
 export type CheckIn = { f: Feel; why: string; at: number; makes: number };
-// A detailed set, for the workout builder that comes later. Its makes count once, in `cat`.
-export type ShotSet = { id: string; day: string; cat: ShotCat; makes: number; at: number; tags?: { creation?: string; movement?: string[]; moves?: string[]; hand?: "left" | "right"; workout?: string } };
-export type ShotStore = { v: 1; days: Record<string, DayMakes>; sets: ShotSet[]; goal: number; checkins: Record<string, CheckIn[]> };
-export const EMPTY_SHOTS: ShotStore = { v: 1, days: {}, sets: [], goal: DEFAULT_GOAL, checkins: {} };
+export type ShotTags = { creation?: string; movement?: string[]; moves?: string[]; hand?: "left" | "right"; workout?: string };
+// One entry. n is how many makes it adds. A correction has a minus n. tags are for the detailed
+// workout builder that comes later: a set of 25 with three moves tagged is still n = 25.
+export type ShotEntry = { id: string; day: string; cat: ShotCat; n: number; at: number; tags?: ShotTags };
+export type ShotStore = { v: 2; entries: ShotEntry[]; goal: number; checkins: Record<string, CheckIn[]> };
+export const EMPTY_SHOTS: ShotStore = { v: 2, entries: [], goal: DEFAULT_GOAL, checkins: {} };
+export const MAX_ENTRIES = 60_000;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ENTRY_ID = /^[a-z0-9:-]{1,48}$/;
 const whole = (n: unknown, max: number) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.min(max, Math.floor(n)) : 0);
 export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const shiftDay = (day: string, by: number) => {
   const [y, m, d] = day.split("-").map(Number);
   return dayKey(new Date(y, m - 1, d + by));
 };
+export const newEntryId = (at: number) => `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // ---- counting ----
 
+const ZERO = (): Required<DayMakes> => ({ rim: 0, floater: 0, mid: 0, ft: 0, three: 0 });
+const floor0 = (d: Required<DayMakes>) => {
+  for (const c of SHOT_CATS) d[c.id] = Math.max(0, d[c.id]);
+  return d;
+};
 export const dayTotal = (d: DayMakes | undefined) => (d ? SHOT_CATS.reduce((s, c) => s + (d[c.id] ?? 0), 0) : 0);
-// Everything made on one day: quick taps plus detailed sets, each make once.
-export function makesOn(store: ShotStore, day: string): Required<DayMakes> {
-  const out = { rim: 0, floater: 0, mid: 0, ft: 0, three: 0 };
-  for (const c of SHOT_CATS) out[c.id] = store.days[day]?.[c.id] ?? 0;
-  for (const s of store.sets) if (s.day === day) out[s.cat] += s.makes;
+// Every day that has entries, with its makes per category. A day can never go below zero.
+export function totalsByDay(store: ShotStore): Record<string, Required<DayMakes>> {
+  const out: Record<string, Required<DayMakes>> = {};
+  for (const e of store.entries) (out[e.day] ??= ZERO())[e.cat] += e.n;
+  for (const d of Object.values(out)) floor0(d);
   return out;
 }
+export function makesOn(store: ShotStore, day: string): Required<DayMakes> {
+  const out = ZERO();
+  for (const e of store.entries) if (e.day === day) out[e.cat] += e.n;
+  return floor0(out);
+}
 export function career(store: ShotStore): Required<DayMakes> & { total: number } {
-  const out = { rim: 0, floater: 0, mid: 0, ft: 0, three: 0, total: 0 };
-  for (const d of Object.values(store.days)) for (const c of SHOT_CATS) out[c.id] += d[c.id] ?? 0;
-  for (const s of store.sets) out[s.cat] += s.makes;
+  const out = { ...ZERO(), total: 0 };
+  for (const d of Object.values(totalsByDay(store))) for (const c of SHOT_CATS) out[c.id] += d[c.id];
   out.total = SHOT_CATS.reduce((n, c) => n + out[c.id], 0);
   return out;
 }
@@ -71,7 +95,7 @@ export const roadTo3 = (store: ShotStore) => {
 export const threesUnlocked = (store: ShotStore) => roadTo3(store) >= UNLOCK_AT;
 export const nextMilestone = (total: number) => MILESTONES.find((m) => m > total) ?? null;
 
-const activeDays = (store: ShotStore) => new Set([...Object.entries(store.days).filter(([, d]) => dayTotal(d) > 0).map(([k]) => k), ...store.sets.filter((s) => s.makes > 0).map((s) => s.day)]);
+const activeDays = (store: ShotStore) => new Set(Object.entries(totalsByDay(store)).filter(([, d]) => dayTotal(d) > 0).map(([k]) => k));
 // Days in a row with at least one make, ending today. A day not logged yet today does not break it.
 export function streak(store: ShotStore, today: string): number {
   const days = activeDays(store);
@@ -85,24 +109,25 @@ export function streak(store: ShotStore, today: string): number {
 }
 export function bestDay(store: ShotStore): { day: string; makes: number } | null {
   let best: { day: string; makes: number } | null = null;
-  for (const day of activeDays(store)) {
-    const makes = dayTotal(makesOn(store, day));
-    if (!best || makes > best.makes) best = { day, makes };
+  for (const [day, d] of Object.entries(totalsByDay(store))) {
+    const makes = dayTotal(d);
+    if (makes > 0 && (!best || makes > best.makes)) best = { day, makes };
   }
   return best;
 }
 
 // ---- changing ----
 
-// Add makes (or take some back with a negative number) for one category on one day.
-// Returns the same store when nothing may change: a locked three, or a day already at zero.
-export function addMakes(store: ShotStore, day: string, cat: ShotCat, n: number): ShotStore {
-  if (!DAY.test(day) || !Number.isInteger(n) || n === 0) return store;
+// Add makes for one category on one day, or take some back with a minus number. Either way it
+// is a new entry. Returns the same store when nothing may change: a locked three, a day already
+// at zero, or a full record.
+export function addMakes(store: ShotStore, day: string, cat: ShotCat, n: number, at = 0, id = newEntryId(at)): ShotStore {
+  if (!DAY.test(day) || !Number.isInteger(n) || n === 0 || store.entries.length >= MAX_ENTRIES) return store;
   if (cat === "three" && n > 0 && !threesUnlocked(store)) return store;
-  const had = store.days[day]?.[cat] ?? 0;
+  const had = makesOn(store, day)[cat];
   const next = Math.max(0, Math.min(MAX_DAY, had + n));
   if (next === had) return store;
-  return { ...store, days: { ...store.days, [day]: { ...store.days[day], [cat]: next } } };
+  return { ...store, entries: [...store.entries, { id, day, cat, n: next - had, at }] };
 }
 export const setGoal = (store: ShotStore, goal: number): ShotStore => ({ ...store, goal: whole(goal, MAX_GOAL) || DEFAULT_GOAL });
 
@@ -123,20 +148,6 @@ export function removeCheckIn(store: ShotStore, day: string, at: number): ShotSt
 
 // ---- reading saved or loaded data ----
 
-function cleanDays(raw: unknown): Record<string, DayMakes> {
-  const out: Record<string, DayMakes> = {};
-  if (!raw || typeof raw !== "object") return out;
-  for (const [day, v] of Object.entries(raw as Record<string, unknown>).slice(0, 5000)) {
-    if (!DAY.test(day) || !v || typeof v !== "object") continue;
-    const d: DayMakes = {};
-    for (const c of SHOT_CATS) {
-      const n = whole((v as Record<string, unknown>)[c.id], MAX_DAY);
-      if (n) d[c.id] = n;
-    }
-    if (dayTotal(d)) out[day] = d;
-  }
-  return out;
-}
 function cleanCheckins(raw: unknown): Record<string, CheckIn[]> {
   const out: Record<string, CheckIn[]> = {};
   if (!raw || typeof raw !== "object") return out;
@@ -155,15 +166,32 @@ function cleanCheckins(raw: unknown): Record<string, CheckIn[]> {
   }
   return out;
 }
-function cleanSets(raw: unknown): ShotSet[] {
+function cleanEntries(raw: unknown): ShotEntry[] {
   if (!Array.isArray(raw)) return [];
-  const out: ShotSet[] = [];
-  for (const s of raw.slice(0, 20_000)) {
-    if (!s || typeof s !== "object") continue;
-    const { id, day, cat, makes, at } = s as Record<string, unknown>;
-    if (typeof id !== "string" || !/^[a-z0-9-]{1,40}$/.test(id) || typeof day !== "string" || !DAY.test(day) || typeof cat !== "string" || !CAT_IDS.includes(cat)) continue;
-    const n = whole(makes, MAX_DAY);
-    if (n) out.push({ id, day, cat: cat as ShotCat, makes: n, at: whole(at, 8.64e15) }); // tags are added with the workout builder
+  const out: ShotEntry[] = [];
+  const seen = new Set<string>();
+  for (const e of raw.slice(0, MAX_ENTRIES)) {
+    if (!e || typeof e !== "object") continue;
+    const { id, day, cat, n, at } = e as Record<string, unknown>;
+    if (typeof id !== "string" || !ENTRY_ID.test(id) || seen.has(id) || typeof day !== "string" || !DAY.test(day) || typeof cat !== "string" || !CAT_IDS.includes(cat)) continue;
+    if (typeof n !== "number" || !Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_DAY) continue;
+    seen.add(id);
+    out.push({ id, day, cat: cat as ShotCat, n, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0 }); // tags are added with the workout builder
+  }
+  return out;
+}
+// A record from before entries existed kept one total per day and category. Each of those
+// becomes one entry with an id made from the day and category, so the same old total arriving
+// twice is still one entry.
+function entriesFromDays(raw: unknown, prefix: string): ShotEntry[] {
+  const out: ShotEntry[] = [];
+  if (!raw || typeof raw !== "object") return out;
+  for (const [day, v] of Object.entries(raw as Record<string, unknown>).slice(0, 5000)) {
+    if (!DAY.test(day) || !v || typeof v !== "object") continue;
+    for (const c of SHOT_CATS) {
+      const n = whole((v as Record<string, unknown>)[c.id], MAX_DAY);
+      if (n) out.push({ id: `${prefix}:${day}:${c.id}`, day, cat: c.id, n, at: 0 });
+    }
   }
   return out;
 }
@@ -171,33 +199,31 @@ function cleanSets(raw: unknown): ShotSet[] {
 export function parseShots(raw: string | null): ShotStore {
   try {
     const s = JSON.parse(raw ?? "null");
-    if (!s || typeof s !== "object" || s.v !== 1) return EMPTY_SHOTS;
-    return { v: 1, days: cleanDays(s.days), sets: cleanSets(s.sets), goal: whole(s.goal, MAX_GOAL) || DEFAULT_GOAL, checkins: cleanCheckins(s.checkins) };
+    if (!s || typeof s !== "object") return EMPTY_SHOTS;
+    const goal = whole(s.goal, MAX_GOAL) || DEFAULT_GOAL;
+    if (s.v === 2) return { v: 2, entries: cleanEntries(s.entries), goal, checkins: cleanCheckins(s.checkins) };
+    // version 1, used for a few hours on 2026-11-30: totals per day, plus detailed sets
+    if (s.v === 1) {
+      const sets = Array.isArray(s.sets) ? s.sets.map((x: Record<string, unknown>) => ({ ...x, n: x?.makes })) : [];
+      return { v: 2, entries: [...entriesFromDays(s.days, "v1"), ...cleanEntries(sets)], goal, checkins: cleanCheckins(s.checkins) };
+    }
+    return EMPTY_SHOTS;
   } catch {
     return EMPTY_SHOTS;
   }
 }
 
-// Put two records together without counting anything twice. For a day's quick taps the larger
-// number wins, because the same day arriving from a backup is the same makes, not more makes.
+// Put two records together. Each entry is kept once, by its id. Corrections are entries, so a
+// total the athlete fixed stays fixed, and loading the same backup twice changes nothing.
 export function mergeShots(here: ShotStore, file: ShotStore): ShotStore {
-  const days: Record<string, DayMakes> = { ...here.days };
-  for (const [day, d] of Object.entries(file.days)) {
-    const merged: DayMakes = { ...days[day] };
-    for (const c of SHOT_CATS) {
-      const n = Math.max(merged[c.id] ?? 0, d[c.id] ?? 0);
-      if (n) merged[c.id] = n;
-    }
-    days[day] = merged;
-  }
-  const seen = new Set(here.sets.map((s) => s.id));
-  const sets = [...here.sets, ...file.sets.filter((s) => !seen.has(s.id))];
+  const seen = new Set(here.entries.map((e) => e.id));
+  const entries = [...here.entries, ...file.entries.filter((e) => !seen.has(e.id))].sort((a, b) => a.at - b.at).slice(0, MAX_ENTRIES);
   const checkins: Record<string, CheckIn[]> = { ...here.checkins };
   for (const [day, list] of Object.entries(file.checkins)) {
     const had = new Set((checkins[day] ?? []).map((c) => c.at));
     checkins[day] = [...(checkins[day] ?? []), ...list.filter((c) => !had.has(c.at))].sort((a, b) => a.at - b.at).slice(0, MAX_CHECKINS_A_DAY);
   }
-  return { v: 1, days, sets, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins };
+  return { v: 2, entries, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins };
 }
 
 // The first shot tracker saved a simpler file: days of { mid, ft, three } (or one number, which
@@ -208,8 +234,8 @@ export function fromOldTracker(text: string): ShotStore | null {
     if (!d || typeof d !== "object" || !d.days || typeof d.days !== "object") return null;
     const days: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(d.days as Record<string, unknown>)) days[k] = typeof v === "number" ? { mid: v } : v;
-    const store: ShotStore = { v: 1, days: cleanDays(days), sets: [], goal: whole(d.goal, MAX_GOAL) || DEFAULT_GOAL, checkins: cleanCheckins(d.moods) };
-    return Object.keys(store.days).length ? store : null;
+    const store: ShotStore = { v: 2, entries: entriesFromDays(days, "old"), goal: whole(d.goal, MAX_GOAL) || DEFAULT_GOAL, checkins: cleanCheckins(d.moods) };
+    return store.entries.length ? store : null;
   } catch {
     return null;
   }
@@ -219,22 +245,21 @@ export function fromOldTracker(text: string): ShotStore | null {
 
 export const SHOTS_KEY = "btc-shots-v1";
 const CHANGED = "btc-shots-changed";
-export const shotsRaw = (): string => {
-  try {
-    return window.localStorage.getItem(SHOTS_KEY) ?? "";
-  } catch {
-    return "";
-  }
-};
+export const shotsRaw = (): string => device.get(SHOTS_KEY) ?? "";
 export const loadShots = (): ShotStore => parseShots(shotsRaw() || null);
+// false means the device would not save, and the screen must say so.
 export function saveShots(store: ShotStore): boolean {
-  try {
-    window.localStorage.setItem(SHOTS_KEY, JSON.stringify(store));
-    window.dispatchEvent(new Event(CHANGED));
-    return true;
-  } catch {
-    return false;
-  }
+  if (!device.set(SHOTS_KEY, JSON.stringify(store))) return false;
+  window.dispatchEvent(new Event(CHANGED));
+  return true;
+}
+// Change the record as it is saved right now, not as some screen last saw it. Two fast taps each
+// read the latest record, so neither one is lost.
+export function changeShots(change: (now: ShotStore) => ShotStore): { store: ShotStore; saved: boolean; changed: boolean } {
+  const before = loadShots();
+  const after = change(before);
+  if (after === before) return { store: before, saved: true, changed: false };
+  return { store: after, saved: saveShots(after), changed: true };
 }
 export const onShotsChange = (fn: () => void) => {
   window.addEventListener(CHANGED, fn);

@@ -7,7 +7,8 @@ import type { ReadRecord } from "@/lib/training";
 const TODAY = "2026-11-30";
 const NOW = Date.UTC(2026, 10, 30, 18);
 const DAY = 86_400_000;
-const add = (s: ShotStore, cat: Parameters<typeof addMakes>[2], n: number, day: string) => addMakes(s, day, cat, n);
+let tick = 1;
+const add = (s: ShotStore, cat: Parameters<typeof addMakes>[2], n: number, day: string) => addMakes(s, day, cat, n, (tick += 1), `f${tick}`);
 const lab = (read: string, grade: ReadRecord["grade"], at: number, more: Partial<ReadRecord> = {}): ReadRecord => ({ game: "lab", play: "pnr", read, grade, score: grade === "Optimal" ? 1 : 0, correct: grade === "Optimal", kind: "assessment", timedOut: false, ms: 900, mode: "rookie", at, ...more });
 // every category touched in the last few days
 const fresh = ["rim", "floater", "mid", "ft"].reduce((s, c) => add(s, c as "rim", 30, "2026-11-29"), EMPTY_SHOTS);

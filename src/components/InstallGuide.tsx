@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import ProgressBackup from "@/components/ProgressBackup";
-import { loadProgress } from "@/lib/backup";
+import { hasProgress, loadProgress } from "@/lib/backup";
 import { APP_NAME } from "@/lib/domains";
-import { hasProgress } from "@/lib/move";
 
 // How to put BTC Ballers IQ on a phone, tablet or computer. The steps for the device in hand
 // are shown first. Where the browser offers its own install button, that button is used.
