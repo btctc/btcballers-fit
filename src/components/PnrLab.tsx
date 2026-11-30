@@ -38,6 +38,9 @@ const canDo3D = () => {
 const MOVE = 1900; // ms a step takes to play
 const HOLD = 600; // ms it rests before the next step
 const PERIOD = MOVE + HOLD;
+// Coach T, 2026-11-30: give the athlete 3 seconds to read the setup and what to look for
+// before anything moves. The clock starts below zero and the play starts at zero.
+const READ_FIRST = 3000;
 // the first lab keeps the key it has always saved under, so nobody loses progress
 const keyFor = (id: string) => (id === "pnr" ? "btc-pnr-lab-v1" : `btc-lab-${id}-v1`);
 
@@ -189,13 +192,15 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     }, seconds * 1000);
     return () => window.clearTimeout(id);
   }, [phase, seconds, mode, coverage, lab.id]);
-  const clock = useRef(0);
+  const clock = useRef(-READ_FIRST);
+  const [wait, setWait] = useState(0); // seconds left before the play starts moving
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
 
   const paint = useCallback(() => {
-    const k = Math.min(n - 1, Math.floor(clock.current / PERIOD));
-    const u = Math.min(1, (clock.current - k * PERIOD) / MOVE);
+    const c = Math.max(0, clock.current); // still while the athlete reads the setup
+    const k = Math.min(n - 1, Math.floor(c / PERIOD));
+    const u = Math.min(1, (c - k * PERIOD) / MOVE);
     paintPlay(stage, refs, routes, (k + u) / n);
     beat.current = k + u;
     return k;
@@ -229,10 +234,12 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
       if (still) clock.current = end;
       if (clock.current >= end) {
         clock.current = end;
+        setWait(0);
         paint();
         setPhase(phase === "lead" ? "frozen" : "done");
         return;
       }
+      setWait(clock.current < 0 ? Math.ceil(-clock.current / 1000) : 0);
       setMoving(paint());
       frame = requestAnimationFrame(tick);
     };
@@ -245,7 +252,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
   const start = () => {
     setOrder(shuffled(coverages.length));
     setAt(0);
-    clock.current = 0;
+    clock.current = -READ_FIRST;
     replaying.current = false;
     setChoice(null);
     setPhase("lead");
@@ -296,7 +303,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
       setOrder(fresh);
       setAt(0);
     }
-    clock.current = 0;
+    clock.current = -READ_FIRST;
     replaying.current = false;
     setChoice(null);
     setPhase("lead");
@@ -373,7 +380,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
             </div>
             <figcaption className={`min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white ${asking ? "max-sm:hidden" : ""}`}>
               {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
-              {phase === "ready" ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
+              {phase === "ready" || (phase === "lead" && wait > 0) ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
             </figcaption>
           </figure>
         </div>
@@ -394,7 +401,9 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
             </div>
           ) : phase === "lead" ? (
             <div className="border border-white/15 bg-btc-black p-5">
-              <div className="label text-btc-orange">Watch the defense</div>
+              <div className="label text-btc-orange" aria-live="polite">
+                {wait > 0 ? `Read the floor. The play starts in ${wait}` : "Watch the defense"}
+              </div>
               <p className="display mt-2 text-3xl md:text-4xl">{lab.watch ?? "What is the big doing?"}</p>
               <p className="mt-2 text-btc-white/70">{seconds === null ? "The play will freeze. Then it is your decision. Take your time." : `The play will freeze. Then the shot clock starts: ${seconds} seconds.`}</p>
               <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">

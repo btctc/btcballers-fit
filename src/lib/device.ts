@@ -11,7 +11,32 @@
 // Storage here is the browser's localStorage. The functions are small on purpose: if the app
 // outgrows it, a different store can sit behind the same five functions.
 
-export type Profile = { id: string; name: string; number: string; createdAt: number };
+// How the athlete's player card looks. All of it is the athlete's own choice, and none of it
+// leaves the device.
+export const SKINS = ["#F6D7BD", "#EBC29C", "#D6A070", "#B97E50", "#8D5A36", "#5C3A22"] as const;
+export const HAIRS = ["fade", "short", "curls", "afro", "braids", "locs", "bun", "ponytail", "long", "bald"] as const;
+export type Hair = (typeof HAIRS)[number];
+export type Look = { skin: number; hair: Hair; hairColor: string; band: boolean; c1: string; c2: string };
+export const DEFAULT_LOOK: Look = { skin: 3, hair: "fade", hairColor: "#1B1410", band: false, c1: "#F7931A", c2: "#0A0A0A" };
+const HEX = /^#[0-9a-fA-F]{6}$/;
+export const cleanColor = (raw: unknown, or: string): string => (typeof raw === "string" && HEX.test(raw) ? raw.toUpperCase() : or);
+export function cleanLook(raw: unknown): Look | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const l = raw as Record<string, unknown>;
+  const skin = typeof l.skin === "number" && Number.isInteger(l.skin) && l.skin >= 0 && l.skin < SKINS.length ? l.skin : DEFAULT_LOOK.skin;
+  const hair = (HAIRS as readonly string[]).includes(l.hair as string) ? (l.hair as Hair) : DEFAULT_LOOK.hair;
+  return { skin, hair, hairColor: cleanColor(l.hairColor, DEFAULT_LOOK.hairColor), band: l.band === true, c1: cleanColor(l.c1, DEFAULT_LOOK.c1), c2: cleanColor(l.c2, DEFAULT_LOOK.c2) };
+}
+
+// A team logo the athlete picked from their own device. It is redrawn small as a plain PNG
+// before it is kept (see shrinkLogo), so nothing but pixels is ever stored, and it is only ever
+// shown as a picture. It never leaves the device except inside the athlete's own backup file.
+export const LOGO_KEY = "btc-logo-v1";
+export const MAX_LOGO_CHARS = 160_000; // about 120 KB of picture
+const LOGO = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
+export const cleanLogo = (raw: unknown): string => (typeof raw === "string" && raw.length <= MAX_LOGO_CHARS && LOGO.test(raw) ? raw : "");
+
+export type Profile = { id: string; name: string; number: string; createdAt: number; look?: Look };
 type Registry = { v: 1; active: string; profiles: Profile[] };
 
 const REGISTRY_KEY = "btc-profiles-v1";
@@ -45,7 +70,8 @@ export function parseRegistry(raw: string | null): Registry {
     for (const p of r.profiles.slice(0, MAX_PROFILES)) {
       if (!p || typeof p.id !== "string" || !ID.test(p.id) || seen.has(p.id)) continue;
       seen.add(p.id);
-      profiles.push({ id: p.id, name: cleanName(p.name) || `Player ${profiles.length + 1}`, number: cleanNumber(p.number), createdAt: typeof p.createdAt === "number" && p.createdAt >= 0 ? p.createdAt : 0 });
+      const look = cleanLook(p.look);
+      profiles.push({ id: p.id, name: cleanName(p.name) || `Player ${profiles.length + 1}`, number: cleanNumber(p.number), createdAt: typeof p.createdAt === "number" && p.createdAt >= 0 ? p.createdAt : 0, ...(look ? { look } : {}) });
     }
     if (!seen.has(FIRST_ID)) profiles.unshift(firstProfile());
     return { v: 1, active: seen.has(r.active) || r.active === FIRST_ID ? r.active : FIRST_ID, profiles: profiles.slice(0, MAX_PROFILES) };
@@ -148,6 +174,25 @@ export function updateProfile(id: string, name: string, number: string): boolean
   const r = registry();
   if (!r.profiles.some((p) => p.id === id)) return false;
   return writeRegistry({ ...r, profiles: r.profiles.map((p) => (p.id === id ? { ...p, name: cleanName(name) || p.name, number: cleanNumber(number) } : p)) });
+}
+export function updateLook(id: string, look: Look): boolean {
+  const r = registry();
+  const clean = cleanLook(look);
+  if (!clean || !r.profiles.some((p) => p.id === id)) return false;
+  return writeRegistry({ ...r, profiles: r.profiles.map((p) => (p.id === id ? { ...p, look: clean } : p)) });
+}
+// The logo of the athlete using the device now. "" when there is none.
+export const loadLogo = (): string => cleanLogo(device.get(LOGO_KEY));
+export function saveLogo(dataUrl: string): boolean {
+  const clean = cleanLogo(dataUrl);
+  if (!clean || !device.set(LOGO_KEY, clean)) return false;
+  window.dispatchEvent(new Event(CHANGED));
+  return true;
+}
+export function removeLogo(): boolean {
+  const ok = device.remove(LOGO_KEY);
+  window.dispatchEvent(new Event(CHANGED));
+  return ok;
 }
 export function switchProfile(id: string): boolean {
   const r = registry();

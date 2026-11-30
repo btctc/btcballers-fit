@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { backupFileName, hasProgress as anySaved, loadProgress, makeBackup, MAX_BACKUP_BYTES, mergeProgress, readBackup, saveProgress } from "@/lib/backup";
-import { listProfiles } from "@/lib/device";
+import { listProfiles, loadLogo, saveLogo, updateLook } from "@/lib/device";
 import { loadMastery, rightNow } from "@/lib/training";
 
 // Save progress to a file and load it on another device. This is how an athlete changes phones
@@ -22,7 +22,7 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     loadMastery(); // make sure older progress has been carried into the record first
     const now = rightNow();
     const me = listProfiles().active;
-    const file = new Blob([JSON.stringify(makeBackup(loadProgress(), now, { id: me.id, name: me.name, number: me.number }))], { type: "application/json" });
+    const file = new Blob([JSON.stringify(makeBackup(loadProgress(), now, { id: me.id, name: me.name, number: me.number, ...(me.look ? { look: me.look } : {}), ...(loadLogo() ? { logo: loadLogo() } : {}) }))], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
     a.href = url;
@@ -49,6 +49,10 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     const before = loadProgress();
     const after = mergeProgress(before, result.backup);
     if (!saveProgress(after)) return setNote({ good: false, text: "This device would not save it. Private browsing turns saving off." });
+    // the player card comes along too, unless this player already designed one here
+    const mine = listProfiles().active;
+    if (result.backup.athlete?.look && !mine.look) updateLook(mine.id, result.backup.athlete.look);
+    if (result.backup.athlete?.logo && !loadLogo()) saveLogo(result.backup.athlete.logo);
     const terms = Object.keys(after.mastery.concepts).length;
     const added = after.reads.length - before.reads.length;
     const from = result.backup.athlete && result.backup.athlete.id !== listProfiles().active.id && result.backup.athlete.name ? ` It was saved by ${result.backup.athlete.name} and is now part of ${listProfiles().active.name}.` : "";
@@ -61,7 +65,7 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
         Changing devices?
       </h2>
       <p className="mt-2 max-w-2xl text-base text-btc-white/75">
-        Your progress lives on this device. Save a backup file here, then load it on your new phone or laptop. The file holds your answers, scores, makes, session check-ins and the nickname you chose. No real name or email.
+        Your progress lives on this device. Save a backup file here, then load it on your new phone or laptop. The file holds your answers, scores, makes, session check-ins and your player card. No real name or email.
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         {hasProgress || found ? (

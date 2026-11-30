@@ -122,17 +122,27 @@ const coverages: LabCoverage[] = [
     id: "switch",
     concept: "Switch",
     name: "Switch",
-    show: { say: "The two defenders trade players. The big steps out to take you, and your defender takes 5.", go: { "1": YOU, "x5": [400, 240], "x1": [372, 216] } },
+    show: { say: "The two defenders trade players. The big steps out to take you, and your defender takes 5.", swap: ["x1", "x5"], go: { "1": YOU, "x5": [400, 240], "x1": [372, 216] } },
     when: "The big is guarding you now. A guard is guarding 5.",
     where: "There are two mismatches. 5 has a smaller defender on him. You have a slower defender on you.",
     why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",
     outcomes: {
       throwback: one("Optimal", "5 rolls with the smaller defender behind him and seals. You throw it inside.", { "5": [392, 290, 342, 380], "x1": [380, 280, 356, 360], "x5": [404, 242] }, "5 has a guard on his back at the rim.", "5"),
-      middle: one("Optimal", "You use the screen and attack the big off the dribble to the middle.", { "1": [372, 168, 304, 296], "x5": [384, 190, 340, 262], "x1": [376, 220], "5": [440, 250] }, "You beat the slower defender. Attacking the big after a switch is exactly what you want."),
-      snake: one("Strong", "You come off the screen and cut back in front of the big.", { "1": [366, 172, 372, 264], "x5": [384, 190, 372, 226], "x1": [376, 220], "5": [300, 250] }, "You are past the big. A good play, though the straight line to the rim was quicker."),
+      // After a switch, x1 belongs to 5 (see swap on the show step). When 5 pops, x1 goes with him. The weak side helps on the drive: x4 steps to the nail, x3 pulls in from the corner.
+      middle: one("Optimal", "You use the screen and attack the big off the dribble to the middle. 5 pops out to give you room.", { "1": [372, 168, 304, 296], "x5": [384, 190, 340, 262], "5": [440, 250], "x4": [176, 252], "x3": [84, 392] }, "You beat the slower defender. Attacking the big after a switch is exactly what you want."),
+      snake: one("Strong", "You come off the screen and cut back in front of the big. 5 pops out to give you room.", { "1": [366, 172, 372, 264], "x5": [384, 190, 372, 226], "5": [440, 250], "x4": [190, 250], "x3": [84, 392] }, "You are past the big. A good play, though the straight line to the rim was quicker."),
       rim: one("Strong", "You go away from the screen and drive the big baseline.", { "1": [458, 290, 336, 400], "x5": [436, 280, 384, 372], "x1": [376, 220] }, "You beat the slower defender to the rim the long way around."),
       pullup: one("Acceptable", "You take the sideline and pull up over the big.", { "1": [452, 256, 448, 296], "x5": [432, 276] }, "A shot over a bigger defender. You had a mismatch and settled."),
-      flip: flip("Acceptable", [420, 330], "They already switched. A second screen only brings another defender to the ball.", "You drive the sideline off the new screen and 5 rolls."),
+      // A second screen against a switching defense gets switched again. x1 takes the ball back
+      // and x5 goes back to 5, so both mismatches are gone. (Claude's read, waiting on Coach T.)
+      flip: {
+        grade: "Acceptable",
+        steps: [
+          { say: "You back the ball out a step. 5 flips the screen and sets it below the big.", go: { "1": [456, 224], "5": [430, 246], "x5": [436, 236], "x1": [416, 262] }, screen: ["5"] },
+          { say: "You drive the sideline off the new screen. They switch again. Your own defender picks you up and the big goes back to 5.", swap: ["x1", "x5"], go: { "1": [460, 272, 434, 346], "x1": [432, 300, 414, 362], "5": [398, 300, 352, 382], "x5": [404, 290, 338, 372] } },
+        ],
+        result: "They switched again. You are back to your own defender and the mismatch is gone.",
+      },
       corner: corner("Safe. But there were two mismatches on the floor and you used neither."),
     },
   },

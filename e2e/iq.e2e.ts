@@ -107,7 +107,7 @@ test.describe("Today's Training on the court", () => {
     let sawLab = false;
     for (let i = 0; i < 14 && !sawLab; i++) {
       await page.waitForTimeout(900);
-      if (await quiz.getByText("Watch the defense").or(quiz.getByText("Your decision")).count()) {
+      if (await quiz.getByText("Watch the defense").or(quiz.getByText(/Read the floor/)).or(quiz.getByText("Your decision")).count()) {
         await expect(quiz.getByText("Your decision")).toBeVisible({ timeout: 20_000 });
         const choices = quiz.locator(".answer-pulse .grid button");
         await expect(choices).toHaveCount(7);

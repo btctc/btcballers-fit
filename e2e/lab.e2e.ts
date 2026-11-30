@@ -42,4 +42,17 @@ test.describe("Pick and Roll Lab", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByText(/You chose: Shoot/)).toBeVisible();
   });
+
+  test("the play waits about 3 seconds so the athlete can read the floor first", async ({ page }) => {
+    await fresh(page, "/lab");
+    await page.getByRole("button", { name: /Start the lab/ }).click();
+    const began = Date.now();
+    await expect(page.getByText(/Read the floor\. The play starts in [123]/)).toBeVisible();
+    const one = page.locator('[data-actor="1"], [data-id="1"]').first();
+    const before = (await one.count()) ? await one.boundingBox() : null;
+    await page.waitForTimeout(2000);
+    if (before) expect((await one.boundingBox())!.x).toBeCloseTo(before.x, 0); // nobody has moved yet
+    await expect(page.getByText("Watch the defense")).toBeVisible({ timeout: 4000 });
+    expect(Date.now() - began).toBeGreaterThan(2500);
+  });
 });

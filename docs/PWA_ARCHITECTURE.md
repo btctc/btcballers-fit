@@ -38,7 +38,10 @@ Everything the app saves goes through one file, `src/lib/device.ts`. Nothing els
 
 - **Athlete profiles.** A device can hold up to 8 athletes. Each has a permanent id, a nickname and a jersey number. The first athlete uses the record names the app has always used. Every other athlete's records are kept under their own id (`btc-p-<id>:<record>`), so two athletes on one phone never see or change each other's progress. `/player` adds, switches and renames. The top bar always shows who is training.
 - **Makes are a list of entries.** Every tap, typed number, undo and fixed total is its own entry with a permanent id. Totals are added up from the list. Two copies of the record are put together by entry id, so loading a backup never counts a make twice and never brings back a number that was corrected.
-- **Backup file.** Holds one athlete's progress, plus their nickname, number and id. No real name is asked for.
+- **Player card.** Each athlete designs an illustrated avatar (skin tone, hair, headband, any jersey colors) in `src/components/Avatar.tsx`. It is drawn from simple shapes in code: no photo, no real player, no team mark. The choices are saved with the profile.
+- **Team logo.** An athlete can add a logo picture from their device. PNG, JPG or WebP only. SVG is turned away because it can carry code. The picture is redrawn small on a canvas and kept as a plain PNG (`src/lib/logo.ts`), so only pixels are stored. It is never sent anywhere, and it is only ever shown as a picture.
+- **Badges.** Worked out from the athlete's records each time (`src/lib/achievements.ts`). Nothing is stored. Status: draft, Coach review required. See `docs/reviews/ACHIEVEMENTS_DRAFT.md`.
+- **Backup file.** Holds one athlete's progress, plus their nickname, number, id, card design and logo. No real name is asked for.
 
 ## The install manifest
 

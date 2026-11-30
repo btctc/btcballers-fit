@@ -1,0 +1,99 @@
+// Achievements are worked out from the athlete's own records. STATUS: Draft, Coach review required.
+import { describe, expect, it } from "vitest";
+import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, titleFor } from "@/lib/achievements";
+import type { Progress } from "@/lib/backup";
+import { EMPTY_STORE } from "@/lib/mastery";
+import { addMakes, EMPTY_SHOTS, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
+import type { ReadRecord } from "@/lib/training";
+
+const none: Progress = { mastery: EMPTY_STORE, reads: [], quiz: { stars: {}, xp: 0, bestStreak: 0 }, labs: {}, clockMode: null, shots: EMPTY_SHOTS };
+let tick = 1;
+const makes = (s: ShotStore, cat: ShotCat, n: number, day = "2026-11-30") => addMakes(s, day, cat, n, (tick += 1), `a${tick}`);
+const earned = (p: Progress) => achievements(p).filter((a) => a.earned).map((a) => a.id);
+const read = (game: ReadRecord["game"], correct: boolean, i: number): ReadRecord => ({ v: 2, id: `r${game}${i}${correct}`, game, play: "x", read: "x", correct, score: correct ? 1 : 0, kind: "assessment", timedOut: false, ms: null, mode: "study", at: i });
+const concept = (box: number, correct: number) => ({ box, total: correct, correct, lastAt: 1, dueAt: 2 });
+
+describe("the list itself", () => {
+  it("every badge has its own id, a name, a plain way to earn it and a real target", () => {
+    expect(new Set(DEFS.map((d) => d.id)).size).toBe(DEFS.length);
+    for (const d of DEFS) {
+      expect(d.name.length, d.id).toBeGreaterThan(2);
+      expect(d.how.endsWith("."), d.id).toBe(true);
+      expect(d.how, d.id).not.toMatch(/\u2014|streak|in a row|log in|open the app/i); // nothing for showing up, and no em dashes
+      expect(d.target, d.id).toBeGreaterThan(0);
+    }
+  });
+  it("a new athlete has earned nothing and is a Tryout", () => {
+    expect(earned(none)).toEqual([]);
+    expect(titleFor(none)).toBe("Tryout");
+    for (const a of achievements(none)) expect(a.have, a.id).toBe(0);
+  });
+});
+
+describe("shooting badges", () => {
+  it("the first makes earn First Bucket and nothing else", () => {
+    expect(earned({ ...none, shots: makes(EMPTY_SHOTS, "rim", 5) })).toEqual(["first-bucket"]);
+  });
+  it("a big day is a fixed number, so lowering the daily goal earns nothing", () => {
+    const short = { ...makes(EMPTY_SHOTS, "mid", BIG_DAY - 1), goal: 10 };
+    expect(earned({ ...none, shots: short })).not.toContain("big-day");
+    expect(earned({ ...none, shots: makes(short, "ft", 1) })).toContain("big-day");
+  });
+  it("ten big days means ten different days", () => {
+    let s = EMPTY_SHOTS;
+    for (let d = 1; d <= 9; d++) s = makes(s, "mid", BIG_DAY, `2026-11-${String(d).padStart(2, "0")}`);
+    s = makes(s, "mid", BIG_DAY * 5, "2026-11-09"); // a huge day is still one day
+    expect(earned({ ...none, shots: s })).not.toContain("big-days-10");
+    expect(earned({ ...none, shots: makes(s, "mid", BIG_DAY, "2026-11-10") })).toContain("big-days-10");
+  });
+  it("layups and floaters never count toward the three-point line (Coach T)", () => {
+    const s = makes(makes(EMPTY_SHOTS, "rim", 6000), "floater", 6000);
+    expect(earned({ ...none, shots: s })).not.toContain("earned-the-line");
+    expect(factsFrom({ ...none, shots: s }).road).toBe(0);
+    const earnedIt = makes(makes(EMPTY_SHOTS, "mid", UNLOCK_AT - 500), "ft", 500);
+    expect(earned({ ...none, shots: earnedIt })).toContain("earned-the-line");
+  });
+  it("a corrected total takes a badge back", () => {
+    const typo = makes(EMPTY_SHOTS, "ft", 500);
+    expect(earned({ ...none, shots: typo })).toContain("charity-stripe");
+    expect(earned({ ...none, shots: makes(typo, "ft", -450) })).not.toContain("charity-stripe");
+  });
+});
+
+describe("knowledge badges", () => {
+  it("a term counts when it is learned, not when it is only seen", () => {
+    const seen = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`t${i}`, concept(0, 1)]));
+    expect(earned({ ...none, mastery: { v: 1, concepts: seen } })).toEqual([]);
+    const learned = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`t${i}`, concept(1, 2)]));
+    expect(earned({ ...none, mastery: { v: 1, concepts: learned } })).toEqual(["terms-25"]);
+  });
+  it("mastered means the top boxes", () => {
+    const top = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`t${i}`, concept(4, 6)]));
+    expect(earned({ ...none, mastery: { v: 1, concepts: top } })).toContain("mastered-10");
+  });
+  it("the card title is the highest level cleared in order, and a skipped level stops it", () => {
+    expect(titleFor({ ...none, quiz: { ...none.quiz, stars: { rookie: 2 } } })).toBe("Rookie");
+    expect(titleFor({ ...none, quiz: { ...none.quiz, stars: { rookie: 3, "sixth-man": 2, starter: 2 } } })).toBe("Starter");
+    expect(titleFor({ ...none, quiz: { ...none.quiz, stars: { rookie: 3, starter: 3 } } })).toBe("Rookie");
+    expect(titleFor({ ...none, quiz: { ...none.quiz, stars: { rookie: 1 } } })).toBe("Tryout");
+    const all = Object.fromEntries(LADDER.map((l) => [l, 2]));
+    expect(titleFor({ ...none, quiz: { ...none.quiz, stars: all } })).toBe("Coach");
+    expect(earned({ ...none, quiz: { ...none.quiz, stars: all } })).toEqual(["made-the-team", "depth-chart"]);
+  });
+});
+
+describe("read badges", () => {
+  it("only right decisions count, and term questions are not court reads", () => {
+    const wrong = Array.from({ length: 200 }, (_, i) => read("film", false, i));
+    const terms = Array.from({ length: 200 }, (_, i) => read("iq", true, i));
+    expect(earned({ ...none, reads: [...wrong, ...terms] })).toEqual([]);
+    const film = Array.from({ length: 25 }, (_, i) => read("film", true, i));
+    expect(earned({ ...none, reads: film })).toEqual(["film-25"]);
+    const court = [...film, ...Array.from({ length: 40 }, (_, i) => read("lab", true, i)), ...Array.from({ length: 35 }, (_, i) => read("5on5", true, i))];
+    expect(earned({ ...none, reads: court })).toContain("reads-100");
+  });
+  it("lab coverages are counted across every lab", () => {
+    const labs = { "btc-pnr-lab-v1": ["a", "b", "c", "d", "e", "f"], "btc-lab-side-pnr-v1": ["a", "b", "c", "d"] };
+    expect(earned({ ...none, labs })).toEqual(["coverage-10"]);
+  });
+});

@@ -1,6 +1,6 @@
 // Athlete profiles: each one has a permanent id and its own records.
 import { describe, expect, it } from "vitest";
-import { cleanName, cleanNumber, FIRST_ID, keyFor, MAX_PROFILES, parseRegistry } from "@/lib/device";
+import { cleanLogo, cleanLook, cleanName, cleanNumber, DEFAULT_LOOK, FIRST_ID, keyFor, MAX_LOGO_CHARS, MAX_PROFILES, parseRegistry } from "@/lib/device";
 
 describe("where each athlete's records are kept", () => {
   it("the first athlete uses the record names the app always used, so nothing has to move", () => {
@@ -51,5 +51,23 @@ describe("nicknames and numbers", () => {
     expect(cleanNumber("12345")).toBe("12");
     expect(cleanNumber(7)).toBe("7");
     expect(cleanNumber(null)).toBe("");
+  });
+});
+
+describe("the player card", () => {
+  it("keeps a clean look and fixes anything that is not one of the choices", () => {
+    const good = { skin: 5, hair: "locs", hairColor: "#aa5500", band: true, c1: "#123456", c2: "#ABCDEF" };
+    expect(cleanLook(good)).toEqual({ ...good, hairColor: "#AA5500" });
+    expect(cleanLook({ skin: 99, hair: "mullet<script>", hairColor: "red", band: "yes", c1: "url(javascript:x)", c2: "#12345" })).toEqual(DEFAULT_LOOK);
+    expect(cleanLook("nope")).toBeUndefined();
+  });
+  it("a saved athlete keeps their look, and a bad one is cleaned", () => {
+    const r = parseRegistry(JSON.stringify({ v: 1, active: FIRST_ID, profiles: [{ id: FIRST_ID, name: "Zain", number: "10", createdAt: 0, look: { skin: 1, hair: "afro", hairColor: "#000000", band: false, c1: "#FF0000", c2: "#FFFFFF" } }] }));
+    expect(r.profiles[0].look).toMatchObject({ skin: 1, hair: "afro", c1: "#FF0000" });
+  });
+  it("a logo is a small PNG picture and nothing else", () => {
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    expect(cleanLogo(png)).toBe(png);
+    for (const bad of ["data:image/svg+xml;base64,PHN2Zz48c2NyaXB0Pg==", "data:text/html;base64,PGI+", "javascript:alert(1)", "https://example.com/logo.png", `data:image/png;base64,${"A".repeat(MAX_LOGO_CHARS)}`, 'data:image/png;base64,AAAA" onerror="x', 42, null]) expect(cleanLogo(bad)).toBe("");
   });
 });

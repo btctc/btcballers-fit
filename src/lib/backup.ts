@@ -8,7 +8,7 @@
 // is dropped. Nothing in a file is ever run or put on the page as HTML.
 
 import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
-import { cleanName, cleanNumber, device } from "@/lib/device";
+import { cleanLogo, cleanLook, cleanName, cleanNumber, device, type Look } from "@/lib/device";
 import { EMPTY_SHOTS, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
 import { CLOCK_MODES, MASTERY_KEY, MAX_READS, MODE_KEY, parseReads, READS_KEY, type ReadRecord } from "@/lib/training";
 
@@ -23,7 +23,7 @@ export type QuizSave = { stars: Record<string, number>; xp: number; bestStreak: 
 export type Progress = { mastery: MasteryStore; reads: ReadRecord[]; quiz: QuizSave; labs: Record<string, string[]>; clockMode: string | null; shots: ShotStore };
 // athlete: whose backup this is. A nickname and a jersey number the athlete typed, and the
 // permanent id of their profile. Older backups do not have it.
-export type BackupAthlete = { id: string; name: string; number: string };
+export type BackupAthlete = { id: string; name: string; number: string; look?: Look; logo?: string };
 export type Backup = Progress & { app: typeof BACKUP_APP; v: typeof BACKUP_VERSION; savedAt: number; athlete?: BackupAthlete };
 
 const whole = (n: unknown, max: number) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
@@ -47,7 +47,7 @@ export const makeBackup = (p: Progress, now: number, athlete?: BackupAthlete): B
 const cleanAthlete = (raw: unknown): BackupAthlete | undefined => {
   if (!raw || typeof raw !== "object") return undefined;
   const a = raw as Record<string, unknown>;
-  return typeof a.id === "string" && /^[a-z0-9]{4,16}$/.test(a.id) ? { id: a.id, name: cleanName(a.name), number: cleanNumber(a.number) } : undefined;
+  return typeof a.id === "string" && /^[a-z0-9]{4,16}$/.test(a.id) ? { id: a.id, name: cleanName(a.name), number: cleanNumber(a.number), ...(cleanLook(a.look) ? { look: cleanLook(a.look) } : {}), ...(cleanLogo(a.logo) ? { logo: cleanLogo(a.logo) } : {}) } : undefined;
 };
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; why: string };

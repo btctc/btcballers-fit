@@ -26,7 +26,9 @@ export const categories: Record<Category, { name: string; about: string }> = {
 };
 
 type Go = [number, number] | [number, number, number, number];
-export type Step = { say: string; go?: Record<string, Go>; pass?: string; screen?: string[] };
+// swap: two defenders trade players on this step (a switch). From here on each one guards the
+// other's player: he follows that player and is placed off that player, not his old one.
+export type Step = { say: string; go?: Record<string, Go>; pass?: string; screen?: string[]; swap?: [string, string] };
 // A read is one way the defense can play it and what that leaves open.
 // The first option is the play as drawn. The others replace the steps from "from" on.
 // Defenders are x1 to x5. Each one guards the same number and follows that player
@@ -637,7 +639,7 @@ export const plays: Play[] = [
           see: "The defender on 5 switches and takes the cutter",
           open: "5 is open at the elbow off the down screen",
           steps: [
-            { say: "2 makes the flex cut. This time the defender on 5 switches and takes 2.", go: { "2": [402, 444, 212, 400], "x2": [440, 430, 384, 416], "x5": [300, 408, 236, 396] } },
+            { say: "2 makes the flex cut. This time the defender on 5 switches and takes 2.", swap: ["x5", "x2"], go: { "2": [402, 444, 212, 400], "x2": [440, 430, 384, 416], "x5": [300, 408, 236, 396] } },
             { say: "Screen the screener. 1 sets a down screen for 5.", go: { "1": [338, 330] }, screen: ["1"] },
             { say: "5 comes up to the elbow with nobody close. 4 passes to 5 for the jumper.", go: { "5": [362, 330, 330, 268], "x5": [234, 394], "x2": [356, 372] }, pass: "5" },
           ],
@@ -1215,7 +1217,7 @@ export const plays: Play[] = [
           see: "The defender on 4 switches onto 5",
           open: "4 is open on the other block",
           steps: [
-            { say: "5 steps to the ball and 4 cuts to the opposite block. This time the two defenders switch. The defender on 4 takes 5.", go: { "5": [326, 434], "4": [182, 392], "x4": [298, 430], "x5": [300, 390] } },
+            { say: "5 steps to the ball and 4 cuts to the opposite block. This time the two defenders switch. The defender on 4 takes 5.", swap: ["x4", "x5"], go: { "5": [326, 434], "4": [182, 392], "x4": [298, 430], "x5": [300, 390] } },
             { say: "The defender who was caught on the screen is too far behind to get to 4. 3 passes to 4 on the other block for the layup.", pass: "4" },
           ],
           shot: "4",
@@ -1381,7 +1383,7 @@ export const plays: Play[] = [
           see: "Switch: the two defenders trade players",
           open: "Throw it inside to 5 against the smaller defender",
           steps: [
-            { say: "1 dribbles off the screen. This time the two defenders switch. The big is now on 1 and the guard is on 5.", go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
+            { say: "1 dribbles off the screen. This time the two defenders switch. The big is now on 1 and the guard is on 5.", swap: ["x1", "x5"], go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
             { say: "5 rolls with the smaller defender behind and seals under the rim. 1 throws it inside.", go: { "5": [300, 290, 276, 384], "x1": [304, 300, 298, 352], "x5": [344, 240] }, pass: "5" },
           ],
           shot: "5",
@@ -1481,7 +1483,7 @@ export const plays: Play[] = [
           see: "Switch: the two defenders trade players",
           open: "The screener slips to the rim",
           steps: [
-            { say: "2 comes off the screen. This time the two defenders switch.", go: { "2": [434, 304, 396, 236], "x4": [414, 262], "x2": [464, 372] } },
+            { say: "2 comes off the screen. This time the two defenders switch.", swap: ["x4", "x2"], go: { "2": [434, 304, 396, 236], "x4": [414, 262], "x2": [464, 372] } },
             { say: "The defender now on 4 is on the wrong side. 4 slips to the rim and 1 passes to 4.", go: { "4": [382, 372, 302, 392], "x2": [442, 374], "x4": [412, 258] }, pass: "4" },
           ],
           shot: "4",
@@ -1573,7 +1575,10 @@ export function toStage(play: Play, option = 0): StagePlay {
   const defense = play.reads ? offense.map((id) => `x${id}`) : [];
   // a defender who was put somewhere on purpose holds that coverage until their player moves
   const holding = new Set<string>();
-  const spotFor = (x: string) => guardSpot(pos[x.slice(1)], pos[holder], x.slice(1) === holder);
+  // Who each defender is guarding. It starts as the same number and changes on a switch.
+  // Coach T, 2026-11-30: after a switch the defenders stay with their new players.
+  const manOf: Record<string, string> = Object.fromEntries(defense.map((x) => [x, x.slice(1)]));
+  const spotFor = (x: string) => guardSpot(pos[manOf[x]], pos[holder], manOf[x] === holder);
   for (const x of defense) {
     if (play.guards?.[x]) holding.add(x);
     pos[x] = play.guards?.[x] ?? spotFor(x);
@@ -1612,7 +1617,7 @@ export function toStage(play: Play, option = 0): StagePlay {
   // If going straight from `from` to `to` would take defender x through a screener, give the spot to go around.
   const around = (x: string, from: [number, number], to: [number, number], manWas: [number, number], manGo: Go | undefined, screeners: string[]): [number, number] | null => {
     if (caught) return null;
-    const man = x.slice(1);
+    const man = manOf[x];
     for (const sid of screeners) {
       if (sid === man) continue;
       const S = pos[sid];
@@ -1650,6 +1655,10 @@ export function toStage(play: Play, option = 0): StagePlay {
     const t0 = k * d;
     const go = step.go ?? {};
     const was: Record<string, [number, number]> = { ...pos };
+    if (step.swap && step.swap.every((x) => x in manOf)) {
+      const [a, b] = step.swap;
+      [manOf[a], manOf[b]] = [manOf[b], manOf[a]];
+    }
     const screeners = [...new Set([...lastScreeners, ...(step.screen ?? [])])];
     lastScreeners = step.screen ?? [];
     // On a pass, a defender who is showing a coverage gets there first, so the passer can see it.
@@ -1662,7 +1671,7 @@ export function toStage(play: Play, option = 0): StagePlay {
     // Defenders with no orders this step adjust to the ball and their player, a beat behind:
     // tight on the ball, sagged into help when the ball is far away.
     for (const x of defense) {
-      const man = x.slice(1);
+      const man = manOf[x];
       if (x in go) {
         holding.add(x);
         continue;

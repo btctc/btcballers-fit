@@ -1,7 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { addProfile, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, switchProfile, updateProfile } from "@/lib/device";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import PlayerCard from "@/components/PlayerCard";
+import TrophyCase from "@/components/TrophyCase";
+import { achievements, titleFor, type Achievement } from "@/lib/achievements";
+import { loadProgress } from "@/lib/backup";
+import { addProfile, DEFAULT_LOOK, HAIRS, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
+import { shrinkLogo } from "@/lib/logo";
+import { loadMastery } from "@/lib/training";
+
+const HAIR_NAMES: Record<(typeof HAIRS)[number], string> = { fade: "Fade", short: "Short", curls: "Curls", afro: "Afro", braids: "Braids", locs: "Locs", bun: "Bun", ponytail: "Ponytail", long: "Long", bald: "Bald" };
+const SKIN_NAMES = ["Tone 1", "Tone 2", "Tone 3", "Tone 4", "Tone 5", "Tone 6"];
 
 // My Player: who is training on this device. Each athlete has their own separate progress,
 // makes and check-ins. A nickname and a jersey number are all it asks for.
@@ -13,6 +22,35 @@ export default function PlayerHub() {
   const [edit, setEdit] = useState<{ name: string; number: string } | null>(null);
   const [adding, setAdding] = useState<{ name: string; number: string } | null>(null);
   const [note, setNote] = useState("");
+  const [styling, setStyling] = useState(false);
+  const [logoNote, setLogoNote] = useState("");
+  const logoPicker = useRef<HTMLInputElement>(null);
+  // the card's title and badges come from this athlete's own records, read on this device
+  const [earned, setEarned] = useState<{ list: Achievement[]; title: string }>({ list: [], title: "" });
+  const [logo, setLogo] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      loadMastery();
+      const p = loadProgress();
+      setEarned({ list: achievements(p), title: titleFor(p) });
+      setLogo(loadLogo());
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [raw]);
+  const look = me.look ?? DEFAULT_LOOK;
+  const setLook = (change: Partial<Look>) => {
+    if (!updateLook(me.id, { ...look, ...change })) setNote("This device would not save. Private browsing turns saving off.");
+  };
+  const pickLogo = async (file: File | undefined) => {
+    if (!file) return;
+    const got = await shrinkLogo(file);
+    if (!got.ok) return setLogoNote(got.why);
+    const saved = saveLogo(got.dataUrl);
+    if (saved) setLogo(got.dataUrl);
+    setLogoNote(saved ? "Logo added. It stays on this device." : "This device would not save it.");
+  };
+  const swatch = "h-11 w-11 border-2 transition-colors duration-150";
+  const pill = (on: boolean) => `min-h-[2.75rem] border px-3 text-base font-semibold transition-colors duration-150 ${on ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/25 hover:border-btc-orange hover:text-btc-orange"}`;
   const field = "min-h-[2.75rem] w-full border border-white/25 bg-btc-black px-3 text-base text-btc-white placeholder:text-btc-white/45";
   const main = "inline-flex min-h-[2.75rem] items-center justify-center bg-btc-orange px-5 text-base font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white disabled:opacity-40";
   const plain = "inline-flex min-h-[2.75rem] items-center justify-center border border-white/25 px-4 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange";
@@ -31,15 +69,12 @@ export default function PlayerHub() {
       <div className="label text-btc-orange">My Player</div>
       <h1 className="display mt-1 text-5xl md:text-7xl">Who is training?</h1>
 
-      <section className="mt-5 border-2 border-btc-orange bg-btc-black p-5">
-        <div className="label text-btc-orange">Training now</div>
-        <div className="mt-2 flex items-center gap-4">
-          <span className="display flex h-20 w-20 shrink-0 items-center justify-center bg-btc-orange text-5xl text-btc-black">{me.number || "#"}</span>
-          <div className="min-w-0">
-            <div className="display truncate text-4xl">{me.name}</div>
-            <p className="text-sm text-btc-white/70">Everything you do is saved to this player, on this device only.</p>
-          </div>
-        </div>
+      <div className="mt-5">
+        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} />
+      </div>
+
+      <section className="mt-3 border border-white/15 bg-btc-black p-4">
+        <p className="text-sm text-btc-white/70">Everything you do is saved to this player, on this device only.</p>
         {edit ? (
           <form
             className="mt-4 grid gap-2 sm:grid-cols-[1fr_7rem_auto_auto]"
@@ -59,12 +94,94 @@ export default function PlayerHub() {
             </button>
           </form>
         ) : (
-          <button type="button" onClick={() => setEdit({ name: me.name, number: me.number })} className={`mt-4 ${plain}`}>
-            Change nickname or number
-          </button>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={() => setEdit({ name: me.name, number: me.number })} className={plain}>
+              Change nickname or number
+            </button>
+            <button type="button" onClick={() => setStyling((s) => !s)} className={styling ? main : plain} aria-expanded={styling}>
+              {styling ? "Done" : "Design my player"}
+            </button>
+          </div>
         )}
+        {styling ? (
+          <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
+            <fieldset>
+              <legend className="label text-btc-orange">Skin</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {SKINS.map((hex, i) => (
+                  <button key={hex} type="button" onClick={() => setLook({ skin: i })} aria-label={SKIN_NAMES[i]} aria-pressed={look.skin === i} className={`${swatch} ${look.skin === i ? "border-btc-orange" : "border-white/25"}`} style={{ background: hex }} />
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="label text-btc-orange">Hair</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {HAIRS.map((h) => (
+                  <button key={h} type="button" onClick={() => setLook({ hair: h })} aria-pressed={look.hair === h} className={pill(look.hair === h)}>
+                    {HAIR_NAMES[h]}
+                  </button>
+                ))}
+                <button type="button" onClick={() => setLook({ band: !look.band })} aria-pressed={look.band} className={pill(look.band)}>
+                  Headband
+                </button>
+              </div>
+            </fieldset>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(
+                [
+                  ["hairColor", "Hair color"],
+                  ["c1", "Jersey color"],
+                  ["c2", "Trim and number color"],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="flex items-center justify-between gap-3 border border-white/15 px-3 py-2 text-base font-semibold">
+                  {label}
+                  <input type="color" value={look[key]} onChange={(e) => setLook({ [key]: e.target.value })} className="h-11 w-14 cursor-pointer border border-white/25 bg-btc-black p-0.5" />
+                </label>
+              ))}
+            </div>
+            <div>
+              <div className="label text-btc-orange">Team logo</div>
+              <p className="mt-1 text-sm text-btc-white/70">Have a team logo? Add it to your card. Use a logo that is yours or your team&apos;s to use. It is kept on this device and is never sent anywhere.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={() => logoPicker.current?.click()} className={plain}>
+                  {logo ? "Change logo" : "Add a logo"}
+                </button>
+                {logo ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeLogo();
+                      setLogo("");
+                      setLogoNote("Logo removed.");
+                    }}
+                    className={plain}
+                  >
+                    Remove logo
+                  </button>
+                ) : null}
+                <input
+                  ref={logoPicker}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="sr-only"
+                  aria-label="Choose a logo picture"
+                  onChange={(e) => {
+                    void pickLogo(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="mt-2 min-h-[1.25rem] text-sm font-semibold text-emerald-300" role="status">
+                {logoNote}
+              </p>
+            </div>
+          </div>
+        ) : null}
         <p className="mt-3 text-sm text-btc-white/65">Use a nickname, not your full name.</p>
       </section>
+
+      {earned.list.length ? <TrophyCase list={earned.list} /> : null}
 
       {reg.profiles.length > 1 ? (
         <section className="mt-6">

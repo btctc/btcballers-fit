@@ -28,6 +28,14 @@ describe("progress backup", () => {
     const bad = readBackup(JSON.stringify({ ...makeBackup(progress(), 1), athlete: { id: "../../x", name: "x" } }));
     expect(bad.ok && bad.backup.athlete).toBeUndefined();
   });
+  it("carries the player card, and a card that is not clean is dropped", () => {
+    const look = { skin: 2, hair: "braids", hairColor: "#111111", band: true, c1: "#00AA00", c2: "#FFFFFF" };
+    const logo = "data:image/png;base64,iVBORw0KGgo=";
+    const got = readBackup(JSON.stringify(makeBackup(progress(), 1, { id: "abc123", name: "Mia", number: "3", look: look as never, logo })));
+    expect(got.ok && got.backup.athlete).toMatchObject({ look, logo });
+    const bad = readBackup(JSON.stringify({ ...makeBackup(progress(), 1), athlete: { id: "abc123", name: "Mia", number: "3", logo: "data:image/svg+xml;base64,PHN2Zz4=" } }));
+    expect(bad.ok && bad.backup.athlete?.logo).toBeUndefined();
+  });
   it("asks for nothing beyond that about who the athlete is", () => {
     expect(Object.keys(makeBackup(progress(), 1)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
   });

@@ -89,4 +89,58 @@ test.describe("My Player", () => {
     expect(Object.keys(b.mastery.concepts)).toEqual([]);
     expect(b.shots.entries.map((e: { n: number }) => e.n)).toEqual([10]);
   });
+
+  test("the player card can be designed, and the design sticks", async ({ page }) => {
+    await fresh(page, "/player");
+    const card = page.getByTestId("player-card");
+    await expect(card).toContainText("Tryout"); // nothing cleared yet
+    await page.getByRole("button", { name: "Design my player" }).click();
+    await page.getByRole("button", { name: "Afro" }).click();
+    await page.getByRole("button", { name: "Tone 5" }).click();
+    await page.getByRole("button", { name: "Headband" }).click();
+    await page.getByLabel("Jersey color").fill("#1d4ed8"); // any color at all
+    await page.reload();
+    const look = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].look);
+    expect(look).toMatchObject({ hair: "afro", skin: 4, band: true, c1: "#1D4ED8" });
+    await expect(card.locator("svg path[fill='#1D4ED8']").first()).toBeVisible();
+  });
+
+  test("badges and the card title come from the athlete's own record", async ({ page }) => {
+    await fresh(page, "/player", {
+      ...firstAthlete,
+      "btc-playbook-quiz-v1": { stars: { rookie: 3, "sixth-man": 2 }, xp: 140, bestStreak: 5, terms: {} },
+      "btc-shots-v1": { v: 2, goal: 250, checkins: {}, entries: [{ id: "s1", day: "2026-01-05", cat: "ft", n: 500, at: 1 }, { id: "s2", day: "2026-01-05", cat: "rim", n: 6000, at: 2 }] },
+    });
+    await expect(page.getByTestId("player-card")).toContainText("Sixth Man");
+    const badge = (name: string) => page.locator("li", { has: page.getByText(name, { exact: true }) });
+    await expect(badge("Charity Stripe")).toHaveAttribute("data-earned", "yes");
+    await expect(badge("Made the Team")).toHaveAttribute("data-earned", "yes");
+    await expect(badge("Earned the Line")).toHaveAttribute("data-earned", "no"); // 6,000 layups do not unlock threes
+    await expect(badge("Earned the Line")).toContainText("500 / 5,000");
+    await expect(badge("Knows the Language")).toHaveAttribute("data-earned", "no");
+  });
+
+  test("a team logo can be added from the device, is never sent anywhere, and can be removed", async ({ page }) => {
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() !== "GET") sent.push(`${r.method()} ${r.url()}`);
+    });
+    await fresh(page, "/player");
+    await page.getByRole("button", { name: "Design my player" }).click();
+    // a file that is not a picture, and an SVG, are turned away
+    await page.getByLabel("Choose a logo picture").setInputFiles({ name: "logo.svg", mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') });
+    await expect(page.getByText("Use a PNG or JPG picture.")).toBeVisible();
+    await page.getByLabel("Choose a logo picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("this is not a picture") });
+    await expect(page.getByText("That file could not be read as a picture.")).toBeVisible();
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-logo-v1"))).toBeNull();
+    // a real picture
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAE0lEQVR4nGP4PlnqPz7MMDIUAAAVQajBEwkjiAAAAABJRU5ErkJggg==", "base64");
+    await page.getByLabel("Choose a logo picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+    await expect(page.getByText("Logo added. It stays on this device.")).toBeVisible();
+    await expect(page.getByTestId("player-card").getByAltText("Team logo")).toBeVisible();
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-logo-v1"))).toMatch(/^data:image\/png;base64,/);
+    expect(sent, "a logo must never be sent anywhere").toEqual([]);
+    await page.getByRole("button", { name: "Remove logo" }).click();
+    await expect(page.getByTestId("player-card").getByAltText("Team logo")).toHaveCount(0);
+  });
 });

@@ -12,7 +12,7 @@ Thank you for helping test BTC Ballers IQ. It is basketball IQ training from Coa
 
 1. On the athlete's phone or tablet, open **btcballers.training**.
 2. Tap **Install the app** at the bottom of the page and follow the steps for your device. This puts BTC Ballers IQ on the home screen. It is free and there is no app store.
-3. Tap the player box at the top of the screen. Set a **nickname** and **jersey number**. Please use a nickname, not a full name.
+3. Tap the player box at the top of the screen. Set a **nickname** and **jersey number**, then tap **Design my player** to build the avatar. Please use a nickname, not a full name. A team logo can be added too. It stays on the device.
 4. Tap **Today** and start Today's Training.
 
 Sharing one device between brothers and sisters? On My Player, tap **Add a player** for each athlete. Each one keeps their own progress.
