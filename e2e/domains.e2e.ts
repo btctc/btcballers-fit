@@ -100,6 +100,9 @@ test.describe("two addresses, one site", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://btcballers.training/install");
     for (const name of ["iPhone and iPad", "Android phone or tablet", "Mac, using Safari", "Computer or Chromebook, using Chrome or Edge"]) await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/offline/i)).toHaveCount(0); // not promised until it is built
+    // the iPhone steps match what an iPhone shows today: three dots, Share, Add to Home Screen
+    await page.getByText("iPhone and iPad", { exact: true }).first().click();
+    for (const step of [/tap the three dots at the bottom right/, /Tap Share\./, /tap Add to Home Screen/]) await expect(page.getByText(step).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "overtimeincorporated@gmail.com" })).toHaveAttribute("href", /^mailto:overtimeincorporated@gmail\.com/);
   });
 

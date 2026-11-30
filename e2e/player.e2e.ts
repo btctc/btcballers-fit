@@ -99,6 +99,13 @@ test.describe("My Player", () => {
     await page.getByRole("button", { name: "Tone 5" }).click();
     await page.getByRole("button", { name: "Headband" }).click();
     await page.getByLabel("Jersey color").fill("#1d4ed8"); // any color at all
+    // brown curly hair and black curly hair are each two taps (Coach T)
+    await page.getByRole("button", { name: "Curls" }).click();
+    await page.getByRole("button", { name: "Brown hair", exact: true }).click();
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].look)).toMatchObject({ hair: "curls", hairColor: "#6B4226" });
+    await page.getByRole("button", { name: "Black hair", exact: true }).click();
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].look)).toMatchObject({ hair: "curls", hairColor: "#1B1410" });
+    await page.getByRole("button", { name: "Afro" }).click();
     await page.reload();
     const look = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].look);
     expect(look).toMatchObject({ hair: "afro", skin: 4, band: true, c1: "#1D4ED8" });

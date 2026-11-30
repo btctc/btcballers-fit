@@ -10,6 +10,9 @@ import { shrinkLogo } from "@/lib/logo";
 import { loadMastery } from "@/lib/training";
 
 const HAIR_NAMES: Record<(typeof HAIRS)[number], string> = { fade: "Fade", short: "Short", curls: "Curls", afro: "Afro", braids: "Braids", locs: "Locs", bun: "Bun", ponytail: "Ponytail", long: "Long", bald: "Bald" };
+// Coach T, 2026-11-30: black curly and brown curly hair have to be easy to pick. These are one
+// tap. Any other color is still there in the color box.
+const HAIR_COLORS: [string, string][] = [["Black", "#1B1410"], ["Dark brown", "#3B2416"], ["Brown", "#6B4226"], ["Light brown", "#9A6B3F"], ["Blonde", "#D9B45B"], ["Red", "#A6452A"], ["Gray", "#9CA3AF"]];
 const SKIN_NAMES = ["Tone 1", "Tone 2", "Tone 3", "Tone 4", "Tone 5", "Tone 6"];
 
 // My Player: who is training on this device. Each athlete has their own separate progress,
@@ -126,10 +129,18 @@ export default function PlayerHub() {
                 </button>
               </div>
             </fieldset>
+            <fieldset>
+              <legend className="label text-btc-orange">Hair color</legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {HAIR_COLORS.map(([name, hex]) => (
+                  <button key={hex} type="button" onClick={() => setLook({ hairColor: hex })} aria-label={`${name} hair`} aria-pressed={look.hairColor === hex} className={`${swatch} ${look.hairColor === hex ? "border-btc-orange" : "border-white/25"}`} style={{ background: hex }} />
+                ))}
+              </div>
+            </fieldset>
             <div className="grid gap-3 sm:grid-cols-3">
               {(
                 [
-                  ["hairColor", "Hair color"],
+                  ["hairColor", "Any hair color"],
                   ["c1", "Jersey color"],
                   ["c2", "Trim and number color"],
                 ] as const

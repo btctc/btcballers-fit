@@ -24,11 +24,46 @@ function detect(): Device {
   return "other";
 }
 
-const guides: { id: Device; name: string; steps: string[] }[] = [
+// The buttons an iPhone shows, drawn here so the athlete knows what to look for.
+type Icon = "dots" | "share" | "add";
+type StepLine = string | { icon: Icon; text: string };
+function StepIcon({ icon }: { icon: Icon }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-9 w-9 shrink-0 border border-white/25 bg-white/10 p-1.5 text-btc-white" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {icon === "dots" ? (
+        <g fill="currentColor" stroke="none">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </g>
+      ) : icon === "share" ? (
+        <>
+          <path d="M12 15V3" />
+          <path d="M8 7l4-4 4 4" />
+          <path d="M6 11H5v9h14v-9h-1" />
+        </>
+      ) : (
+        <>
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <path d="M12 8v8M8 12h8" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const guides: { id: Device; name: string; steps: StepLine[] }[] = [
   {
     id: "ios",
     name: "iPhone and iPad",
-    steps: ["Open this page in Safari.", "Tap the Share button. It is the square with an arrow pointing up.", "Scroll down and tap Add to Home Screen.", "Tap Add. BTC Ballers IQ is now on your home screen."],
+    // Coach T installed it on his iPhone on 2026-11-30: three dots, then Share, then scroll.
+    // Older iPhones show the Share button in the bar already, so step 1 is skipped there.
+    steps: [
+      { icon: "dots", text: "In Safari, tap the three dots at the bottom right. No dots? Go to step 2." },
+      { icon: "share", text: "Tap Share. It is the square with an arrow pointing up." },
+      { icon: "add", text: "Scroll down the list and tap Add to Home Screen." },
+      "Tap Add at the top right. BTC Ballers IQ is now on your home screen. Open it from there.",
+    ],
   },
   {
     id: "android",
@@ -47,15 +82,19 @@ const guides: { id: Device; name: string; steps: string[] }[] = [
   },
 ];
 
-function Steps({ steps }: { steps: string[] }) {
+function Steps({ steps }: { steps: StepLine[] }) {
   return (
-    <ol className="mt-3 space-y-2">
-      {steps.map((s, i) => (
-        <li key={s} className="flex gap-3 text-base leading-relaxed text-btc-white/90">
-          <span className="mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-btc-orange text-sm font-semibold text-btc-orange">{i + 1}</span>
-          <span>{s}</span>
-        </li>
-      ))}
+    <ol className="mt-3 space-y-3">
+      {steps.map((s, i) => {
+        const text = typeof s === "string" ? s : s.text;
+        return (
+          <li key={text} className="flex items-start gap-3 text-base leading-relaxed text-btc-white/90">
+            <span className="mono mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center border border-btc-orange text-sm font-semibold text-btc-orange">{i + 1}</span>
+            {typeof s === "string" ? null : <StepIcon icon={s.icon} />}
+            <span>{text}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -144,6 +183,7 @@ export default function InstallGuide() {
           <>
             <div className="label text-btc-orange">On this device</div>
             <h2 className="display mt-1 text-3xl">{mine.name}</h2>
+            {device === "ios" ? <p className="mt-2 text-base text-btc-white/80">Four taps, one time. Apple does not let a website install itself with one button.</p> : null}
             <Steps steps={mine.steps} />
           </>
         ) : (
