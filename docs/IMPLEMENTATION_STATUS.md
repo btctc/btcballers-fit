@@ -2,6 +2,52 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## Where things stand right now
+
+Written 2026-11-29 at working-branch commit `b49551d`. **This section is the current truth.**
+The sections under it are the history of how we got here and are not kept up to date line by line.
+
+| Thing | State |
+| --- | --- |
+| Live site (`main`) | Commit `8dc1eba`: everything through "ATO is a tag, not a tab". |
+| Working branch (`phase-1-knowledge`) | Commit `b49551d`: adds browser tests and hides the quote bar during a game on phones. On a preview, not live. |
+| `develop` | Level with `main` at `8dc1eba`. |
+| Workflow | Work goes to `phase-1-knowledge`, Coach T looks at the preview, then fast-forwards `main` and `develop` himself. Claude never commits, pushes or deploys. |
+| CI | Runs on `main`, `develop`, `phase-*` and pull requests. Two jobs: `check` (types, lint, unit tests, build, advisories, secret scan) and `browser` (Playwright). The secret scan matching itself was fixed 2026-11-29. |
+| Unit and content tests | 1,507 pass (`npm test`). Mostly content and consistency checks across 101 possessions. |
+| Browser tests | 17 tests at a phone size and a laptop size: 33 pass, 1 skipped on purpose (`npx playwright test`). Run by Coach T on his Mac and in the build container. |
+| Lint | 0 errors, 20 known warnings. |
+| Repo | Public. Not changed. |
+| Hosting | Vercel Hobby. Vercel restricts Hobby to non-commercial personal use. Coach T has chosen to wait on Pro. |
+
+### What an athlete can do today (live)
+
+- **IQ Game:** seven levels, a Film Room level with lettered blue choices, and Today's Training (Quick, Standard, Long) built from what is due, weak and new.
+- **5 on 5:** 33 plays in four tabs (Half court, Early offense, BLOB, Coverages), 101 reads, a read clock with seven modes, a start pause and a pulsing ball.
+- **Pick and Roll Lab:** six coverages, seven choices always written out, tap targets in blue, a shot clock (30 for Rookie, 24 for Sixth Man), five decision grades.
+- **Study hall:** 171 terms with search.
+- **My progress:** answers, accuracy, read time, what to train today, what you know, what keeps beating you. Saved on the device only.
+
+### What is true under the hood
+
+- One mastery system: right on four separate occasions over more than a week. Saved on its own, so it does not vanish when old history is dropped. Older IQ Game progress was carried over as "learning".
+- Every answer is saved with its grade, the choice made, the time taken and whether it was a real attempt or a replay. Replays never count.
+- A lab read credits that coverage. A 5 on 5 read credits the action the play is named for.
+- The lab screen runs any lab described as data.
+- 3D is built and switched off (`SHOW_3D = false`).
+
+### Known gaps, honestly
+
+- Saved records use concept names, not permanent IDs. Definitions still live in two files (`quiz.ts` and `playbookGlossary.ts`) beside the registry.
+- Today's Training is vocabulary only. No lab or 5 on 5 reads are mixed in.
+- Mastery is one measure. It does not separate recognizing from applying.
+- The open-shooter rule is a floor, not basketball truth. Plays where it fires should have that defender redrawn.
+- Player facing direction is not in the data.
+- No nickname profiles, no export or import, no per-concept pages, no placement test.
+- The Film Room cuts off the last choice on a very short laptop window (about 557 px tall).
+- Nothing has been timed for performance since the pages were split.
+- Movement was measured by script for every screen, but only about 30 of 101 reads were looked at by eye, and none are approved by Coach T as plays.
+
 ## Phase 0: closed
 
 `develop` is on GitHub at `739d796`. CI is green (confirmed by Coach T). The Vercel preview built

@@ -12,14 +12,14 @@ Last filled in: 2026-11-29, Phase 0.
 | # | Criterion | How it is checked | Status | Evidence |
 | --- | --- | --- | --- | --- |
 | E1 | Type check passes | `npm run typecheck` | Yes | Run 2026-11-29 |
-| E2 | Lint has 0 errors | `npm run lint` | Yes | 0 errors, 21 warnings |
-| E3 | Lint has 0 warnings | `npm run lint` | No | 21 open |
-| E4 | All tests pass | `npm test` | Yes | 1,326 of 1,326 |
+| E2 | Lint has 0 errors | `npm run lint` | Yes | 0 errors, 20 warnings |
+| E3 | Lint has 0 warnings | `npm run lint` | No | 20 open |
+| E4 | All tests pass | `npm test` | Yes | 1,507 of 1,507 at `b49551d` |
 | E5 | Production build passes with no network | `npm run build` | Yes | Run 2026-11-29 |
 | E6 | 0 known advisories | `npm audit` | Yes | 0 found |
-| E7 | CI runs on every pull request | GitHub Actions tab | Yes | Coach T confirmed green on `develop`, 2026-11-29 |
-| E8 | No secrets in the repo | CI secret scan | Not yet | Same scan run by hand: clean |
-| E9 | Browser tests run in CI | Playwright job | No | Planned for Phase 2 |
+| E7 | CI runs on every push and pull request | GitHub Actions tab | Yes | `main`, `develop`, `phase-*`. Coach T confirmed green 2026-11-29 |
+| E8 | No secrets in the repo | CI secret scan | Yes | The scan used to match its own patterns. Fixed 2026-11-29 and tested with planted fake keys |
+| E9 | Browser tests run in CI | Playwright job | Yes | 17 tests at two screen sizes: 33 pass, 1 skipped on purpose |
 | E10 | No console errors on any page | Browser script | Yes | 5 pages, 2 screen sizes |
 
 ## Product and UX
@@ -31,7 +31,7 @@ Last filled in: 2026-11-29, Phase 0.
 | U3 | Accessibility scan has 0 violations | axe, WCAG 2 AA | No | 4 contrast items on Playbook |
 | U4 | Playbook lab performance 90 or higher | Lighthouse phone | Yes | 95 and 99 |
 | U5 | Home lab performance 90 or higher | Lighthouse phone | No | 68 and 73 |
-| U6 | Checked on a real iPhone | Coach T or a tester | Not yet | |
+| U6 | Checked on a real iPhone | Coach T or a tester | Partly | Coach T found and reported five layout problems on his iPhone on 2026-11-29. All five are fixed and covered by browser tests. No full pass yet |
 | U7 | A new athlete can start a game without help | Watch 3 kids try it | Not yet | |
 
 ## Basketball content
@@ -46,7 +46,7 @@ Last filled in: 2026-11-29, Phase 0.
 | B6 | No real player or team names in game content | Content tests | Yes | Word list check only |
 | B7 | Every concept has two sources recorded | Phase 1 data | No | Sources are not stored per concept yet |
 | B8 | Plays approved by Coach T | Coach T | 0 of 33 | |
-| B9 | Concepts taken through a review batch with Coach T | Review files | 140 of 170 | Batches 1 to 7 closed. No Coach-approved tag is used, at his request. |
+| B9 | Concepts taken through a review batch with Coach T | Review files | 140 of 171 | Batches 1 to 7 closed. No Coach-approved tag is used, at his request. |
 
 ## Business readiness
 

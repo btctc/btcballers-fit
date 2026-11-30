@@ -12,14 +12,14 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | --- | --- | --- |
 | 1 | All 171 terms reviewed against sources and Coach T's rulings | 140 reviewed, batches 1 to 7 closed. Screen Away added as a new term. 33 terms left. |
 | 2 | Lab grades reviewed by Coach T | Done 2026-11-29. Still to build from it: a teammate flashing to the middle against the Blitz. |
-| 3 | Clock modes: Study, Rookie 12s, Sixth Man 10s, Starter 8s, Captain 6s, All-Star 4s, Hall of Fame 3s | Built for 5 on 5. Sentence answers never go below 5 seconds, because they have to be read. In the lab too, at the full speeds (All-Star 4s, Hall of Fame 3s). |
-| 4 | Accuracy and decision time tracked separately | Built. Every answer in the IQ Game, 5 on 5 and the lab is saved on the device, tagged with the concepts it tests. |
-| 5 | Mastery per concept: recognize, understand, apply, retain over time | First version built. Mastered means right on four separate occasions over more than a week. It does not yet separate recognize, understand and apply. |
-| 6 | Spaced repetition: bring back what an athlete is about to forget | Built. A concept comes back after 1, 3, 7, 14 and 30 days. A miss sends it back to the start. The games do not yet pick questions from what is due. |
-| 7 | Athlete dashboard: what I know, what I am forgetting, what I struggle with, what to do today | First version built at `/progress`: answers, accuracy, read time, out of time, what to train today, what you know, what keeps beating you. No rating number, no improvement-over-time chart, no nickname yet. |
+| 3 | Clock modes: Study, Rookie, Sixth Man, Starter, Captain, All-Star, Hall of Fame | Done. 5 on 5: 12, 10, 8, 6, 5, 5 seconds (sentence answers never go below 5). Lab shot clock: 30, 24, 14, 10, 6, 4. |
+| 4 | Accuracy and decision time tracked separately | Done. Every answer is saved with its grade, the choice, the time, and whether it was a real attempt or a replay. |
+| 5 | Mastery per concept: recognize, understand, apply, retain over time | One system, saved on its own. Mastered means right on four separate occasions over more than a week. It does not yet separate recognize, understand and apply. |
+| 6 | Spaced repetition: bring back what an athlete is about to forget | Done for vocabulary: Today's Training asks what is due first. Lab and 5 on 5 reads are not scheduled yet. |
+| 7 | Athlete dashboard: what I know, what I am forgetting, what I struggle with, what to do today | First version live at `/progress`, with a button that starts today's training. No rating number, no improvement chart, no nickname yet. |
 | 8 | Side pick and roll lab (Ice / Down, reject) | Not started |
 | 9 | Pindown lab (trail, top lock, switch) | Not started |
-| 10 | A cheap way to add a lab, so each new one is content, not new code | Not started. Do it while building 8 and 9. |
+| 10 | A cheap way to add a lab, so each new one is content, not new code | Done. The lab screen runs any lab described as data. |
 | 11 | A page per concept with a link that can be shared | Not started |
 | 12 | Related concepts and "learn this first" links | Partly. The registry has `related`. No prerequisites yet. |
 | 13 | Common mistake analysis: which wrong answer, against which coverage | Not started. The data is being saved from today. |
@@ -27,7 +27,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | 15 | Court Vision exercises (find the open player, find the help) | Not started |
 | 16 | Situational basketball (time, score, fouls) | Not started. Needs Coach T's content. |
 | 17 | Progress export and import as a file, checked before it is read | Not started |
-| 18 | Tested on real phones | Not done. Everything so far is a simulated browser. |
+| 18 | Tested on real phones | Partly. Coach T tests on his iPhone and has found five problems, all fixed. Browser tests now run at a phone size on every push. |
 
 ## Labs after the first three
 
