@@ -96,3 +96,20 @@ Screens where nobody passes within about 4 feet, checked one by one:
 - Loose, about 4 feet, to tighten in batch 3: Horns Flare Dive, Spain, Flare the Flarer, Peja, Box Lob, Elevator.
 
 Line BLOB (Coach T, 2026-11-29): it had no screen in it. Now 4 turns and screens the defender on 5, 5 steps to the ball, and 4 cuts to the opposite block. Reads: defender caught on the screen (5 open), defender fights over and gets in front while the corner defender sinks (2 open in the corner), the two defenders switch (4 open on the other block).
+
+## Batch 3, 2026-11-29: cutters running wide of the screen
+
+| Play | What was wrong | Fix |
+| --- | --- | --- |
+| Horns Flare Dive | 1 passed about 4 ft above 4's ball screen, and 4 faded about 4 ft off 5's flare | 4 screens higher, so 1 comes off his shoulder. 5 sets the flare higher, so 4 fades right behind it. |
+| Spain | 1 passed about 4 ft above the ball screen, and 5's roll clipped the back screener | 5 screens higher. 5 rolls a step wider around 2. |
+| Flare the Flarer | 2 faded a little wide of 5's flare, and the caught defender stood on top of the screener | 5 sets the flare higher. The caught defender stands beside the screen. |
+| Peja | 3 cut about 3.5 ft off 2's back screen | 2 sets the back screen a step lower and wider, so 3 rubs off it. |
+
+Checked and left alone:
+- Box Lob: the measurement was a timing artifact. 2 cuts right off 4's back screen.
+- Elevator: 2 runs between 4 and 5 before the doors close. That gap is the play.
+- Floppy read 1 and Stagger Slip read 2: about a foot off the screener, which is shoulder to shoulder.
+
+Every screen in the 5 on 5 has now been measured. What a script cannot judge is still open:
+whether each cut is the cut Coach T teaches.
