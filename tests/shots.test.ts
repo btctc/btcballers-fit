@@ -76,8 +76,8 @@ describe("streak, best day, goal and milestones", () => {
   it("keeps the daily goal sensible", () => {
     expect(setGoal(EMPTY_SHOTS, 400).goal).toBe(400);
     expect(setGoal(EMPTY_SHOTS, 999999).goal).toBe(5000);
-    expect(setGoal(EMPTY_SHOTS, -5).goal).toBe(250);
-    expect(setGoal(EMPTY_SHOTS, Number.NaN).goal).toBe(250);
+    expect(setGoal(EMPTY_SHOTS, -5).goal).toBe(150);
+    expect(setGoal(EMPTY_SHOTS, Number.NaN).goal).toBe(150);
   });
   it("names the next career milestone", () => {
     expect(nextMilestone(0)).toBe(100);
@@ -137,7 +137,7 @@ describe("saved and loaded records", () => {
     );
     expect(s.entries.map((e) => e.id)).toEqual(["ok-1"]);
     expect(s.checkins[D].map((c) => c.f)).toEqual(["happy"]);
-    expect(s.goal).toBe(250);
+    expect(s.goal).toBe(150);
     expect(JSON.stringify(s)).not.toContain("<");
     for (const bad of ["nope", "null", "[]", JSON.stringify({ v: 9, entries: [] })]) expect(parseShots(bad)).toEqual(EMPTY_SHOTS);
   });

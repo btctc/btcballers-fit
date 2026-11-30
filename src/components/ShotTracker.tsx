@@ -1,6 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import { accentFor } from "@/lib/colors";
+import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   addCheckIn,
@@ -60,6 +64,22 @@ export default function ShotTracker() {
   const [feel, setFeel] = useState<Feel | null>(null);
   const [why, setWhy] = useState("");
   const [typed, setTyped] = useState<Partial<Record<ShotCat, string>>>({});
+  // The daily goal is typed freely and saved when the athlete leaves the box. Saving on every
+  // key press put the old number back the moment the box was emptied.
+  const [goalText, setGoalText] = useState<string | null>(null);
+  const saveGoal = () => {
+    const typed = Number(goalText);
+    if (goalText !== null && goalText !== "" && typed >= 1) change((now) => setGoal(now, typed));
+    setGoalText(null);
+  };
+  // who is training, and their colors
+  const profiles = useSyncExternalStore(onProfileChange, profilesRaw, () => "");
+  const me = useMemo(() => {
+    const r = parseRegistry(profiles || null);
+    return r.profiles.find((p) => p.id === r.active) ?? r.profiles[0];
+  }, [profiles]);
+  const look = me.look ?? DEFAULT_LOOK;
+  const paint = useMemo(() => accentFor(look), [look]);
   const feelBox = useRef<HTMLElement>(null);
   // Coach T, 2026-11-30: tapping Check in brings the faces to the top, so all 30 are on screen.
   const openFeel = () => {
@@ -131,7 +151,7 @@ export default function ShotTracker() {
           ? "Goal done. Everything from here is extra work."
           : `${n(goal - total)} more to hit today's goal.`;
 
-  const small = "min-h-[2.75rem] border border-white/25 px-3 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange disabled:opacity-40";
+  const small = "min-h-[2.75rem] border border-white/25 px-3 text-base font-semibold transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] disabled:opacity-40";
 
   const saveCheckIn = () => {
     if (!feel) return;
@@ -159,32 +179,39 @@ export default function ShotTracker() {
   };
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="label hidden text-btc-orange sm:block">Shot tracker</div>
-          <h1 className="display text-3xl sm:mt-1 sm:text-4xl md:text-6xl">Makes.</h1>
+    // Coach T, 2026-11-30: this page wears the athlete's jersey colors and opens with their card.
+    <div style={{ "--accent": paint.accent, "--accent-ink": paint.ink, "--accent-soft": `color-mix(in srgb, ${paint.accent} 14%, transparent)` } as React.CSSProperties}>
+      <div className="flex items-center gap-3 border-2 bg-white px-2 py-1 text-btc-black sm:px-4 sm:py-2" style={{ borderColor: look.c1 }} data-testid="shots-card">
+        <Link href="/player" aria-label={`My Player: ${me.name}`} className="shrink-0">
+          <Avatar look={look} number="" face className="h-11 w-11 rounded-full sm:h-16 sm:w-16" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-semibold leading-tight">
+            {me.name}
+            {me.number ? <span className="mono ml-1.5 px-1 text-xs font-bold" style={{ background: look.c1, color: look.c2 }}>#{me.number}</span> : null}
+          </div>
+          <h1 className="display text-2xl leading-none sm:text-4xl md:text-5xl">Makes.</h1>
         </div>
-        <div className="flex items-center gap-2 text-base">
-          <span className="mono text-2xl text-btc-orange">{run}</span>
-          <span className="text-btc-white/75">{run === 1 ? "day in a row" : "days in a row"}</span>
+        <div className="shrink-0 text-right leading-tight">
+          <div className="mono text-2xl font-bold">{run}</div>
+          <div className="text-xs text-btc-black/70">{run === 1 ? "day in a row" : "days in a row"}</div>
         </div>
       </div>
 
       {/* which day */}
       <div className="mt-2 flex items-center justify-between gap-2 border border-white/15 bg-btc-black px-2 py-0.5 sm:mt-4 sm:py-1.5">
-        <button type="button" onClick={() => setDay(shiftDay(day, -1))} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-btc-orange" aria-label="The day before">
+        <button type="button" onClick={() => setDay(shiftDay(day, -1))} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-[var(--accent)]" aria-label="The day before">
           ‹
         </button>
         <div className="text-center">
           <div className="text-lg font-semibold">{nice(day, today)}</div>
           {day !== today ? (
-            <button type="button" onClick={() => setDay(today)} className="text-sm text-btc-orange underline underline-offset-4">
+            <button type="button" onClick={() => setDay(today)} className="text-sm text-[var(--accent)] underline underline-offset-4">
               Back to today
             </button>
           ) : null}
         </div>
-        <button type="button" onClick={() => setDay(shiftDay(day, 1))} disabled={day >= today} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-btc-orange disabled:opacity-30" aria-label="The day after">
+        <button type="button" onClick={() => setDay(shiftDay(day, 1))} disabled={day >= today} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-[var(--accent)] disabled:opacity-30" aria-label="The day after">
           ›
         </button>
       </div>
@@ -193,7 +220,7 @@ export default function ShotTracker() {
       <div className="mt-2 border border-white/15 bg-btc-black p-3 sm:mt-3 sm:p-4">
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <span className="display text-5xl text-btc-orange sm:text-6xl" aria-live="polite">
+            <span className="display text-5xl text-[var(--accent)] sm:text-6xl" aria-live="polite">
               {n(total)}
             </span>
             <span className="label ml-2">makes</span>
@@ -206,7 +233,7 @@ export default function ShotTracker() {
         {focus ? (
           <>
             <p className="mt-1 text-base font-semibold">
-              <span className="label mr-2 text-btc-orange">Focus</span>
+              <span className="label mr-2 text-[var(--accent)]">Focus</span>
               {focusLine(focus, made[focus.cat], total, goal)}
             </p>
             <p className="mt-0.5 text-sm text-btc-white/70">Why: {focus.why}</p>
@@ -215,17 +242,25 @@ export default function ShotTracker() {
           <p className="mt-1 text-base font-semibold">{pep}</p>
         )}
         <div className="mt-2 h-2 bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(total, goal)} aria-label="Daily goal">
-          <div className={`h-full ${total >= goal ? "bg-emerald-400" : "bg-btc-orange"}`} style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
+          <div className={`h-full ${total >= goal ? "bg-emerald-400" : "bg-[var(--accent)]"}`} style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
         </div>
         <label className="mt-2 flex items-center gap-2 text-sm text-btc-white/75">
           {n(Math.min(total, goal))} of
           <input
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={1}
-            max={5000}
-            value={goal}
-            onChange={(e) => change((now) => setGoal(now, Number(e.target.value)))}
+            pattern="[0-9]*"
+            maxLength={4}
+            value={goalText ?? String(goal)}
+            onFocus={(e) => {
+              setGoalText(String(goal));
+              e.target.select(); // typing replaces the old number, so a goal can start with any digit
+            }}
+            onChange={(e) => setGoalText(e.target.value.replace(/\D/g, "").slice(0, 4))}
+            onBlur={saveGoal}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            }}
             className="mono h-9 w-20 border border-white/25 bg-btc-black px-2 text-center text-base text-btc-white"
             aria-label="Daily goal"
           />
@@ -246,7 +281,7 @@ export default function ShotTracker() {
               </div>
               {locked ? (
                 <p className="mt-2 text-sm leading-snug text-btc-white/70">
-                  <span className="label mr-2 text-btc-orange">Locked</span>
+                  <span className="label mr-2 text-[var(--accent)]">Locked</span>
                   {n(UNLOCK_AT - road)} more mid-range and free throw makes to unlock threes.
                 </p>
               ) : (
@@ -254,7 +289,7 @@ export default function ShotTracker() {
                   {/* Coach T, 2026-11-30: makes come in bunches. Start at 5, and let me type a number. */}
                   <div className="mt-2 grid grid-cols-4 gap-1.5">
                     {QUICK.map((q) => (
-                      <button key={q} type="button" onClick={() => bump(c.id, q)} className="min-h-[3.25rem] bg-btc-orange text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white" aria-label={`Add ${q} ${c.label}`}>
+                      <button key={q} type="button" onClick={() => bump(c.id, q)} className="min-h-[3.25rem] bg-[var(--accent)] text-lg font-semibold text-[var(--accent-ink)] transition-colors duration-150 hover:opacity-85" aria-label={`Add ${q} ${c.label}`}>
                         +{q}
                       </button>
                     ))}
@@ -282,9 +317,9 @@ export default function ShotTracker() {
                         value={typed[c.id] ?? ""}
                         onChange={(e) => setTyped((t) => ({ ...t, [c.id]: e.target.value }))}
                         aria-label={`The right total for ${c.label} on this day`}
-                        className="mono min-h-[2.75rem] w-full min-w-0 border-2 border-btc-orange bg-btc-black px-3 text-base text-btc-white"
+                        className="mono min-h-[2.75rem] w-full min-w-0 border-2 border-[var(--accent)] bg-btc-black px-3 text-base text-btc-white"
                       />
-                      <button type="submit" className="min-h-[2.75rem] bg-btc-orange px-3 text-base font-semibold text-btc-black" aria-label={`Set the ${c.label} total`}>
+                      <button type="submit" className="min-h-[2.75rem] bg-[var(--accent)] px-3 text-base font-semibold text-[var(--accent-ink)]" aria-label={`Set the ${c.label} total`}>
                         Set total
                       </button>
                       <button
@@ -349,7 +384,7 @@ export default function ShotTracker() {
       </p>
 
       {/* how the session felt. Kept on this device. */}
-      <section ref={feelBox} className={`mt-3 scroll-mt-12 border-2 border-btc-orange bg-btc-orange/10 ${asking ? "p-3" : "p-4"}`}>
+      <section ref={feelBox} className={`mt-3 scroll-mt-12 border-2 border-[var(--accent)] bg-[var(--accent-soft)] ${asking ? "p-3" : "p-4"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="display text-2xl sm:text-3xl">How do I feel?</h2>
@@ -357,7 +392,7 @@ export default function ShotTracker() {
             {asking ? null : <p className="mt-1 text-sm text-btc-white/80">Check in after your session. It stays on this device. Nobody is sent it.</p>}
           </div>
           {asking ? null : (
-            <button type="button" onClick={openFeel} className="min-h-[3rem] bg-btc-orange px-6 text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white">
+            <button type="button" onClick={openFeel} className="min-h-[3rem] bg-[var(--accent)] px-6 text-lg font-semibold text-[var(--accent-ink)] transition-colors duration-150 hover:opacity-85">
               Check in
             </button>
           )}
@@ -367,7 +402,7 @@ export default function ShotTracker() {
             <p className="text-base font-semibold">Pick the face that fits best. No wrong answers.</p>
             <div className="feel-grid mt-1 grid grid-cols-5 gap-x-1 gap-y-0.5 sm:grid-cols-6 md:grid-cols-10" role="radiogroup" aria-label="How I feel">
               {FEELS.map((f, i) => (
-                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`feel-face flex min-w-0 flex-col items-center gap-0.5 border px-0.5 py-1 ${feel === f ? "is-picked border-btc-orange bg-btc-orange/20" : "border-transparent hover:border-white/30"}`} style={{ animationDelay: `${i * 18}ms` }}>
+                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`feel-face flex min-w-0 flex-col items-center gap-0.5 border px-0.5 py-1 ${feel === f ? "is-picked border-[var(--accent)] bg-[var(--accent-soft)]" : "border-transparent hover:border-white/30"}`} style={{ animationDelay: `${i * 18}ms` }}>
                   <Image src={`/faces/${f}.png`} alt="" width={160} height={160} sizes="64px" quality={75} className="h-12 w-12" style={{ animationDelay: `${(i % 7) * -0.45}s` }} />
                   {/* the whole word always shows. Long words get slightly smaller letters instead of being cut. */}
                   <span className={`whitespace-nowrap text-center leading-tight tracking-tight ${f.length > 9 ? "text-[0.58rem]" : "text-[0.68rem]"}`}>{f}</span>
@@ -379,7 +414,7 @@ export default function ShotTracker() {
             </label>
             <textarea id="why" rows={2} maxLength={MAX_WHY} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="One sentence is enough." className="mt-1 w-full border border-white/25 bg-btc-black p-3 text-base text-btc-white" />
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={saveCheckIn} disabled={!feel || why.trim().length < 2} className="min-h-[2.75rem] bg-btc-orange px-5 text-base font-semibold text-btc-black disabled:opacity-40">
+              <button type="button" onClick={saveCheckIn} disabled={!feel || why.trim().length < 2} className="min-h-[2.75rem] bg-[var(--accent)] px-5 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-40">
                 Save check-in
               </button>
               <button
@@ -405,7 +440,7 @@ export default function ShotTracker() {
                   <div className="text-base font-semibold capitalize">{c.f}</div>
                   <div className="break-words text-sm text-btc-white/75">{c.why}</div>
                 </div>
-                <button type="button" onClick={() => change((now) => removeCheckIn(now, day, c.at))} className="min-h-[2.75rem] shrink-0 px-2 text-sm text-btc-white/65 underline underline-offset-4 hover:text-btc-orange" aria-label={`Remove the ${c.f} check-in`}>
+                <button type="button" onClick={() => change((now) => removeCheckIn(now, day, c.at))} className="min-h-[2.75rem] shrink-0 px-2 text-sm text-btc-white/65 underline underline-offset-4 hover:text-[var(--accent)]" aria-label={`Remove the ${c.f} check-in`}>
                   Remove
                 </button>
               </li>
@@ -417,19 +452,19 @@ export default function ShotTracker() {
       {/* the road to the three-point line, and the career numbers */}
       <section className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="border border-white/15 bg-btc-black p-4">
-          <h2 className="label text-btc-orange">{unlocked ? "Threes unlocked" : "Road to the three-point line"}</h2>
+          <h2 className="label text-[var(--accent)]">{unlocked ? "Threes unlocked" : "Road to the three-point line"}</h2>
           <p className="mt-1 text-lg font-semibold">
-            <span className="mono text-btc-orange">{n(Math.min(road, UNLOCK_AT))}</span> of {n(UNLOCK_AT)} mid-range and free throw makes
+            <span className="mono text-[var(--accent)]">{n(Math.min(road, UNLOCK_AT))}</span> of {n(UNLOCK_AT)} mid-range and free throw makes
           </p>
           <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
-            <div className="h-full bg-btc-orange" style={{ width: `${Math.min(100, (road / UNLOCK_AT) * 100)}%` }} />
+            <div className="h-full bg-[var(--accent)]" style={{ width: `${Math.min(100, (road / UNLOCK_AT) * 100)}%` }} />
           </div>
           <p className="mt-2 text-sm text-btc-white/65">Layups and floaters count toward your total, not toward this.</p>
         </div>
         <div className="border border-white/15 bg-btc-black p-4">
-          <h2 className="label text-btc-orange">Career</h2>
+          <h2 className="label text-[var(--accent)]">Career</h2>
           <p className="mt-1 text-lg font-semibold">
-            <span className="mono text-btc-orange">{n(all.total)}</span> makes
+            <span className="mono text-[var(--accent)]">{n(all.total)}</span> makes
             {next ? <span className="text-btc-white/70">. Next milestone: {n(next)}.</span> : null}
           </p>
           <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-btc-white/80">
@@ -450,7 +485,7 @@ export default function ShotTracker() {
 
       <section className="mt-4 text-sm text-btc-white/65">
         <p>Makes are saved on this device and are part of your backup file on My progress.</p>
-        <button type="button" onClick={() => picker.current?.click()} className="mt-1 underline underline-offset-4 hover:text-btc-orange">
+        <button type="button" onClick={() => picker.current?.click()} className="mt-1 underline underline-offset-4 hover:text-[var(--accent)]">
           Bring in makes from the old shot tracker
         </button>
         <input

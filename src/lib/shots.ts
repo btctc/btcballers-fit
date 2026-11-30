@@ -31,7 +31,7 @@ const CAT_IDS = SHOT_CATS.map((c) => c.id) as readonly string[];
 // count toward it (ruled 2026-11-30).
 export const UNLOCK_AT = 5000;
 export const UNLOCK_CATS: ShotCat[] = ["mid", "ft"];
-export const DEFAULT_GOAL = 250;
+export const DEFAULT_GOAL = 150; // Coach T, 2026-11-30: start at 150 a day. The athlete can change it from there.
 export const MAX_GOAL = 5000;
 export const MAX_DAY = 20_000; // more than anyone makes in a day. Stops a typo or a bad file.
 export const MILESTONES = [100, 500, 1000, 2500, 5000, 10_000, 25_000, 50_000, 100_000];

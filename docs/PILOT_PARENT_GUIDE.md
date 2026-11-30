@@ -14,7 +14,7 @@ Thank you for helping test BTC Ballers IQ. It is basketball IQ training from Coa
 2. Put it on the home screen. It is free and there is no app store.
    - **iPhone or iPad (Safari):** tap the three dots at the bottom right, tap **Share**, scroll down and tap **Add to Home Screen**, then tap **Add**. On an older iPhone the Share button is already in the bar.
    - **Android (Chrome):** tap **Install the app** at the bottom of the page, then **Install**.
-3. Tap the player box at the top of the screen. Set a **nickname** and **jersey number**, then tap **Design my player** to build the avatar. Please use a nickname, not a full name. A team logo can be added too. It stays on the device.
+3. Tap **Start** on the "Make your player" box at the top of Today. Set a **nickname** and **jersey number**, and build the avatar. Please use a nickname, not a full name. A team logo can be added too. It stays on the device.
 4. Tap **Today** and start Today's Training.
 
 Sharing one device between brothers and sisters? On My Player, tap **Add a player** for each athlete. Each one keeps their own progress.

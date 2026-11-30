@@ -27,10 +27,10 @@ test.describe("Shot tracker", () => {
 
   test("today's focus says why, and never reads as the whole workout", async ({ page }) => {
     await fresh(page, "/shots");
-    await expect(page.getByText("Start with 25 free throws. That is part of your 250, not instead of it.")).toBeVisible();
+    await expect(page.getByText("Start with 25 free throws. That is part of your 150, not instead of it.")).toBeVisible();
     await expect(page.getByText("No makes logged yet, so there is nothing to go on. Start with free throws.")).toBeVisible();
     await page.getByRole("button", { name: "Add 25 Free throws" }).click();
-    await expect(page.getByText("Focus done. Keep going: 225 more to hit today's goal.")).toBeVisible();
+    await expect(page.getByText("Focus done. Keep going: 125 more to hit today's goal.")).toBeVisible();
   });
 
   test("a read missed in the Lab becomes the focus", async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe("Shot tracker", () => {
     expect(total(s, "ft")).toBe(0);
     expect(s.entries).toHaveLength(4); // 37, 25, 5, and the undo, each kept with its own id
     expect(new Set(s.entries.map((e: Entry) => e.id)).size).toBe(4);
-    await expect(page.getByText("188 to go")).toBeVisible(); // the goal stays in front of them
+    await expect(page.getByText("88 to go")).toBeVisible(); // the goal stays in front of them
   });
 
   test("threes stay locked until 5,000 mid-range and free throw makes, and layups do not count", async ({ page }) => {
@@ -135,7 +135,7 @@ test.describe("Shot tracker", () => {
     await expect(box).toHaveValue("500"); // starts from what is there
     await box.fill("50");
     await page.getByRole("button", { name: "Set the Mid-range total" }).click();
-    await expect(page.getByText("200 to go")).toBeVisible();
+    await expect(page.getByText("100 to go")).toBeVisible();
     await page.reload();
     expect(total(await saved(page), "mid")).toBe(50);
     // and it can go up as well as down, or be cancelled
@@ -174,11 +174,46 @@ test.describe("Shot tracker", () => {
     }
   });
 
+  test("the daily goal starts at 150 and can be changed to any number, including one that starts with 1", async ({ page }) => {
+    await fresh(page, "/shots");
+    const goal = page.locator('input[aria-label="Daily goal"]');
+    await expect(goal).toHaveValue("150");
+    await goal.click();
+    await page.keyboard.press("Backspace"); // the box can be emptied without the old number jumping back
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Backspace");
+    await expect(goal).toHaveValue("");
+    await page.keyboard.type("175");
+    await expect(goal).toHaveValue("175");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("175 to go")).toBeVisible();
+    await page.reload();
+    await expect(page.locator('input[aria-label="Daily goal"]')).toHaveValue("175");
+    expect((await saved(page)).goal).toBe(175);
+    // leaving it empty keeps the goal it had
+    await page.locator('input[aria-label="Daily goal"]').fill("");
+    await page.locator('input[aria-label="Daily goal"]').blur();
+    await expect(page.locator('input[aria-label="Daily goal"]')).toHaveValue("175");
+  });
+
+  test("the page opens with the athlete's card and wears their jersey color", async ({ page }) => {
+    await fresh(page, "/shots", { "btc-profiles-v1": { v: 1, active: "main", profiles: [{ id: "main", name: "Fuego", number: "10", createdAt: 0, look: { skin: 3, hair: "curls", hairColor: "#6B4226", band: false, c1: "#1D4ED8", c2: "#FACC15" } }] } });
+    const card = page.getByTestId("shots-card");
+    await expect(card).toContainText("Fuego");
+    await expect(card).toContainText("#10");
+    await expect(card.locator("svg")).toBeVisible();
+    // blue on black is too dark to read, so the buttons use the gold trim
+    await expect(page.getByRole("button", { name: "Add 5 Mid-range" })).toHaveCSS("background-color", "rgb(250, 204, 21)");
+    // a new athlete with no card yet still gets the app's orange
+    await fresh(page, "/shots");
+    await expect(page.getByRole("button", { name: "Add 5 Mid-range" })).toHaveCSS("background-color", "rgb(247, 147, 26)");
+  });
+
   test("fast taps are all counted", async ({ page }) => {
     await fresh(page, "/shots");
     const plus = page.getByRole("button", { name: "Add 5 Mid-range" });
     await plus.evaluate((b) => { for (let i = 0; i < 12; i++) (b as HTMLButtonElement).click(); }); // twelve taps before the screen can redraw
-    await expect(page.getByText("190 to go")).toBeVisible();
+    await expect(page.getByText("90 to go")).toBeVisible();
     expect(total(await saved(page), "mid")).toBe(60);
   });
 

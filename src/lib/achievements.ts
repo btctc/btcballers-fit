@@ -25,7 +25,7 @@ export type Achievement = { id: string; name: string; group: Group; how: string;
 
 // The IQ Game ladder, bottom to top. Three stars on a level is a clean run.
 export const LADDER = ["rookie", "sixth-man", "starter", "captain", "all-star", "coach"] as const;
-export const BIG_DAY = 250; // makes in one day. The same number as the starting daily goal.
+export const BIG_DAY = 250; // makes in one day. Well past the 150 starting daily goal, so it is a real big day.
 
 type Def = { id: string; name: string; group: Group; how: string; target: number; have: (f: Facts) => number };
 type Facts = {

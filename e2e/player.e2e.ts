@@ -50,7 +50,7 @@ test.describe("My Player", () => {
     await page.goto("/shots");
     await expect(page.getByText(/No makes logged yet/)).toBeVisible();
     await page.getByRole("button", { name: "Add 25 Free throws" }).click();
-    await expect(page.getByText("225 to go")).toBeVisible();
+    await expect(page.getByText("125 to go")).toBeVisible();
     await page.goto("/study/drop");
     await expect(page.getByText("You have not been asked this one yet.")).toBeVisible(); // the first athlete's answers are not here
     await page.goto("/progress");
@@ -169,9 +169,36 @@ test.describe("My Player", () => {
     await page.reload();
     // it sits at the bottom of every training page, next to Install and the website link
     await page.goto("/shots");
-    await expect(page.locator("footer").getByText(/Sharing sends the link, not you\./)).toBeVisible();
+    await expect(page.locator("footer").getByText("Your friend gets the app and starts their own player. Yours stays on your device.")).toBeVisible();
     await page.locator("footer").getByRole("button", { name: "Share the app" }).click();
     await expect(page.getByText("Link copied. Paste it in a text or message.")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training");
+  });
+
+  test("a new athlete is asked once to make their player, and it never blocks training", async ({ page }) => {
+    await fresh(page, "/playbook");
+    const ask = page.getByTestId("make-player");
+    await expect(ask).toContainText("Make your player");
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible(); // training is still right there
+    await ask.getByRole("link", { name: "Start" }).click();
+    await expect(page).toHaveURL(/\/player\?setup=1$/);
+    // the nickname box and the design choices are already open
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey number").fill("10");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("button", { name: "Curls" })).toBeVisible();
+    await page.getByRole("button", { name: "Curls" }).click();
+    await page.goto("/playbook");
+    await expect(page.getByRole("heading", { name: /Today.s training/ })).toBeVisible();
+    await expect(ask).toHaveCount(0); // they have a player now
+  });
+
+  test("Later puts the question away for good", async ({ page }) => {
+    await fresh(page, "/playbook");
+    await page.getByTestId("make-player").getByRole("button", { name: "Later" }).click();
+    await expect(page.getByTestId("make-player")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /Today.s training/ })).toBeVisible();
+    await expect(page.getByTestId("make-player")).toHaveCount(0);
   });
 });

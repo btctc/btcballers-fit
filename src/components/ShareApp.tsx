@@ -26,7 +26,7 @@ export default function ShareApp() {
       <button type="button" onClick={share} className="underline underline-offset-4 hover:text-btc-orange">
         Share the app
       </button>
-      <span className="mt-1 block text-btc-white/60">Sharing sends the link, not you. Your player and progress stay on this device.</span>
+      <span className="mt-1 block text-btc-white/60">Your friend gets the app and starts their own player. Yours stays on your device.</span>
       {note ? (
         <span className="mt-1 block font-semibold text-emerald-300" role="status">
           {note}

@@ -26,6 +26,17 @@ export default function PlayerHub() {
   const [adding, setAdding] = useState<{ name: string; number: string } | null>(null);
   const [note, setNote] = useState("");
   const [styling, setStyling] = useState(false);
+  // arriving from "Make your player" on Today: open the nickname box and the design choices
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("setup") !== "1") return;
+    const id = window.setTimeout(() => {
+      const first = parseRegistry(profilesRaw() || null);
+      const who = first.profiles.find((p) => p.id === first.active) ?? first.profiles[0];
+      setEdit({ name: /^Player \d+$/.test(who.name) ? "" : who.name, number: who.number });
+      setStyling(true);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const [logoNote, setLogoNote] = useState("");
   const logoPicker = useRef<HTMLInputElement>(null);
   // the card's title and badges come from this athlete's own records, read on this device

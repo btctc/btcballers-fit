@@ -17,7 +17,7 @@
 | Badge | How it is earned | Why |
 |---|---|---|
 | First Bucket | Log your first makes | Gets the habit started |
-| 250 Day | 250 makes in one day | Same number as the starting daily goal |
+| 250 Day | 250 makes in one day | Well past the 150 starting daily goal, so it is a real big day |
 | Ten Big Days | 250 or more in a day, on 10 different days | Rewards showing up to shoot, without a streak to protect |
 | 1,000 Makes | 1,000 makes in all | Volume |
 | 10,000 Makes | 10,000 makes in all | Volume |

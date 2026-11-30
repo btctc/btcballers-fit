@@ -161,7 +161,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         <main className="min-h-screen">
           {children}
         </main>
-        <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-sm text-btc-white/60">
+        <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-center text-sm leading-relaxed text-btc-white/60">
           {APP_NAME}. Your progress is saved on this device only.{" "}
           <Link href="/install" className="underline underline-offset-4 hover:text-btc-orange">
             Install the app
