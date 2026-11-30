@@ -1,5 +1,6 @@
 // The concept registry must agree with the files it links to.
 import { describe, expect, it } from "vitest";
+import { CONCEPT_IDS, conceptIdFor } from "@/lib/conceptIds";
 import { concepts, conceptFor, conceptById } from "@/lib/concepts";
 import { allTerms } from "@/lib/quiz";
 import { glossarySections } from "@/lib/playbookGlossary";
@@ -78,5 +79,22 @@ describe("Concept registry", () => {
   it("concepts waiting on Coach T are the ones in an open review batch", () => {
     // No batch is open right now.
     expect(concepts.filter((c) => c.status === "coach-review-required").map((c) => c.id)).toEqual([]);
+  });
+  it("the browser copy of concept IDs matches the registry exactly", () => {
+    // conceptIds.ts is plain data so the games can save progress by permanent ID without loading
+    // the registry. To rebuild it after changing a name or alias, copy every name in the
+    // registry (name, aliases, studyTerm, gameTerm), lower case and without a bracketed part,
+    // pointing at the concept's id.
+    const norm = (s: string) => s.replace(/\s*\(.*\)\s*$/, "").trim().toLowerCase();
+    const want: Record<string, string> = {};
+    for (const c of concepts) for (const n of [c.name, ...c.aliases, c.studyTerm, c.gameTerm]) if (n) want[norm(n)] = c.id;
+    expect(CONCEPT_IDS).toEqual(want);
+  });
+  it("a name, an alias and a Study hall spelling all lead to the same permanent ID", () => {
+    expect(conceptIdFor("Post")).toBe("post");
+    expect(conceptIdFor("Post (Post-Up)")).toBe("post");
+    expect(conceptIdFor("post-up")).toBe("post");
+    expect(conceptIdFor("Ball Side")).toBe("strongside");
+    expect(conceptIdFor("not a real term")).toBeNull();
   });
 });

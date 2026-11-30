@@ -33,7 +33,7 @@ describe("mastery", () => {
   it("gives every concept on a read its credit, and ignores reads with none", () => {
     const both: ReadRecord = { ...read(5), concepts: ["Flare", "Ball screen"] };
     const none: ReadRecord = { ...read(6), concepts: undefined };
-    expect(progressFor([both, none], 10).map((p) => p.concept).sort()).toEqual(["ball screen", "flare"]);
+    expect(progressFor([both, none], 10).map((p) => p.concept).sort()).toEqual(["ball-screen", "flare"]);
   });
 });
 
@@ -99,7 +99,7 @@ describe("the saved mastery record", () => {
   it("treats two spellings of a concept as one", () => {
     const s = [read(0, true, "Ball screen"), read(1 * DAY, true, "Ball Screen")].reduce(record, EMPTY_STORE);
     expect(Object.keys(s.concepts)).toEqual([conceptKey("BALL SCREEN")]);
-    expect(s.concepts["ball screen"].box).toBe(2);
+    expect(s.concepts["ball-screen"].box).toBe(2);
   });
   it("carries over older IQ Game progress once, without handing out mastery", () => {
     const now = 50 * DAY;
@@ -131,5 +131,21 @@ describe("the saved mastery record", () => {
     expect(isLearned(carried.concepts.drop)).toBe(true);
     expect(isLearned(carried.concepts.ice)).toBe(false);
     expect(missedLast(carried.concepts.hedge)).toBe(true);
+  });
+  it("a record saved by name before permanent IDs is moved to the ID, and nothing is lost", () => {
+    const s = (total: number) => ({ box: 1, total, correct: total, lastAt: 5, dueAt: 9 });
+    const moved = parseStore(JSON.stringify({ v: 1, concepts: { "ball screen": s(3), "deep drop": s(2), "low drop": s(5), wing: s(1) } }));
+    expect(Object.keys(moved.concepts).sort()).toEqual(["ball-screen", "low-drop", "wing"]);
+    expect(moved.concepts["low-drop"].total).toBe(5); // two spellings of one concept: the fuller record is kept
+    expect(parseStore(JSON.stringify(moved))).toEqual(moved); // reading it again changes nothing
+  });
+  it("a new answer is saved under the permanent ID, whichever name the game used", () => {
+    const base: ReadRecord = { game: "iq", play: "iq", read: "x", correct: true, timedOut: false, ms: null, mode: "study", at: 10 };
+    const byAlias = record(EMPTY_STORE, { ...base, concepts: ["Deep Drop"] });
+    const byName = record(EMPTY_STORE, { ...base, concepts: ["Low Drop"] });
+    expect(Object.keys(byAlias.concepts)).toEqual(["low-drop"]);
+    expect(byAlias).toEqual(byName);
+    // a record that carries its ID keeps pointing at the concept even if the name on it is gone
+    expect(Object.keys(record(EMPTY_STORE, { ...base, concepts: ["An Old Name"], conceptIds: ["low-drop"] }).concepts)).toEqual(["low-drop"]);
   });
 });

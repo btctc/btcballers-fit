@@ -1,3 +1,4 @@
+import { conceptKeyFor } from "@/lib/conceptIds";
 import { EMPTY_STORE, parseStore, record, storeFromReads, withOldQuizProgress, type MasteryStore } from "@/lib/mastery";
 // Training settings and the athlete's read history. Everything stays in this browser.
 // No names, no accounts, nothing is sent anywhere.
@@ -38,6 +39,7 @@ export type ReadRecord = {
   game: "5on5" | "lab" | "iq" | "film";
   play: string; // play, lab or level id
   concepts?: string[]; // the terms this decision tests, by name
+  conceptIds?: string[]; // the same terms by permanent ID, so a renamed term keeps its history. Added 2026-11-30.
   read: string; // which coverage or read was shown
   correct: boolean; // kept so old records still read. New code asks succeeded() and failed() instead.
   // --- added in version 2. Old records do not have these. ---
@@ -87,6 +89,7 @@ export function parseReads(raw: string | null): ReadRecord[] {
         typeof r === "object" &&
         (r.game === "5on5" || r.game === "lab" || r.game === "iq" || r.game === "film") &&
         (r.concepts === undefined || (Array.isArray(r.concepts) && r.concepts.length <= 12 && r.concepts.every((c: unknown) => typeof c === "string" && c.length <= 60))) &&
+        (r.conceptIds === undefined || (Array.isArray(r.conceptIds) && r.conceptIds.length <= 12 && r.conceptIds.every((c: unknown) => typeof c === "string" && c.length <= 60))) &&
         typeof r.play === "string" &&
         typeof r.read === "string" &&
         typeof r.correct === "boolean" &&
@@ -206,6 +209,7 @@ export function logRead(r: Omit<ReadRecord, "ms" | "at" | "v" | "id" | "correct"
     ...r,
     v: 2,
     id: `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    conceptIds: r.concepts?.map(conceptKeyFor),
     kind: r.kind ?? "assessment",
     score,
     correct: score >= SUCCESS_AT,

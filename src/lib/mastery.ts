@@ -5,6 +5,7 @@
 // answering it ten times in one sitting. Getting it wrong sends it back to the start.
 // Mastered means right on four separate occasions spread over more than a week.
 
+import { conceptKeyFor } from "@/lib/conceptIds";
 import { counts, failed, succeeded, type ReadRecord } from "@/lib/training";
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -37,8 +38,10 @@ export const LEARNED_AT = 2;
 export const isLearned = (s: Summary | undefined) => !!s && s.correct >= LEARNED_AT && s.box >= 1;
 export const missedLast = (s: Summary | undefined) => !!s && s.total > 0 && s.box === 0;
 
-// One name for one concept, however a game spelled it.
-export const conceptKey = (name: string) => name.trim().toLowerCase();
+// One key for one concept, however a game spelled it: the concept's permanent ID from the
+// registry. Renaming a term does not move its progress. A name the registry does not know keeps
+// its lower case spelling.
+export const conceptKey = (name: string) => conceptKeyFor(name);
 
 // The one rule for how a single answer moves a concept. Everything else is built on this.
 export function applyRead(prev: Summary | undefined, r: ReadRecord): Summary {
@@ -63,7 +66,8 @@ export function applyRead(prev: Summary | undefined, r: ReadRecord): Summary {
 export function record(store: MasteryStore, r: ReadRecord): MasteryStore {
   if (!counts(r) || !r.concepts?.length) return store;
   const concepts = { ...store.concepts };
-  for (const name of new Set(r.concepts.map(conceptKey))) concepts[name] = applyRead(concepts[name], r);
+  // the saved ID wins when the record has one: it still points at the right concept after a rename
+  for (const name of new Set(r.conceptIds?.length ? r.conceptIds : r.concepts.map(conceptKey))) concepts[name] = applyRead(concepts[name], r);
   return { ...store, concepts };
 }
 
@@ -92,7 +96,12 @@ export function parseStore(raw: string | null): MasteryStore {
     for (const [k, v] of Object.entries(s.concepts as Record<string, Summary>)) {
       if (k.length > 60 || !v || typeof v !== "object") continue;
       const ok = [v.box, v.total, v.correct, v.lastAt, v.dueAt].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
-      if (ok && v.box <= TOP_BOX && v.correct <= v.total) concepts[k] = { box: Math.floor(v.box), total: v.total, correct: v.correct, lastAt: v.lastAt, dueAt: v.dueAt };
+      if (!(ok && v.box <= TOP_BOX && v.correct <= v.total)) continue;
+      // Records saved before permanent IDs were keyed by the name. Move each one to its ID. If two
+      // spellings of one concept were saved apart, the one with more answers is kept.
+      const id = conceptKey(k);
+      if (concepts[id] && concepts[id].total >= v.total) continue;
+      concepts[id] = { box: Math.floor(v.box), total: v.total, correct: v.correct, lastAt: v.lastAt, dueAt: v.dueAt };
     }
     return { v: 1, concepts, migrated: s.migrated === true };
   } catch {

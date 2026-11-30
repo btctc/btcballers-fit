@@ -104,3 +104,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 - `docs/` audit, plan, status, architecture, scorecard, media and license inventories
 - `AOS Protocol` (separate folder on Coach T's Mac) is read only. PlayoffPerfection is a separate
   product. Do not copy from either.
+
+## Concept IDs
+
+- Saved progress is keyed by the concept's permanent ID. Never change an `id` in `src/lib/concepts.ts`. To rename a term, change `name` and keep the old name in `aliases`.
+- `src/lib/conceptIds.ts` is a browser copy of the registry's names. After changing any name or alias, rebuild it. A test in `tests/content.concepts.test.ts` fails until the two match.
