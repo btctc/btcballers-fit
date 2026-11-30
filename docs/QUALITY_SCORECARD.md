@@ -46,13 +46,13 @@ Last filled in: 2026-11-29, Phase 0.
 | B6 | No real player or team names in game content | Content tests | Yes | Word list check only |
 | B7 | Every concept has two sources recorded | Phase 1 data | No | Sources are not stored per concept yet |
 | B8 | Plays approved by Coach T | Coach T | 0 of 33 | |
-| B9 | Concepts taken through a review batch with Coach T | Review files | 140 of 171 | Batches 1 to 7 closed. No Coach-approved tag is used, at his request. |
+| B9 | Concepts taken through a review batch with Coach T | Review files | 160 of 171 | Batches 1 to 8 closed. No Coach-approved tag is used, at his request. |
 
 ## Business readiness
 
 | # | Criterion | How it is checked | Status |
 | --- | --- | --- | --- |
-| R1 | Hosting plan allows commercial use | Vercel dashboard | No. Hobby plan. Coach T will move to Pro before showing a school. |
+| R1 | Hosting plan allows commercial use | Vercel dashboard | Yes, per Coach T: he upgraded to Vercel Pro on 2026-11-30. Not yet confirmed by Claude in the dashboard. |
 | R2 | Every photo and video has confirmed rights | `MEDIA_INVENTORY.md` | 0 confirmed |
 | R3 | Copyright holder name confirmed | Coach T | Not yet |
 | R4 | No personal data collected | Code review | Yes |

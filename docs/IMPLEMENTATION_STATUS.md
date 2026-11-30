@@ -18,7 +18,7 @@ The sections under it are the history of how we got here and are not kept up to 
 | Browser tests | 17 tests at a phone size and a laptop size: 33 pass, 1 skipped on purpose (`npx playwright test`). Run by Coach T on his Mac and in the build container. |
 | Lint | 0 errors, 20 known warnings. |
 | Repo | Public. Not changed. |
-| Hosting | Vercel Hobby. Vercel restricts Hobby to non-commercial personal use. Coach T has chosen to wait on Pro. |
+| Hosting | Vercel Pro, per Coach T on 2026-11-30. Pro allows commercial use. |
 
 ### What an athlete can do today (live)
 
