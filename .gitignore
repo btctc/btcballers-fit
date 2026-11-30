@@ -19,3 +19,7 @@ coverage
 .yarn/install-state.gz
 *.tsbuildinfo
 next-env.d.ts
+
+# browser test output
+test-results/
+playwright-report/

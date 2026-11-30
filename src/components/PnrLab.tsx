@@ -8,6 +8,7 @@ import { at as spotAt } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
+import { usePlaying } from "@/lib/usePlaying";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
 const Court3D = dynamic(() => import("@/components/Court3D"), {
@@ -156,6 +157,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
+  usePlaying(phase !== "ready");
   const [mode, setMode] = useClockMode();
   const seconds = secondsFor(mode, "tap"); // null in Study mode: no clock
   const frozeAt = useRef(0); // when the play froze, to time the decision

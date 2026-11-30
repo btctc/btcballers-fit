@@ -8,6 +8,7 @@ import { allTerms, levels, MASTERED, sideNames, sideOf, TERMS_PER_RUN, type Leve
 import type { Read } from "@/lib/reads";
 import { loadMastery, logRead, rightNow } from "@/lib/training";
 import { planTraining, SESSION_SIZES } from "@/lib/todaysTraining";
+import { usePlaying } from "@/lib/usePlaying";
 
 // ---------- saved progress (this device only) ----------
 
@@ -332,6 +333,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   // Bring the game to the top of the screen when a level starts or ends. It has to wait until
   // the new screen has been drawn: the level list is much taller than a question, so scrolling
   // first left phones looking at the bottom of the page.
+  usePlaying(view === "play");
   const [scrollTick, setScrollTick] = useState(0);
   const scrollToTop = () => setScrollTick((t) => t + 1);
   useEffect(() => {

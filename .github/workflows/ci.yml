@@ -2,7 +2,7 @@ name: CI
 
 # Runs on every push to main, develop and the working branches, and on pull requests.
 # Free on GitHub-hosted runners for public repos, and inside the 2,000 free minutes a month for
-# private repos. One job, no matrix, no paid runners, no secrets.
+# private repos. No paid runners, no secrets.
 on:
   push:
     branches: [main, develop, "phase-*"]
@@ -48,3 +48,23 @@ jobs:
           if git grep -nIE '(sk_liv[e]_|sk-an[t]-|AKI[A][0-9A-Z]{16}|-----BEGI[N] [A-Z ]*PRIVATE KEY-----|gh[p]_[A-Za-z0-9]{30,})' -- . ':!package-lock.json'; then
             echo "Something that looks like a secret is in the repo." && exit 1
           fi
+
+  # Opens the real pages at a phone size and a laptop size and plays through them. Slower than
+  # the checks above, so it is its own job: a quick push still gets a quick answer.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install from the lockfile
+        run: npm ci
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Production build
+        run: npm run build
+      - name: Browser tests (phone and laptop)
+        run: npx playwright test

@@ -489,6 +489,13 @@ body { padding-bottom: var(--ticker-h); }
   from { transform: scale(0.4); opacity: 1; }
   to   { transform: scale(1.5); opacity: 0; }
 }
+/* While a game is being played on a phone or tablet the quote bar steps aside, so the play has
+   the room. It comes back when the game is left. */
+@media (max-width: 1023px) {
+  body[data-playing] { --ticker-h: 0px; padding-bottom: 0; }
+  body[data-playing] .quote-ticker { display: none; }
+}
+
 /* Film Room on a phone: the court gives up height so the play, the freeze and all three choices
    are on one screen. Nobody should have to scroll before the play starts. */
 @media (max-width: 767px) {

@@ -5,6 +5,7 @@ import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components
 import { categories, plays, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
+import { usePlaying } from "@/lib/usePlaying";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -227,6 +228,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
 
   // The read clock. It starts when the play freezes and stops the moment an answer is tapped.
   // The athlete picks the mode. Study has no clock at all.
+  usePlaying(started);
   const [mode, setMode] = useClockMode();
   const deciding = !!quiz && quiz.frozen && quiz.pick === null;
   const seconds = secondsFor(mode, "text");

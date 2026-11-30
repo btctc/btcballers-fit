@@ -1,0 +1,33 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export const LEVELS = ["rookie", "sixth-man", "starter", "captain", "all-star", "coach", "film-room"];
+
+// Coach T's rule: the play and every answer are on one screen. Nothing an athlete has to tap may
+// sit under the menu at the top or under the quote bar at the bottom.
+export async function expectOnScreen(page: Page, items: Locator, what: string) {
+  const bar = await page.locator(".quote-ticker").boundingBox();
+  const menu = await page.locator("header").first().boundingBox();
+  const bottom = bar ? bar.y : page.viewportSize()!.height;
+  const top = menu ? menu.height : 0;
+  const n = await items.count();
+  expect(n, `no ${what} found`).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    const box = await items.nth(i).boundingBox();
+    expect(box, `${what} ${i + 1} is not drawn`).not.toBeNull();
+    expect(box!.y + box!.height, `${what} ${i + 1} is cut off by the quote bar`).toBeLessThanOrEqual(bottom + 1);
+    expect(box!.y, `${what} ${i + 1} is hidden under the menu`).toBeGreaterThanOrEqual(top - 1);
+  }
+}
+
+// Start from a clean device, with anything a test needs already saved.
+export async function fresh(page: Page, path: string, saved: Record<string, unknown> = {}) {
+  await page.goto(path);
+  await page.evaluate((s) => {
+    window.localStorage.clear();
+    for (const [k, v] of Object.entries(s)) window.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
+  }, saved);
+  await page.goto(path);
+}
+
+export const reads = (page: Page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-reads-v1") ?? "[]") as Record<string, unknown>[]);
+export const allStars = { "btc-playbook-quiz-v1": { stars: Object.fromEntries(LEVELS.map((id) => [id, 3])), xp: 500, bestStreak: 5, terms: {} } };

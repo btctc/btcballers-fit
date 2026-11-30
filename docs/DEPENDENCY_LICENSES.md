@@ -16,6 +16,7 @@ copyleft (no GPL or AGPL), so none of it forces our own code to be open.
 | three | 0.187.0 | MIT | Draws the 3D court. Loaded only when an athlete switches the lab to 3D |
 | @react-three/fiber | 9.8.2 | MIT | Lets React drive three, so the 3D court uses the same state as the 2D court |
 | @types/three (dev) | matches three | MIT | Type checking for three |
+| @playwright/test (dev) | 1.65.x | Apache-2.0 | Browser tests: opens the real pages at phone and laptop sizes. Free, no account. Not shipped to athletes |
 
 ## Build and test tools only (never shipped)
 
