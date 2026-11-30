@@ -234,6 +234,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Scram Switch", definition: "A second, off-ball switch that fixes a mismatch created by an earlier switch, such as a small defender stuck in the post." },
       { term: "Screen", definition: "A legal position set by an offensive player to free a teammate." },
+      { term: "Screen Away", definition: "Pass the ball one way, then go set a screen for a teammate on the other side." },
       { term: "Screen Angle", definition: "The direction a screen faces, which decides where the ballhandler can go." },
       { term: "Second Action", definition: "What the offense flows into when the first action is stopped, before the defense can reset." },
       { term: "Shake", definition: "Lift from the corner up to the wing as the roller dives, so the defender who helps on the roll cannot get back to you." },

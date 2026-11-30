@@ -10,7 +10,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | All 170 terms reviewed against sources and Coach T's rulings | 140 of 170 looked at. Batch 7 is open with one question. 33 terms left after it. |
+| 1 | All 171 terms reviewed against sources and Coach T's rulings | 140 reviewed, batches 1 to 7 closed. Screen Away added as a new term. 33 terms left. |
 | 2 | Lab grades reviewed by Coach T | Open. Five questions in `docs/reviews/PNR_LAB.md`. |
 | 3 | Clock modes: Study, Rookie 12s, Sixth Man 10s, Starter 8s, Captain 6s, All-Star 4s, Hall of Fame 3s | Built for 5 on 5. Sentence answers never go below 5 seconds, because they have to be read. Not yet in the lab. |
 | 4 | Accuracy and decision time tracked separately | Built. Every read in 5 on 5 and the lab is saved on the device. Nothing shows it yet. |

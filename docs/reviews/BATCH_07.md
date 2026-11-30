@@ -2,7 +2,7 @@
 
 For Coach T. 20 concepts. One question. Nothing on the site changes until you answer.
 
-**Status: open, 2026-11-29.**
+**Status: closed 2026-11-29.** Coach T chose C: Away keeps its meaning, and Screen Away is added as its own term (pass one way, screen the other side).
 
 Sources: AD = The Basketball Action Dictionary, BD = The Basketball Dictionary (Dylan Murphy), FIBA = FIBA Europe Basketball Terminology. Notes are in my words. I read the sources through a tool that summarizes pages, so the wording should be checked by hand before licensing.
 
