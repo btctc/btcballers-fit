@@ -12,6 +12,8 @@ const Court3D = dynamic(() => import("@/components/Court3D"), {
   ssr: false,
   loading: () => <div className="grid aspect-[532/384] w-full place-items-center text-sm text-btc-white/70">Loading the 3D court...</div>,
 });
+// The 3D court is switched off until it looks like real basketball. Coach T's rule: pristine or not at all.
+const SHOW_3D = false;
 const cameras: { id: CameraMode; label: string }[] = [
   { id: "broadcast", label: "Broadcast" },
   { id: "behind", label: "Behind you" },
@@ -289,7 +291,7 @@ export default function PnrLab() {
                 <CourtStage play={stage} refs={refs} you="1" over={targets} label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               )}
               {/* the view switch sits on the court, so it never pushes the question down the page */}
-              <div className="absolute right-2 top-2 flex" role="group" aria-label="Court view">
+              <div className={`absolute right-2 top-2 ${SHOW_3D ? "flex" : "hidden"}`} role="group" aria-label="Court view">
                 <button type="button" onClick={() => setView("2d")} aria-pressed={!in3D} className={pill(!in3D)}>
                   2D
                 </button>
@@ -323,7 +325,7 @@ export default function PnrLab() {
                 <span className="mono font-semibold text-btc-orange">2</span> The play freezes. Tap the court: yourself, the rim or a teammate.{" "}
                 <span className="mono font-semibold text-btc-orange">3</span> The play keeps going and shows you what happens.
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-btc-white/70">Already know the reads? Switch the court to 3D and see it the way you see it in a game.</p>
+              {SHOW_3D ? <p className="mt-3 text-sm leading-relaxed text-btc-white/70">Already know the reads? Switch the court to 3D and see it the way you see it in a game.</p> : null}
               <button type="button" onClick={start} className={`answer-pulse mt-5 w-full sm:w-auto ${main}`}>
                 Start the lab <span aria-hidden="true">→</span>
               </button>
