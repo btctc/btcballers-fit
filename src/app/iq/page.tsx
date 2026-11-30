@@ -1,17 +1,18 @@
 import PlaybookQuiz from "@/components/PlaybookQuiz";
 import { gameStudyLinks } from "@/lib/playbookLinks";
 
-const title = "Basketball IQ Game - BTC Ballers";
+const title = "Basketball IQ Game - BTC Ballers IQ";
 const description = "Learn the language of basketball. Play from Rookie to Hall of Fame, then step into the Film Room and make the read.";
 
 export const metadata = {
   title,
   description,
+  alternates: { canonical: "https://btcballers.training/iq" },
   openGraph: {
     title,
     description,
-    url: "https://btcballers.fit/iq",
-    siteName: "BTC Ballers",
+    url: "https://btcballers.training/iq",
+    siteName: "BTC Ballers IQ",
     images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
     type: "website",
   },

@@ -385,9 +385,12 @@ body { padding-bottom: var(--ticker-h); }
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   background: rgba(10, 10, 10, 0.97);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
+
   backdrop-filter: blur(8px);
 }
 .app-rail { display: none; }
+/* phones with a notch: the top bar keeps clear of it */
+.app-top { padding-top: env(safe-area-inset-top, 0px); }
 .app-menu-btn { display: none; }
 @media (max-width: 1023px) {
   :root:has(.app-dock) { --dock-h: 3.5rem; }

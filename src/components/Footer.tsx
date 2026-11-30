@@ -17,6 +17,11 @@ export default function Footer() {
               Shop BTC Ballers gear
             </a>
           </div>
+          <div className="mt-3">
+            <a href="/install" className="hover:text-btc-orange transition">
+              Install BTC Ballers IQ, our free training app
+            </a>
+          </div>
           <a
             href="https://organicaisolutions.ai"
             target="_blank"

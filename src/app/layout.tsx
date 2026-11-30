@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Nav from "@/components/Nav";
@@ -32,8 +32,14 @@ export const metadata: Metadata = {
     description: "Believe. Train. Compete. It's bigger than basketball.",
     images: ["/og-quiz.png"],
   },
-  icons: { icon: "/favicon.ico" },
+  icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
+  // lets an iPhone or iPad open BTC Ballers IQ full screen once it is added to the home screen
+  appleWebApp: { capable: true, title: "BTC Ballers IQ", statusBarStyle: "black" },
 };
+
+// viewportFit "cover" lets the app use the whole screen on phones with a notch. The bars at the
+// top and bottom keep clear of it with safe-area padding (see globals.css).
+export const viewport: Viewport = { themeColor: "#0A0A0A", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

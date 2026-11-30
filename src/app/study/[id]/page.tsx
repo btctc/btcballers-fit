@@ -15,12 +15,12 @@ type Props = { params: Promise<{ id: string }> };
 export async function generateMetadata({ params }: Props) {
   const t = termPageFor((await params).id);
   if (!t) return {};
-  const title = `${t.name}: what it means in basketball - BTC Ballers`;
+  const title = `${t.name}: what it means in basketball - BTC Ballers IQ`;
   return {
     title,
     description: t.definition,
-    alternates: { canonical: `https://btcballers.fit${termHref(t.id)}` },
-    openGraph: { title, description: t.definition, url: `https://btcballers.fit${termHref(t.id)}`, siteName: "BTC Ballers", images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Playbook" }], type: "article" },
+    alternates: { canonical: `https://btcballers.training${termHref(t.id)}` },
+    openGraph: { title, description: t.definition, url: `https://btcballers.training${termHref(t.id)}`, siteName: "BTC Ballers IQ", images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Playbook" }], type: "article" },
     twitter: { card: "summary_large_image", title, description: t.definition, images: ["/og-quiz.png"] },
   };
 }

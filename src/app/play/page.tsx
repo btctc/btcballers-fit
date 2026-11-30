@@ -3,9 +3,9 @@ import { plays } from "@/lib/plays";
 import { allTerms, levels } from "@/lib/quiz";
 import { reads } from "@/lib/reads";
 
-const title = "Play - BTC Ballers Basketball IQ";
+const title = "Play - BTC Ballers IQ";
 const description = "Three games that teach you to see the floor: the IQ Game, 5 on 5 and the Film Room.";
-export const metadata = { title, description };
+export const metadata = { title, description, alternates: { canonical: "https://btcballers.training/play" } };
 
 const games = [
   { href: "/iq", label: "IQ Game", title: "Learn the language.", about: "Quick questions on the words coaches use. Earn stars to unlock the next level.", count: `${levels.filter((l) => !l.reads).length} levels, ${allTerms.length} terms`, go: "Play the IQ Game" },

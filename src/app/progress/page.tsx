@@ -5,7 +5,7 @@ import { plays } from "@/lib/plays";
 import { coverages } from "@/lib/pnrLab";
 import { allTerms } from "@/lib/quiz";
 
-const title = "My Progress - BTC Ballers";
+const title = "My Progress - BTC Ballers IQ";
 const description = "What you have learned, what you are forgetting and what to train today. Saved on your device only.";
 
 export const metadata = { title, description, robots: { index: false } };

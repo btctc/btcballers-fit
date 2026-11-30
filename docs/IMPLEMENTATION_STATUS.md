@@ -22,6 +22,7 @@ The sections under it are the history of how we got here and are not kept up to 
 
 ### What an athlete can do today (live)
 
+- **BTC Ballers IQ at its own address:** btcballers.training opens the app, btcballers.fit stays the business site, same deployment. Install manifest, icons from the existing logo, an install page with steps per device, and a one-tap move for progress saved on the old address. Built 2026-11-30, on a preview, not live. No real-device install has been tested. See `PWA_ARCHITECTURE.md`.
 - **App shell:** training pages have their own frame, separate from the marketing site: a slim top bar, five destinations (Today, Study, Play, Lab, Progress) as a bottom bar on phones and a side rail on laptops, and a Menu button during a game. `/play` is new and leads to the IQ Game, 5 on 5 and the Film Room. Built 2026-11-30, on a preview, not live. Evidence in `UI_UX_AUDIT.md`.
 - **Playbook home:** leads with Today's Training (Quick, Standard, Long) and says how many things are due on this device. Built 2026-11-30, on a preview, not live. Session lengths shown (3, 6, 9 minutes) are estimates, not measured.
 - **IQ Game:** seven levels, a Film Room level with lettered blue choices, and Today's Training (Quick, Standard, Long) built from what is due, weak and new.

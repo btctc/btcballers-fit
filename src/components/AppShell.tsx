@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import MoveGate from "@/components/MoveGate";
 import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
+import { APP_NAME } from "@/lib/domains";
 
 // The training app's own frame: a slim bar at the top, five destinations, and a way back to
 // the BTC Ballers website. On a phone the destinations are a bar at the bottom. On a laptop
@@ -106,9 +108,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="app-top sticky top-0 z-50 border-b border-white/10 bg-btc-black/95 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center justify-between gap-3 px-3 sm:px-5 lg:max-w-none lg:pl-[5.75rem] lg:pr-6">
-          <Link href="/playbook" className="flex min-h-[2.75rem] items-center gap-2.5" aria-label="BTC Ballers Basketball IQ, Today's training">
+          <Link href="/playbook" className="flex min-h-[2.75rem] items-center gap-2.5" aria-label={`${APP_NAME}, Today's training`}>
             <Image src="/logo.png" alt="" width={140} height={56} priority className="h-auto w-[4.25rem]" />
-            <span className="label hidden text-btc-orange min-[380px]:inline">Basketball IQ</span>
+            <span className="display text-2xl leading-none text-btc-orange">IQ</span>
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/" className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
@@ -137,9 +139,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <div id="app-main" className="app-main">
-        <main className="min-h-screen">{children}</main>
+        <main className="min-h-screen">
+          <MoveGate>{children}</MoveGate>
+        </main>
         <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-sm text-btc-white/60">
-          Your progress is saved on this device only.{" "}
+          {APP_NAME}. Your progress is saved on this device only.{" "}
+          <Link href="/install" className="underline underline-offset-4 hover:text-btc-orange">
+            Install the app
+          </Link>
+          {" · "}
           <Link href="/" className="underline underline-offset-4 hover:text-btc-orange">
             Back to the BTC Ballers website
           </Link>

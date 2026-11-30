@@ -10,14 +10,15 @@ const shareTitle = "How well do you know the game? - BTC Ballers IQ Game";
 const shareText = "Play from Rookie to Hall of Fame, then step into the Film Room and make the read.";
 
 export const metadata = {
-  title: "The Playbook - BTC Ballers",
+  title: "Today's training - BTC Ballers IQ",
+  alternates: { canonical: "https://btcballers.training/playbook" },
   description:
     "Four ways to learn the game: the Basketball IQ Game, 5 on 5 plays on the Chalkboard, the Pick and Roll Lab, and Study hall.",
   openGraph: {
     title: shareTitle,
     description: shareText,
-    url: "https://btcballers.fit/playbook",
-    siteName: "BTC Ballers",
+    url: "https://btcballers.training/playbook",
+    siteName: "BTC Ballers IQ",
     images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
     type: "website",
   },

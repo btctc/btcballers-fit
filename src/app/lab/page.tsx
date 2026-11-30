@@ -1,16 +1,17 @@
 import LabHub from "@/components/LabHub";
 
-const title = "Pick and Roll Lab - BTC Ballers";
+const title = "Pick and Roll Lab - BTC Ballers IQ";
 const description = "You have the ball. Read the coverage, tap the court to make your play, and see what happens.";
 
 export const metadata = {
   title,
   description,
+  alternates: { canonical: "https://btcballers.training/lab" },
   openGraph: {
     title,
     description,
-    url: "https://btcballers.fit/lab",
-    siteName: "BTC Ballers",
+    url: "https://btcballers.training/lab",
+    siteName: "BTC Ballers IQ",
     images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
     type: "website",
   },
