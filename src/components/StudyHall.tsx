@@ -50,7 +50,7 @@ export default function StudyHall() {
                 <h2 className="display text-5xl text-btc-orange">{section.letter}</h2>
                 <div className="label">{section.entries.length} terms</div>
               </div>
-              <dl className="mt-5 grid md:grid-cols-2 gap-px overflow-hidden border border-white/10 bg-btc-black">
+              <div className="mt-5 grid md:grid-cols-2 gap-px overflow-hidden border border-white/10 bg-btc-black">
                 {section.entries.map((entry) => {
                   const concept = conceptFor(entry.term);
                   const play = (concept?.diagram as DiagramKey | undefined) ?? studyDiagramFor(entry.term);
@@ -63,7 +63,7 @@ export default function StudyHall() {
                       id={concept ? termAnchor(concept.id) : undefined}
                       className="scroll-mt-28 bg-btc-black p-5 transition-colors duration-700 target:bg-btc-orange/15"
                     >
-                      <dt className="mono text-base text-btc-white">
+                      <h3 className="mono text-base text-btc-white">
                         {concept ? (
                           <Link href={termHref(concept.id)} className="underline decoration-white/25 underline-offset-4 transition hover:text-btc-orange hover:decoration-btc-orange">
                             {entry.term}
@@ -71,16 +71,16 @@ export default function StudyHall() {
                         ) : (
                           entry.term
                         )}
-                      </dt>
+                      </h3>
                       {also.length ? <div className="mt-1 text-sm text-btc-white/60">Also called {also.join(", ")}</div> : null}
-                      <dd className="mt-3 text-base leading-relaxed text-btc-white/78">
+                      <div className="mt-3 text-base leading-relaxed text-btc-white/78">
                         {entry.definition}
                         {full ? <GlossaryDiagram playId={full} /> : play ? <GlossaryDiagram name={play} /> : null}
-                      </dd>
+                      </div>
                     </div>
                   );
                 })}
-              </dl>
+              </div>
             </section>
           ))}
         </div>

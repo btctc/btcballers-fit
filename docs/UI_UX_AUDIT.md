@@ -1,0 +1,46 @@
+# UI and UX audit, 2026-11-30
+
+The running app was measured, not just read. A production build ran in the build container and a scripted Chrome browser opened every route at every size below. Numbers here are lab measurements on that machine. They are not real-phone or real-network results. Nothing here was tested on a physical device.
+
+- Routes: `/`, `/playbook`, `/iq`, `/chalkboard`, `/lab`, `/study`, `/study/drop`, `/progress`
+- Sizes: 320x568, 360x640, 375x600, 375x667, 393x660, 390x844, 430x932, 768x1024, 1024x768, 1280x720, 1440x900
+- Tools: Playwright for layout, axe-core 4 for accessibility rules (WCAG 2.0 to 2.2 A and AA), Lighthouse mobile for speed
+- Before screenshots: `docs/audit/before-*.png`
+
+Not covered in this pass: screens in the middle of a game (question, freeze, feedback), phone landscape, browser zoom, keyboard-only use, a screen reader, WebKit and Firefox. Those come with the sprints that change those screens.
+
+## Findings, worst first
+
+| # | Finding | Evidence | Where |
+| --- | --- | --- | --- |
+| 1 | **The top menu is too wide for small phones.** Every page scrolls sideways. | Page is 366px wide on a 320 and a 360 screen, and 771px on a 768 tablet. The last menu link is what sticks out. | Every route |
+| 2 | **The top menu links are too small to tap.** | Each link is 15px tall. The target is 44. | Every route, phones |
+| 3 | **On most phones there is no bottom bar.** It hides itself when the screen is under 780px tall, to give the games room. | Hidden at 320x568, 360x640, 375x600, 375x667 and 393x660. Shown at 390x844 and 430x932. | Every training route |
+| 4 | **The top menu is the marketing menu.** Inside training it offers Programs, Coach, Shop and Contact, and only two of the five training parts. | Screenshots | Every training route |
+| 5 | **Small label text.** | 23 to 123 pieces of text per page are 10.2px. Readable minimum is usually taken as 12. | Every route. Worst on Study hall. |
+| 6 | **Three pages have no main heading.** A screen reader has nothing to announce as the page title. | No `h1` on `/iq`, `/chalkboard`, `/lab` | Those three |
+| 7 | **Study hall term links are short.** | 21px tall | `/study` |
+| 8 | **Low contrast on upcoming play steps.** Fixed in this pass. | axe: 4.48 to 1, needs 4.5 | `/chalkboard` |
+| 9 | **Study hall list was built in a way screen readers reject.** Fixed in this pass. | axe: `definition-list`, 8 lists | `/study` |
+| 10 | **Each part looks a little different at the top.** Chalkboard has an intro paragraph and a how-to box, Lab has tabs, IQ has stats. No shared place for exit, progress or clock. | Screenshots | Training routes |
+
+What measured well:
+- No sideways scroll at 375px and wider, apart from the 768 tablet.
+- axe found nothing on `/`, `/playbook`, `/iq`, `/lab`, `/study/drop` and `/progress`.
+- Lighthouse mobile, lab run: Playbook 97, IQ Game 91, term page 92 for performance. Accessibility 100 and best practices 100 on all three. Largest paint 0.8s, layout shift 0. Total blocking time was 190 to 390ms, which is the number to watch.
+
+A clean axe run and a Lighthouse 100 do not mean the app is accessible. Those tools check rules a machine can check. Findings 2, 3 and 6 were not caught by them.
+
+## What this says about the plan
+
+Findings 1 to 4 are one problem: the training app is wearing the marketing site's menu. A proper app shell with five destinations fixes all four at once. That is why it goes first.
+
+Findings 5 to 7 belong to the design system pass (type scale, tap targets, headings).
+
+Finding 10 is the unified game screen.
+
+## Not yet agreed with Coach T
+
+- The outside directive asks for less pulsing. Coach T has said he likes the pulsing lights. His call stands until he changes it.
+- The directive suggests `#60A5FA` for court controls. Coach T approved sky blue `#38BDF8` on 2026-11-29. Unchanged.
+- Five destinations (Today, Study, Play, Lab, Progress) would fold IQ Game, 5 on 5 and Film Room under Play. That changes the menu he uses now, so it needs his yes.

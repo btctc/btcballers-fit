@@ -506,7 +506,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                   }`}
                 >
                   <span className={`mono text-sm ${on ? "text-btc-orange" : past ? "text-btc-white/70" : "text-btc-white/35"}`}>{i + 1}</span>
-                  <span className={`text-[0.95rem] leading-snug ${on ? "text-btc-white" : past ? "text-btc-white/75" : "text-btc-white/45"}`}>
+                  <span className={`text-[0.95rem] leading-snug ${on ? "text-btc-white" : past ? "text-btc-white/75" : "text-btc-white/60"}`}>
                     {hidden(i) ? "Make the read first." : s.say}
                   </span>
                 </button>
