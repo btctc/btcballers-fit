@@ -78,3 +78,21 @@ from the corner, not going over a screen.
 Still to look at: 14 screens where no cutter passes close at all. Most are on purpose (a backdoor
 cut, a slip, a rejected screen), but each needs a look. And nothing here judges whether a cut is
 the cut Coach T teaches. Picture for his review: movement-batch-1.png.
+
+## Batch 2, 2026-11-29: ball screens and the twirl
+
+| Play | What was wrong | Fix |
+| --- | --- | --- |
+| Horns Twist | 1 dribbled through 4 on the second screen | 1 comes off 4's top shoulder. The defender goes under 4, not through him. |
+| Miami (all three reads) | 2 dribbled straight through 5's ball screen | 2 goes over the top of the screen. The defender trails over. |
+| Oklahoma | 1 clipped the second drag screen | 1's path is a little higher. |
+| Stagger Twirl | 4 clipped 5 on the twirl, and two defenders stood on the same spot | 4 comes off 5's outside shoulder. The helper stands deeper in the lane. |
+
+After batches 1 and 2 no cutter or ballhandler passes through a screener. Two are still tight
+(about a foot): Floppy read 1 and Stagger Slip read 2.
+
+Screens where nobody passes within about 4 feet, checked one by one:
+- On purpose (backdoor, slip, reject, top lock, Ice): Veer 2, Drag Wide Pin 2, Stagger Slip 3, Pindown coverages 2 and 3, Hammer 2 and 3, Side pick and roll Ice, the first Stagger Twirl screen from 5.
+- Loose, about 4 feet, to tighten in batch 3: Horns Flare Dive, Spain, Flare the Flarer, Peja, Box Lob, Elevator.
+
+Open question for Coach T: the Line BLOB has no screen in it. See the note in the chat of 2026-11-29.

@@ -281,7 +281,7 @@ export const plays: Play[] = [
       { say: "Horns. 5 steps up and screens for 1.", go: { "5": [290, 178] }, screen: ["5"] },
       { say: "1 dribbles right off the screen and drags it out toward the sideline.", go: { "1": [318, 150, 372, 196] } },
       { say: "Twist. 4, the other big, comes from the middle and sets a second ball screen facing the other way.", go: { "4": [338, 226] }, screen: ["4"] },
-      { say: "1 turns back and comes off 4 toward the middle. 4 rolls. 5, the first screener, pops out.", go: { "x1": [344, 236, 300, 296], "1": [300, 236, 236, 330], "4": [330, 310, 318, 396], "5": [300, 150] } },
+      { say: "1 turns back and comes off 4 toward the middle. 4 rolls. 5, the first screener, pops out.", go: { "x1": [350, 250, 300, 296], "1": [296, 212, 236, 330], "4": [330, 310, 318, 396], "5": [300, 150] } },
       { say: "Two ball screens from two bigs in opposite directions. 1 finishes at the rim.", go: { "x1": [270, 352], "1": [240, 394] } },
     ],
     shot: "1",
@@ -366,7 +366,7 @@ export const plays: Play[] = [
     steps: [
       { say: "4 and 5 set a stagger for 2. Two screens, one after the other.", go: { "4": [446, 354] }, screen: ["4", "5"] },
       { say: "2 curls tight around the first screen, the one from 4, into the lane.", go: { "x2": [456, 336, 366, 332], "x4": [398, 344], "2": [438, 316, 330, 338] } },
-      { say: "Twirl. 4, the first screener, turns and comes off the second screen from 5.", go: { "x4": [376, 334], "4": [432, 268, 368, 180] }, screen: ["5"] },
+      { say: "Twirl. 4, the first screener, turns and comes off the second screen from 5.", go: { "x4": [372, 364], "4": [442, 250, 368, 180] }, screen: ["5"] },
       { say: "The defense chased 2. 1 passes to 4 for the open three.", pass: "4" },
     ],
     shot: "4",
@@ -380,7 +380,7 @@ export const plays: Play[] = [
           see: "The defender on 4 leaves the curl and chases 4",
           open: "2 is open in the lane",
           steps: [
-            { say: "4 twirls off the screen from 5. This time the defender on 4 leaves the lane and chases 4.", go: { "4": [432, 268, 368, 180], "x4": [424, 300, 386, 208] }, screen: ["5"] },
+            { say: "4 twirls off the screen from 5. This time the defender on 4 leaves the lane and chases 4.", go: { "4": [442, 250, 368, 180], "x4": [424, 300, 386, 208] }, screen: ["5"] },
             { say: "The defender on 2 is still trailing. 1 passes to 2 in the lane.", pass: "2" },
           ],
           shot: "2",
@@ -389,7 +389,7 @@ export const plays: Play[] = [
           see: "The defender on 5 jumps out to take 4",
           open: "5 slips to the rim",
           steps: [
-            { say: "4 twirls off the screen from 5. This time the defender on 5 jumps out to take 4.", go: { "4": [432, 268, 368, 180], "x4": [376, 334], "x5": [386, 214] }, screen: ["5"] },
+            { say: "4 twirls off the screen from 5. This time the defender on 5 jumps out to take 4.", go: { "4": [442, 250, 368, 180], "x4": [376, 334], "x5": [386, 214] }, screen: ["5"] },
             { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [384, 312, 306, 394], "x5": [384, 212] }, pass: "5" },
           ],
           shot: "5",
@@ -665,7 +665,7 @@ export const plays: Play[] = [
       { say: "1 dribbles at 2 on the wing.", go: { "1": [400, 226] } },
       { say: "1 hands the ball off to 2.", go: { "2": [432, 236, 386, 206] }, pass: "2" },
       { say: "5 comes right behind and sets a ball screen for 2. Handoff, then ball screen. That is Miami.", go: { "5": [336, 196], "1": [480, 420] }, screen: ["5"] },
-      { say: "2 dribbles off the screen into the lane. 5 rolls.", go: { "x2": [344, 196, 292, 252], "2": [300, 190, 245, 292], "5": [332, 282, 302, 382] } },
+      { say: "2 dribbles off the screen into the lane. 5 rolls.", go: { "x2": [350, 168, 292, 252], "2": [322, 160, 245, 292], "5": [332, 282, 302, 382] } },
     ],
     shot: "2",
     actions: ["Handoff", "Ball screen", "Roll"],
@@ -678,7 +678,7 @@ export const plays: Play[] = [
           see: "The defender on 5 steps up to stop the ball",
           open: "The pass to 5 rolling to the rim",
           steps: [
-            { say: "2 comes off the screen and 5 rolls. This time the defender on 5 steps up to stop the ball.", go: { "2": [300, 190, 262, 262], "5": [332, 282, 302, 382], "x2": [344, 196, 302, 236], "x5": [250, 300] } },
+            { say: "2 comes off the screen and 5 rolls. This time the defender on 5 steps up to stop the ball.", go: { "2": [322, 160, 262, 262], "5": [332, 282, 302, 382], "x2": [350, 168, 302, 236], "x5": [250, 300] } },
             { say: "Nobody is on 5. 2 drops the pass to 5 for the layup.", pass: "5" },
           ],
           shot: "5",
@@ -687,7 +687,7 @@ export const plays: Play[] = [
           see: "The big stops the ball and the corner defender on 1 pulls in to take the roller",
           open: "The kick to 1 in the corner",
           steps: [
-            { say: "2 comes off the screen and 5 rolls. This time the defender on 5 stops the ball, and the corner defender on 1 pulls in to take the roller.", go: { "2": [300, 190, 262, 262], "5": [332, 282, 302, 382], "x2": [344, 196, 302, 236], "x5": [250, 300], "x1": [404, 404, 322, 372] } },
+            { say: "2 comes off the screen and 5 rolls. This time the defender on 5 stops the ball, and the corner defender on 1 pulls in to take the roller.", go: { "2": [322, 160, 262, 262], "5": [332, 282, 302, 382], "x2": [350, 168, 302, 236], "x5": [250, 300], "x1": [404, 404, 322, 372] } },
             { say: "Nobody is on 1. 2 kicks it to 1 in the corner for three.", pass: "1" },
           ],
           shot: "1",
@@ -966,7 +966,7 @@ export const plays: Play[] = [
     steps: [
       { say: "1 brings it up the right side. 2 and 3 sprint to the corners.", go: { "1": [345, 162], "2": [480, 420], "3": [20, 420] } },
       { say: "4 and 5 trail the play and set a Double Drag. 4 is the first screener, 5 is the second.", go: { "4": [306, 186], "5": [256, 206] }, screen: ["4", "5"] },
-      { say: "1 dribbles left off both screens.", go: { "1": [282, 158, 190, 232] } },
+      { say: "1 dribbles left off both screens.", go: { "1": [280, 150, 190, 232] } },
       { say: "Now 5, the second screener, turns and screens for 4, the first screener.", go: { "5": [286, 196] }, screen: ["5"] },
       { say: "4 comes off that screen back toward the ball. That is Oklahoma.", go: { "x4": [314, 178], "4": [296, 160, 244, 158] } },
       { say: "1 passes to 4 for the open three.", pass: "4" },
