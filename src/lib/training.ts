@@ -1,3 +1,4 @@
+import { EMPTY_STORE, parseStore, record, storeFromReads, withOldQuizProgress, type MasteryStore } from "@/lib/mastery";
 // Training settings and the athlete's read history. Everything stays in this browser.
 // No names, no accounts, nothing is sent anywhere.
 
@@ -139,15 +140,50 @@ export const onReadsChange = (fn: () => void) => {
 export function eraseReads() {
   try {
     window.localStorage.removeItem(READS_KEY);
+    window.localStorage.setItem(MASTERY_KEY, JSON.stringify({ ...EMPTY_STORE, migrated: true }));
   } catch {
     // nothing saved, nothing to erase
   }
   window.dispatchEvent(new Event(CHANGED));
 }
 export const rightNow = (): number => Date.now();
+
+export const MASTERY_KEY = "btc-mastery-v1";
+const OLD_QUIZ_KEY = "btc-playbook-quiz-v1";
+export const masteryRaw = (): string => {
+  try {
+    return window.localStorage.getItem(MASTERY_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+// The mastery record. The first time, it is built from the history already on the device and
+// from the IQ Game's older progress, so nobody starts over.
+export function loadMastery(): MasteryStore {
+  try {
+    const raw = window.localStorage.getItem(MASTERY_KEY);
+    let store = raw ? parseStore(raw) : storeFromReads(loadReads());
+    if (!store.migrated) {
+      let terms: Record<string, number> = {};
+      try {
+        terms = JSON.parse(window.localStorage.getItem(OLD_QUIZ_KEY) ?? "{}").terms ?? {};
+      } catch {
+        // no older progress to carry over
+      }
+      store = withOldQuizProgress(store, terms, Date.now());
+      window.localStorage.setItem(MASTERY_KEY, JSON.stringify(store));
+      window.dispatchEvent(new Event(CHANGED));
+    }
+    return store;
+  } catch {
+    return EMPTY_STORE;
+  }
+}
 export function saveRead(r: ReadRecord) {
   try {
     window.localStorage.setItem(READS_KEY, JSON.stringify(addRead(loadReads(), r)));
+    // mastery is kept on its own, so it survives when old history is dropped
+    window.localStorage.setItem(MASTERY_KEY, JSON.stringify(record(loadMastery(), r)));
     window.dispatchEvent(new Event(CHANGED));
   } catch {
     // private browsing: history just does not save

@@ -33,7 +33,7 @@ describe("mastery", () => {
   it("gives every concept on a read its credit, and ignores reads with none", () => {
     const both: ReadRecord = { ...read(5), concepts: ["Flare", "Ball screen"] };
     const none: ReadRecord = { ...read(6), concepts: undefined };
-    expect(progressFor([both, none], 10).map((p) => p.concept).sort()).toEqual(["Ball screen", "Flare"]);
+    expect(progressFor([both, none], 10).map((p) => p.concept).sort()).toEqual(["ball screen", "flare"]);
   });
 });
 
@@ -41,11 +41,11 @@ describe("what to train", () => {
   it("lists what is due, weakest first, and nothing when there is no history", () => {
     expect(trainToday(progressFor([], 0))).toEqual([]);
     const list = progressFor([read(0, true, "Ice"), read(1, false, "Drop"), read(0, true, "Hedge"), read(1 * DAY, true, "Hedge")], 2 * DAY);
-    expect(trainToday(list).map((p) => p.concept)).toEqual(["Drop", "Ice"]); // Hedge is not due for 3 days
+    expect(trainToday(list).map((p) => p.concept)).toEqual(["drop", "ice"]); // Hedge is not due for 3 days
   });
   it("only calls a concept tough after three tries", () => {
     expect(toughest(progressFor([read(0, false), read(1, false)], 5))).toEqual([]);
-    expect(toughest(progressFor([read(0, false), read(1, false), read(2, true)], 5)).map((p) => p.concept)).toEqual(["Drop"]);
+    expect(toughest(progressFor([read(0, false), read(1, false), read(2, true)], 5)).map((p) => p.concept)).toEqual(["drop"]);
   });
 });
 
@@ -83,5 +83,37 @@ describe("five grades, not right or wrong", () => {
   it("a record saved before grades existed still reads as right or wrong", () => {
     expect(one([read(0, true)], 1).box).toBe(1);
     expect(one([read(0, true), read(1 * DAY, false)], 1 * DAY).box).toBe(0);
+  });
+});
+
+// Mastery is saved on its own, so it does not vanish when old history is dropped.
+import { conceptKey, EMPTY_STORE, parseStore, progressFromStore, record, storeFromReads, withOldQuizProgress } from "@/lib/mastery";
+
+describe("the saved mastery record", () => {
+  it("adding answers one at a time gives the same result as replaying the whole history", () => {
+    const reads = [read(0), read(1 * DAY), read(2 * DAY, false), read(3 * DAY), graded(4 * DAY, "Acceptable"), graded(5 * DAY, "Poor", "replay")];
+    const stepwise = reads.reduce(record, EMPTY_STORE);
+    expect(stepwise).toEqual(storeFromReads(reads));
+    expect(progressFromStore(stepwise, 6 * DAY)[0]).toMatchObject({ concept: "drop", box: 1, total: 5, correct: 3 });
+  });
+  it("treats two spellings of a concept as one", () => {
+    const s = [read(0, true, "Ball screen"), read(1 * DAY, true, "Ball Screen")].reduce(record, EMPTY_STORE);
+    expect(Object.keys(s.concepts)).toEqual([conceptKey("BALL SCREEN")]);
+    expect(s.concepts["ball screen"].box).toBe(2);
+  });
+  it("carries over older IQ Game progress once, without handing out mastery", () => {
+    const now = 50 * DAY;
+    const s = withOldQuizProgress(EMPTY_STORE, { Drop: 2, Ice: 1, Hedge: -1 }, now);
+    const by = Object.fromEntries(progressFromStore(s, now).map((p) => [p.concept, p]));
+    expect(by.drop).toMatchObject({ box: 1, state: "learning", due: true }); // "mastered" under the old two-answer rule
+    expect(by.ice.box).toBe(1);
+    expect(by.hedge.box).toBe(0);
+    expect(withOldQuizProgress(s, { Blitz: 2 }, now)).toBe(s); // only ever runs once
+  });
+  it("throws away a saved record that is broken or tampered with", () => {
+    expect(parseStore("nope")).toEqual(EMPTY_STORE);
+    expect(parseStore(JSON.stringify({ v: 9, concepts: {} }))).toEqual(EMPTY_STORE);
+    const s = parseStore(JSON.stringify({ v: 1, concepts: { drop: { box: 2, total: 3, correct: 2, lastAt: 5, dueAt: 9 }, bad: { box: 99, total: 1, correct: 1, lastAt: 1, dueAt: 1 }, liar: { box: 1, total: 1, correct: 7, lastAt: 1, dueAt: 1 } } }));
+    expect(Object.keys(s.concepts)).toEqual(["drop"]);
   });
 });

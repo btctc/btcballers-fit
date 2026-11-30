@@ -561,7 +561,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         <div className="mt-6 grid gap-6 border border-white/10 bg-btc-black p-5 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <div className="flex items-baseline justify-between gap-4">
-              <span className="label text-btc-orange">Terms mastered</span>
+              <span className="label text-btc-orange">Terms learned</span>
               <span className="mono text-sm text-btc-white/80">
                 <span className="text-2xl text-btc-orange">{totalMastered}</span> of {allTerms.length}
               </span>
@@ -624,7 +624,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                     <span className="mt-4 block">
                       <span className="flex items-baseline justify-between">
                         <span className={`label ${allDone ? "text-emerald-400" : ""}`}>
-                          {allDone ? "Mastered" : "Terms mastered"}
+                          {allDone ? "All learned" : "Terms learned"}
                         </span>
                         <span className="mono text-xs">
                           {have}/{l.terms.length}
@@ -694,7 +694,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
             <div className="mx-auto mt-8 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">
               <div className="flex items-baseline justify-between gap-4">
                 <span className="label text-btc-orange">
-                  {rankHas === level.terms.length ? `${level.rank} mastered` : `${level.rank} terms mastered`}
+                  {rankHas === level.terms.length ? `${level.rank} terms all learned` : `${level.rank} terms learned`}
                 </span>
                 <span className="mono text-sm">
                   {gained ? <span className="mr-2 text-emerald-400">+{gained}</span> : null}

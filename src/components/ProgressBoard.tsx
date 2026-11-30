@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { progressFor, toughest, trainToday, type ConceptProgress, type MasteryState } from "@/lib/mastery";
-import { eraseReads, onReadsChange, parseReads, readRaw, rightNow, summarize } from "@/lib/training";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { conceptKey, parseStore, progressFromStore, toughest, trainToday, type ConceptProgress, type MasteryState } from "@/lib/mastery";
+import { eraseReads, loadMastery, masteryRaw, onReadsChange, parseReads, readRaw, rightNow, summarize } from "@/lib/training";
 
 // The athlete's own progress, read from this device. Every number here comes from reads the
 // athlete actually made. When there is no data, it says so instead of showing a number.
@@ -51,18 +51,32 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
   const [now] = useState(rightNow);
   const [confirming, setConfirming] = useState(false);
 
-  const reads = useMemo(
-    () => parseReads(raw).map((r) => ({ ...r, concepts: [...new Set((r.concepts ?? []).map((c) => canon[c]?.name ?? c))] })),
-    [raw, canon],
-  );
+  const mastery = useSyncExternalStore(onReadsChange, masteryRaw, () => "");
+  // the first visit builds the mastery record from what is already on the device
+  useEffect(() => {
+    loadMastery(); // it announces itself when it has built the record, and the page draws again
+  }, []);
+
+  const reads = useMemo(() => parseReads(raw), [raw]);
+  // every spelling a game might have saved, pointed at the one concept it means
+  const names = useMemo(() => Object.fromEntries(Object.entries(canon).map(([k, c]) => [conceptKey(k), c])), [canon]);
   const hrefs = useMemo(() => Object.fromEntries(Object.values(canon).map((c) => [c.name, c.href])), [canon]);
   const all = useMemo(() => summarize(reads), [reads]);
   const timed = useMemo(() => summarize(reads.filter((r) => r.game !== "iq")), [reads]); // only the games that freeze and time a read
-  const concepts = useMemo(() => progressFor(reads, now), [reads, now]);
+  const concepts = useMemo(() => {
+    // two spellings of one concept become one line, keeping the stronger record
+    const merged = new Map<string, ConceptProgress>();
+    for (const p of progressFromStore(parseStore(mastery), now)) {
+      const name = names[p.concept]?.name ?? p.concept;
+      const had = merged.get(name);
+      if (!had || p.total > had.total) merged.set(name, { ...p, concept: name });
+    }
+    return [...merged.values()];
+  }, [mastery, names, now]);
   const today = useMemo(() => trainToday(concepts), [concepts]);
   const tough = useMemo(() => toughest(concepts), [concepts]);
   const count = (s: MasteryState) => concepts.filter((p) => p.state === s).length;
-  const empty = all.total === 0;
+  const empty = all.total === 0 && concepts.length === 0;
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 

@@ -25,30 +25,85 @@ export type ConceptProgress = {
   state: MasteryState;
 };
 
-export function progressFor(reads: ReadRecord[], now: number): ConceptProgress[] {
-  const by = new Map<string, ConceptProgress>();
-  // Replays never count. Trying another choice to see what happens is how athletes learn.
-  for (const r of reads.filter(counts).sort((a, b) => a.at - b.at)) {
-    for (const concept of r.concepts ?? []) {
-      const p = by.get(concept) ?? { concept, box: 0, total: 0, correct: 0, lastAt: 0, dueAt: 0, due: true, state: "learning" as MasteryState };
-      p.total += 1;
-      p.lastAt = r.at;
-      if (succeeded(r)) {
-        p.correct += 1;
-        if (r.at >= p.dueAt) {
-          p.box = Math.min(TOP_BOX, p.box + 1);
-          p.dueAt = r.at + WAIT_DAYS[p.box] * DAY;
-        }
-      } else if (failed(r)) {
-        p.box = 0;
-        p.dueAt = r.at;
-      }
-      // An Acceptable decision is neither. It is on the record, but mastery does not move.
-      by.set(concept, p);
+// The compact record kept for each concept. It is saved on its own, so mastery never depends on
+// how much detailed history is still on the device.
+export type Summary = { box: number; total: number; correct: number; lastAt: number; dueAt: number };
+export type MasteryStore = { v: 1; concepts: Record<string, Summary>; migrated?: boolean };
+export const EMPTY_STORE: MasteryStore = { v: 1, concepts: {} };
+
+// One name for one concept, however a game spelled it.
+export const conceptKey = (name: string) => name.trim().toLowerCase();
+
+// The one rule for how a single answer moves a concept. Everything else is built on this.
+export function applyRead(prev: Summary | undefined, r: ReadRecord): Summary {
+  const p: Summary = prev ? { ...prev } : { box: 0, total: 0, correct: 0, lastAt: 0, dueAt: 0 };
+  p.total += 1;
+  p.lastAt = Math.max(p.lastAt, r.at);
+  if (succeeded(r)) {
+    p.correct += 1;
+    if (r.at >= p.dueAt) {
+      p.box = Math.min(TOP_BOX, p.box + 1);
+      p.dueAt = r.at + WAIT_DAYS[p.box] * DAY;
     }
+  } else if (failed(r)) {
+    p.box = 0;
+    p.dueAt = r.at;
   }
-  return [...by.values()].map((p) => ({ ...p, due: now >= p.dueAt, state: p.box >= MASTERED_BOX ? "mastered" : p.box >= 2 ? "developing" : "learning" }));
+  // An Acceptable decision is neither. It is on the record, but mastery does not move.
+  return p;
 }
+
+// Add one answer to the store. Replays never count: trying another choice to see what happens is how athletes learn.
+export function record(store: MasteryStore, r: ReadRecord): MasteryStore {
+  if (!counts(r) || !r.concepts?.length) return store;
+  const concepts = { ...store.concepts };
+  for (const name of new Set(r.concepts.map(conceptKey))) concepts[name] = applyRead(concepts[name], r);
+  return { ...store, concepts };
+}
+
+export const storeFromReads = (reads: ReadRecord[]): MasteryStore => [...reads].sort((a, b) => a.at - b.at).reduce(record, EMPTY_STORE);
+
+// The IQ Game kept its own count before this engine existed. Carry it over once, without handing
+// out mastery it did not earn: a term answered right before starts in box 1 and is due now.
+export function withOldQuizProgress(store: MasteryStore, terms: Record<string, number>, now: number): MasteryStore {
+  if (store.migrated) return store;
+  const concepts = { ...store.concepts };
+  for (const [term, n] of Object.entries(terms)) {
+    const key = conceptKey(term);
+    if (concepts[key] || typeof n !== "number") continue;
+    // due at once: the first thing the new engine does with an old term is check it again
+    concepts[key] = n > 0 ? { box: 1, total: n, correct: n, lastAt: now, dueAt: 0 } : { box: 0, total: 1, correct: 0, lastAt: now, dueAt: 0 };
+  }
+  return { ...store, concepts, migrated: true };
+}
+
+// Only keep entries that look right. Stored data can be edited by hand or left over from an old version.
+export function parseStore(raw: string | null): MasteryStore {
+  try {
+    const s = JSON.parse(raw ?? "null");
+    if (!s || s.v !== 1 || typeof s.concepts !== "object" || s.concepts === null) return EMPTY_STORE;
+    const concepts: Record<string, Summary> = {};
+    for (const [k, v] of Object.entries(s.concepts as Record<string, Summary>)) {
+      if (k.length > 60 || !v || typeof v !== "object") continue;
+      const ok = [v.box, v.total, v.correct, v.lastAt, v.dueAt].every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0);
+      if (ok && v.box <= TOP_BOX && v.correct <= v.total) concepts[k] = { box: Math.floor(v.box), total: v.total, correct: v.correct, lastAt: v.lastAt, dueAt: v.dueAt };
+    }
+    return { v: 1, concepts, migrated: s.migrated === true };
+  } catch {
+    return EMPTY_STORE;
+  }
+}
+
+export function progressFromStore(store: MasteryStore, now: number): ConceptProgress[] {
+  return Object.entries(store.concepts).map(([concept, p]) => ({
+    concept,
+    ...p,
+    due: now >= p.dueAt,
+    state: p.box >= MASTERED_BOX ? "mastered" : p.box >= 2 ? "developing" : "learning",
+  }));
+}
+
+export const progressFor = (reads: ReadRecord[], now: number): ConceptProgress[] => progressFromStore(storeFromReads(reads), now);
 
 // What to work on today: things that are due, weakest first. Nothing is invented when there is no history.
 export function trainToday(list: ConceptProgress[], limit = 6): ConceptProgress[] {
