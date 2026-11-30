@@ -10,7 +10,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 
 | # | Item | Status |
 | --- | --- | --- |
-| 1 | All 171 terms reviewed against sources and Coach T's rulings | 140 reviewed, batches 1 to 7 closed. Screen Away added as a new term. 33 terms left. |
+| 1 | All 171 terms reviewed against sources and Coach T's rulings | Done 2026-11-30. All nine batches closed. Screen Away added as a new term. |
 | 2 | Lab grades reviewed by Coach T | Done 2026-11-29. Still to build from it: a teammate flashing to the middle against the Blitz. |
 | 3 | Clock modes: Study, Rookie, Sixth Man, Starter, Captain, All-Star, Hall of Fame | Done. 5 on 5: 12, 10, 8, 6, 5, 5 seconds (sentence answers never go below 5). Lab shot clock: 30, 24, 14, 10, 6, 4. |
 | 4 | Accuracy and decision time tracked separately | Done. Every answer is saved with its grade, the choice, the time, and whether it was a real attempt or a replay. |

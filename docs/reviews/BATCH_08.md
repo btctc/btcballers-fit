@@ -2,7 +2,7 @@
 
 For Coach T. 20 concepts. One small question. Nothing on the site changes.
 
-**Status: closed 2026-11-30 with no changes, apart from the one question below.**
+**Status: closed 2026-11-30.** Coach T said yes: Double Down is now another name for Post Double.
 
 Sources: AD = The Basketball Action Dictionary, BD = The Basketball Dictionary (Dylan Murphy), FIBA = FIBA Europe Basketball Terminology. Notes are in my words. I read the sources through a tool that summarizes pages, so the wording should be checked by hand before licensing.
 

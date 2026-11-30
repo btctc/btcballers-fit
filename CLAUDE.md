@@ -56,6 +56,7 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Switch: the guard attacking the big is as right as feeding 5. Drive, pocket pass and lob are all best answers.
   - Blitz: the release can be a player flashing to the middle or the corner. A pass out of the trap is a good play.
   - Away and Screen Away are two terms. Away is the high cross screen. Screen Away is pass one way, screen the other side.
+  - Other names that only help search: Ball Side (Strongside), Help Side (Weakside), Pick (Screen), SOB (SLOB), Double Down (Post Double). Reverse keeps its wide meaning: change the direction of the ball or action.
   - If a player is supposed to shoot, he has to look open. No defender stands next to the open shooter.
   - A defender goes over a screen or under it, never through it. The picture has to match what the read says.
   - ATO is not a kind of play. It is when a coach calls one. Those plays are half-court plays with a "Good out of a timeout" tag. A real ATO section needs sideline inbound (SLOB) plays.
