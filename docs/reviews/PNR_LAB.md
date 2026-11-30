@@ -1,7 +1,7 @@
 # Pick and Roll Lab: grades for Coach T to review
 
-Open. The lab is built and on a preview. These grades decide what an athlete is told is a good or
-bad decision, so they need your eye before this goes live.
+**Closed 2026-11-29.** Coach T reviewed the five open calls. His rulings are at the bottom and the
+table below shows the grades as they now stand.
 
 ## What is already yours
 
@@ -37,8 +37,8 @@ You are 1 with the ball. 5 set the screen. 2 is in the strong side corner.
 | **Low Drop** | **Optimal** | **Optimal** | Risky | Risky | Poor | Acceptable |
 | **Drop, big steps up** | Risky | Risky | Risky | Strong | **Optimal** | Acceptable |
 | **Drop, big in between** | Strong | Strong | Risky | **Optimal** | Risky | Acceptable |
-| **Blitz** | Poor | Poor | Poor | **Optimal** | Risky | Acceptable |
-| **Switch** | Acceptable | Acceptable | Strong | **Optimal** | **Optimal** | Acceptable |
+| **Blitz** | Poor | Poor | Poor | **Optimal** | Risky | Strong |
+| **Switch** | Acceptable | Acceptable | **Optimal** | **Optimal** | **Optimal** | Acceptable |
 | **Under** | **Optimal** | Risky | Risky | Risky | Risky | Acceptable |
 
 ## Calls I am least sure of
@@ -61,3 +61,13 @@ Shown after every choice, right or wrong.
 | Blitz | The big jumps out above the screen. Two defenders are on the ball. | The open space is behind the trap, in the middle of the floor near the free-throw line. | Two on the ball means one of your teammates is open. 5 on the short roll gets it with four attackers against three defenders. |
 | Switch | The two defenders trade players. A big is guarding you and a guard is guarding 5. | There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him. | 5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best. |
 | Under | Your defender goes under the screen instead of chasing you over it. | The open space is right where you are standing, behind the screen. | While your defender is under the screen, nobody can contest you. Shoot before he gets back. |
+
+## Coach T's rulings, 2026-11-29
+
+1. **Big steps up, pocket pass:** stays one below the lob. It depends on the big.
+2. **Big in between, shoot and floater:** both could be right. They stay Strong.
+3. **Low Drop, lob:** Poor is fair.
+4. **Switch:** the guard may want to attack the big. Drive is now Optimal, equal to the pocket pass and the lob.
+5. **Blitz:** the release can be a player flashing to the middle or the corner. The corner pass is now Strong.
+
+Still to build from ruling 5: a teammate who flashes to the middle against the Blitz, as its own tap target. Today the only middle release in the lab is 5 on the short roll.

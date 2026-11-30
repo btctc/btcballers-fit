@@ -28,7 +28,8 @@ describe("Pick and Roll Lab", () => {
     expect(shooter(1)).toBe("5");
     expect(by["blitz"]).toEqual(["pocket"]);
     expect(shooter(2)).toBe("5");
-    expect(by["switch"].every((x) => x === "pocket" || x === "lob")).toBe(true);
+    // Coach T, 2026-11-29: on a switch the guard attacking the big is just as right as feeding 5
+    expect(by["switch"].sort()).toEqual(["drive", "lob", "pocket"]);
     expect(shooter(3)).toBe("1");
     expect(by["under"]).toEqual(["shoot"]);
   });
@@ -38,7 +39,7 @@ describe("Pick and Roll Lab", () => {
       it("has a best answer and a grade for every choice", () => {
         const g = choices.map((x) => c.outcomes[x.id].grade);
         expect(g.filter((x) => x === "Optimal").length).toBeGreaterThanOrEqual(1);
-        expect(g.filter((x) => x === "Optimal").length).toBeLessThanOrEqual(2);
+        expect(g.filter((x) => x === "Optimal").length).toBeLessThanOrEqual(3);
         for (const x of g) expect(grades).toContain(x);
       });
 

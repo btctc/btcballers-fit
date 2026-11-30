@@ -53,6 +53,9 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Drop is not one coverage. How low the big is decides the play. Low Drop (big back at the rim):
     floater, or the pull-up before you reach him. Big comes up to stop the ball: lob over the top
     to 5. Big sits in between: pocket pass to 5 as he rolls.
+  - Switch: the guard attacking the big is as right as feeding 5. Drive, pocket pass and lob are all best answers.
+  - Blitz: the release can be a player flashing to the middle or the corner. A pass out of the trap is a good play.
+  - Away and Screen Away are two terms. Away is the high cross screen. Screen Away is pass one way, screen the other side.
   - Weak means sending the ballhandler to the weak hand. The weak side of the ball is a different
     thing.
   - Delay is the five-out series that starts with a pass to the trailing big at the top. It is not

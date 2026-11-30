@@ -183,7 +183,7 @@ export const coverages: Coverage[] = [
         steps: [{ say: "5 rolls all the way and you throw the lob over the trap.", go: { "5": [300, 280, 278, 378], "x5": [372, 206] }, pass: "5" }],
         result: "A long lob over two defenders. The weak side has time to get to it.",
       },
-      corner: { ...corner("You beat the trap, but it is a long pass. The defense has time to get back to 2."), steps: [{ say: "You throw over the trap to 2 in the corner. 5 slides to the free-throw line.", go: { "5": [300, 262] }, pass: "2" }] },
+      corner: { ...corner("You beat the trap with the pass. It is a long one, so the defense has time to get back to 2, but getting it out of the trap is a win."), grade: "Strong", steps: [{ say: "You throw over the trap to 2 in the corner. 5 slides to the free-throw line.", go: { "5": [300, 262] }, pass: "2" }] },
       shoot: {
         grade: "Poor",
         steps: [{ say: "You rise up to shoot with two defenders on you.", go: { "x5": [364, 202], "x1": [338, 186] } }],
@@ -206,8 +206,8 @@ export const coverages: Coverage[] = [
     name: "Switch",
     show: { say: "You come off the screen. The two defenders trade players. The big is on you now, and your defender is on 5.", go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
     when: "The two defenders trade players. A big is guarding you and a guard is guarding 5.",
-    where: "There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him.",
-    why: "5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best.",
+    where: "There are two mismatches. One is at the rim, where 5 has a smaller defender behind him. The other is you against the big.",
+    why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",
     outcomes: {
       lob: {
         grade: "Optimal",
@@ -220,9 +220,9 @@ export const coverages: Coverage[] = [
         result: "5 catches it going to the rim with a smaller defender on his back.",
       },
       drive: {
-        grade: "Strong",
+        grade: "Optimal",
         steps: [{ say: "You attack the big off the dribble and get a step on him. 5 pops out to give you room.", go: { "1": [386, 262, 330, 366], "x5": [372, 276, 344, 350], "5": [250, 150] } }],
-        result: "You beat the slower defender to the rim. A good shot, just farther from the basket than 5 was.",
+        result: "You beat the slower defender to the rim. Attacking the big after a switch is exactly what you want.",
       },
       shoot: {
         grade: "Acceptable",
