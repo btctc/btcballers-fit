@@ -164,6 +164,7 @@ export const sidePnrLab: Lab = {
   title: "Side Pick and Roll Lab.",
   ready: "You are 1, on the wing. 5 is coming to set a screen for you.",
   watch: "Where is your defender?",
+  youSide: "right",
   concepts: ["Side ball screen"],
   freezeAfter: FREEZE_AFTER,
   choices,

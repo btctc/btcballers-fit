@@ -351,6 +351,7 @@ export type Lab = {
   title: string;
   ready: string; // the line under the court before the lab starts
   watch?: string; // the question shown while the defense sets up
+  youSide?: "left" | "right" | "top" | "bottom"; // where the "You" label sits, to keep it off the defender
   concepts: string[]; // Study hall terms every read in this lab counts toward
   freezeAfter: number; // steps shown before the athlete is asked
   choices: readonly { id: string; label: string }[];

@@ -324,7 +324,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
               {in3D ? (
                 <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. ${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               ) : (
-                <CourtStage play={stage} refs={refs} you="1" over={targets} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+                <CourtStage play={stage} refs={refs} you="1" labelSide={lab.youSide ? { "1": lab.youSide } : undefined} over={targets} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               )}
               {/* the view switch sits on the court, so it never pushes the question down the page */}
               <div className={`absolute right-2 top-2 ${SHOW_3D ? "flex" : "hidden"}`} role="group" aria-label="Court view">

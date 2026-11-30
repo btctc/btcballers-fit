@@ -190,7 +190,14 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
               ) : (
                 <>
                   <circle r="14" fill="#0D1016" stroke="#C9CED8" strokeWidth="3" />
-                  <path d="M-4.5,-4.5 L4.5,4.5 M4.5,-4.5 L-4.5,4.5" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+                  {/* Coach T, 2026-11-29: say who each defender is guarding. X1 guards 1, X5 guards 5. */}
+                  {/^x\d$/.test(a.id) ? (
+                    <text textAnchor="middle" dy="4.5" fontSize="12.5" fontWeight="800" fill="#FFFFFF" letterSpacing="-0.3">
+                      X{a.id.slice(1)}
+                    </text>
+                  ) : (
+                    <path d="M-4.5,-4.5 L4.5,4.5 M4.5,-4.5 L-4.5,4.5" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" />
+                  )}
                 </>
               )}
               {name ? (

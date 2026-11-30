@@ -352,7 +352,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
               <span className="h-3 w-3 rounded-full bg-btc-orange" aria-hidden="true" /> Offense
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full border-2 border-[#C9CED8]" aria-hidden="true" /> Defense. Each defender guards the same number.
+              <span className="h-3 w-3 rounded-full border-2 border-[#C9CED8]" aria-hidden="true" /> Defense. X1 guards 1, X2 guards 2, and so on.
             </span>
           </p>
         ) : null}
