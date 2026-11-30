@@ -320,10 +320,19 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const round = rounds[step];
   const unlocked = (i: number) => i === 0 || (save.stars[levels[i - 1].id] ?? 0) >= 2;
 
-  const scrollToTop = () => {
+  // Bring the game to the top of the screen when a level starts or ends. It has to wait until
+  // the new screen has been drawn: the level list is much taller than a question, so scrolling
+  // first left phones looking at the bottom of the page.
+  const [scrollTick, setScrollTick] = useState(0);
+  const scrollToTop = () => setScrollTick((t) => t + 1);
+  useEffect(() => {
+    if (scrollTick === 0) return;
     const el = topRef.current;
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
-  };
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    // already sitting just under the menu: leave it alone
+    if (top < 0 || top > 140) el.scrollIntoView({ block: "start" });
+  }, [scrollTick]);
 
   const resetRound = () => {
     setPicked(null);
