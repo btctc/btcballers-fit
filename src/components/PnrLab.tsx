@@ -252,6 +252,14 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
     }
   };
 
+  // Watch the defense set up again before deciding. It is the same look, the attempt still
+  // counts as a first answer, and the shot clock starts over when the play freezes again.
+  const rewatch = () => {
+    clock.current = 0;
+    setPick(null);
+    setPhase("lead");
+  };
+
   // back to the freeze, same coverage, to try something else
   const again = () => {
     clock.current = (FREEZE_AFTER - 1) * PERIOD + MOVE;
@@ -387,7 +395,13 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
             <div className="answer-pulse border-2 border-btc-orange bg-btc-black p-3 sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="label text-btc-orange">Your decision</div>
-                {seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+                <div className="flex items-center gap-2">
+                  {/* Coach T, 2026-11-29: you need to see the play more than once to make the best decision */}
+                  <button type="button" onClick={rewatch} className="border border-white/30 px-2.5 py-1 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange">
+                    Watch again
+                  </button>
+                  {seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+                </div>
               </div>
               {seconds !== null ? (
                 <div className="mt-1.5 h-1.5 overflow-hidden bg-white/15" aria-hidden="true">
