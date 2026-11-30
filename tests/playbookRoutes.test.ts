@@ -1,6 +1,6 @@
 // Old links to parts of the Playbook must keep working after each part got its own page.
 import { describe, expect, it } from "vitest";
-import { actionStudyLinks, gameStudyLinks, searchItems, termAnchor } from "@/lib/playbookLinks";
+import { actionStudyLinks, gameStudyLinks, searchItems, termHref, termPageFor, termPages } from "@/lib/playbookLinks";
 import { legacyTarget, stops } from "@/lib/playbookRoutes";
 
 describe("Playbook pages", () => {
@@ -24,11 +24,26 @@ describe("Playbook pages", () => {
   });
 
   it("links from the games point at Study hall entries that exist", () => {
-    const ids = new Set(searchItems.map((x) => termAnchor(x.id)));
+    const pages = new Set(termPages.map((t) => termHref(t.id)));
     for (const href of [...Object.values(gameStudyLinks), ...Object.values(actionStudyLinks)]) {
-      expect(href.startsWith("/study#term-"), href).toBe(true);
-      expect(ids.has(href.split("#")[1]), href).toBe(true);
+      expect(href.startsWith("/study/"), href).toBe(true);
+      expect(pages.has(href), href).toBe(true);
     }
     expect(Object.keys(gameStudyLinks).length).toBeGreaterThan(100);
+  });
+
+  it("every Study hall term has a page of its own, at an address built from its permanent ID", () => {
+    expect(termPages.length).toBe(searchItems.length);
+    expect(new Set(termPages.map((t) => t.id)).size).toBe(termPages.length);
+    for (const t of termPages) {
+      expect(t.id, t.term).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      expect(t.definition.length, t.term).toBeGreaterThan(10);
+      for (const r of t.related) expect(termPageFor(r.id), `${t.term} goes with ${r.id}`).not.toBeNull();
+    }
+    expect(termPageFor("not-a-term")).toBeNull();
+    // the first and last pages have one neighbour, every other page has two
+    expect(termPages[0].prev).toBeUndefined();
+    expect(termPages[termPages.length - 1].next).toBeUndefined();
+    expect(termPages[1].prev?.id).toBe(termPages[0].id);
   });
 });

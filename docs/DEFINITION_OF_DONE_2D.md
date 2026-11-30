@@ -20,7 +20,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | 8 | Side pick and roll lab (Ice / Down, reject) | Built and reviewed by Coach T on 2026-11-29: five looks, seven choices. |
 | 9 | Pindown lab (trail, top lock, switch) | Not started |
 | 10 | A cheap way to add a lab, so each new one is content, not new code | Done. The lab screen runs any lab described as data. |
-| 11 | A page per concept with a link that can be shared | Not started |
+| 11 | A page per concept with a link that can be shared | Built 2026-11-30. `/study/<id>` for every Study hall term: meaning, other names, diagram, the athlete's own record, related terms, plays it appears in, sources. |
 | 12 | Related concepts and "learn this first" links | Partly. The registry has `related`. No prerequisites yet. |
 | 13 | Common mistake analysis: which wrong answer, against which coverage | Not started. The data is being saved from today. |
 | 14 | Placement test, so a new athlete starts at the right level | Not started |

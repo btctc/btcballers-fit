@@ -2,7 +2,7 @@ import PlaybookDock from "@/components/PlaybookDock";
 import PlaybookHomeLink from "@/components/PlaybookHomeLink";
 import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
 import { conceptFor } from "@/lib/concepts";
-import { termAnchor } from "@/lib/playbookLinks";
+import { termHref } from "@/lib/playbookLinks";
 import { plays } from "@/lib/plays";
 import { coverages } from "@/lib/pnrLab";
 import { allTerms } from "@/lib/quiz";
@@ -18,7 +18,7 @@ const names = [...new Set([...allTerms.map((t) => t.term), ...plays.flatMap((p) 
 const canon: Canon = Object.fromEntries(
   names.map((n) => {
     const c = conceptFor(n) ?? conceptFor(n.replace(/ (screen|cut)$/i, ""));
-    return [n, c ? { name: c.name, href: c.studyTerm ? `/study#${termAnchor(c.id)}` : undefined } : { name: n }];
+    return [n, c ? { name: c.name, href: c.studyTerm ? termHref(c.id) : undefined } : { name: n }];
   }),
 );
 

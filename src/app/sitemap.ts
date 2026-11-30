@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { termPages } from '@/lib/playbookLinks';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
@@ -12,5 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: 'https://btcballers.fit/study',      lastModified: new Date(), priority: 0.8 },
     { url: 'https://btcballers.fit/about',    lastModified: new Date(), priority: 0.7 },
     { url: 'https://btcballers.fit/contact',  lastModified: new Date(), priority: 0.7 },
+    // a page per term
+    ...termPages.map((t) => ({ url: `https://btcballers.fit/study/${t.id}`, lastModified: new Date(), priority: 0.6 })),
   ];
 }

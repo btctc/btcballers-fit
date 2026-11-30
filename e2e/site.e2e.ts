@@ -90,3 +90,26 @@ test.describe("changing devices", () => {
     await expect(page.getByText("Nothing to show yet.")).toBeVisible();
   });
 });
+
+test.describe("a page per term", () => {
+  test("a term has its own page, reached from Study hall, with the meaning and a way to train", async ({ page }) => {
+    await page.goto("/study");
+    await page.locator("#term-drop").getByRole("link", { name: "Drop", exact: true }).click();
+    await expect(page).toHaveURL(/\/study\/drop$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Drop" })).toBeVisible();
+    await expect(page.getByText("You have not been asked this one yet.")).toBeVisible(); // nothing made up
+    await expect(page.getByRole("link", { name: /Train today/ })).toBeVisible();
+    await page.getByRole("link", { name: /Study hall/ }).first().click();
+    await expect(page).toHaveURL(/\/study#term-drop$/);
+  });
+  test("the page shows the athlete's own record on that term", async ({ page }) => {
+    const now = Date.now();
+    await fresh(page, "/study/low-drop", { "btc-mastery-v1": { v: 1, migrated: true, concepts: { "low-drop": { box: 1, total: 3, correct: 2, lastAt: now, dueAt: now + 86_400_000 } } } });
+    await expect(page.getByText(/2 of 3 right\. Learned\./)).toBeVisible();
+    await expect(page.getByText("Also called Deep Drop")).toBeVisible();
+  });
+  test("an address that is not a term is not found", async ({ page }) => {
+    const res = await page.goto("/study/not-a-real-term");
+    expect(res?.status()).toBe(404);
+  });
+});

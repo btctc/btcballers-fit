@@ -4,7 +4,7 @@ import StudySearch from "@/components/StudySearch";
 import { conceptFor } from "@/lib/concepts";
 import { studyDiagramFor, type DiagramKey } from "@/lib/diagrams";
 import { glossaryEntryCount, glossarySections } from "@/lib/playbookGlossary";
-import { searchItems, termAnchor } from "@/lib/playbookLinks";
+import { searchItems, termAnchor, termHref } from "@/lib/playbookLinks";
 import { playIdFor } from "@/lib/plays";
 
 // Study hall: search, then every term by letter. Each entry has its own id (term-<concept id>)
@@ -63,7 +63,15 @@ export default function StudyHall() {
                       id={concept ? termAnchor(concept.id) : undefined}
                       className="scroll-mt-28 bg-btc-black p-5 transition-colors duration-700 target:bg-btc-orange/15"
                     >
-                      <dt className="mono text-base text-btc-white">{entry.term}</dt>
+                      <dt className="mono text-base text-btc-white">
+                        {concept ? (
+                          <Link href={termHref(concept.id)} className="underline decoration-white/25 underline-offset-4 transition hover:text-btc-orange hover:decoration-btc-orange">
+                            {entry.term}
+                          </Link>
+                        ) : (
+                          entry.term
+                        )}
+                      </dt>
                       {also.length ? <div className="mt-1 text-sm text-btc-white/60">Also called {also.join(", ")}</div> : null}
                       <dd className="mt-3 text-base leading-relaxed text-btc-white/78">
                         {entry.definition}
