@@ -58,7 +58,7 @@ test.describe("navigation during a game", () => {
     expect(box!.height).toBeGreaterThanOrEqual(44);
     await menu.click();
     const sheet = page.getByRole("dialog", { name: "Training menu" });
-    await expect(sheet.getByRole("link")).toHaveText(["Today", "Study", "Play", "Lab", "Progress"]);
+    await expect(sheet.getByRole("link")).toHaveText(["Today", "Shots", "Study", "Play", "Lab", "Progress"]);
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     await menu.click();

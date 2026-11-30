@@ -29,17 +29,17 @@ test.describe("Playbook home", () => {
     await expect(page).toHaveURL(/\/iq\?train=5/);
     await expect(page.locator("#quiz").getByText(/streak/)).toBeVisible();
   });
-  test("every part of the app shows the five destinations, and Today leads home", async ({ page }) => {
-    for (const part of ["/iq", "/chalkboard", "/lab", "/study", "/progress", "/play", "/study/drop"]) {
+  test("every part of the app shows the six destinations, and Today leads home", async ({ page }) => {
+    for (const part of ["/iq", "/chalkboard", "/lab", "/study", "/progress", "/play", "/shots", "/study/drop"]) {
       await page.goto(part);
       const nav = page.getByRole("navigation", { name: "Training" });
-      await expect(nav.getByRole("link"), part).toHaveText(["Today", "Study", "Play", "Lab", "Progress"]);
+      await expect(nav.getByRole("link"), part).toHaveText(["Today", "Shots", "Study", "Play", "Lab", "Progress"]);
       await nav.getByRole("link", { name: "Today" }).click();
       await expect(page).toHaveURL(/\/playbook$/);
     }
   });
   test("the destination you are in is marked, including the games under Play", async ({ page }) => {
-    for (const [part, name] of [["/playbook", "Today"], ["/study/drop", "Study"], ["/iq", "Play"], ["/chalkboard", "Play"], ["/lab", "Lab"], ["/progress", "Progress"]]) {
+    for (const [part, name] of [["/playbook", "Today"], ["/shots", "Shots"], ["/study/drop", "Study"], ["/iq", "Play"], ["/chalkboard", "Play"], ["/lab", "Lab"], ["/progress", "Progress"]]) {
       await page.goto(part);
       await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]'), part).toHaveText(name);
     }

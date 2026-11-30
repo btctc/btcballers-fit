@@ -33,9 +33,10 @@ import {
 } from "@/lib/shots";
 
 // The shot tracker. Makes only. Built to be used with one hand in the middle of a workout:
-// five categories, big numbers, +1 / +5 / +10, and Undo. Everything stays on this device.
+// five categories, big numbers, +5 / +10 / +25 / +50, a box to type any number, and Undo. Everything stays on this device.
 
 const n = (x: number) => x.toLocaleString("en-US");
+const QUICK = [5, 10, 25, 50];
 const nice = (day: string, today: string) => {
   if (day === today) return "Today";
   if (day === shiftDay(today, -1)) return "Yesterday";
@@ -53,6 +54,7 @@ export default function ShotTracker() {
   const [asking, setAsking] = useState(false);
   const [feel, setFeel] = useState<Feel | null>(null);
   const [why, setWhy] = useState("");
+  const [typed, setTyped] = useState<Partial<Record<ShotCat, string>>>({});
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -217,20 +219,44 @@ export default function ShotTracker() {
                   {n(UNLOCK_AT - road)} more mid-range and free throw makes to unlock threes.
                 </p>
               ) : (
-                <div className="mt-2 grid grid-cols-[2fr_1fr_1fr_1fr] gap-1.5">
-                  <button type="button" onClick={() => bump(c.id, 1)} className="min-h-[3.25rem] bg-btc-orange text-xl font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white" aria-label={`Add 1 ${c.label}`}>
-                    +1
-                  </button>
-                  <button type="button" onClick={() => bump(c.id, 5)} className={small} aria-label={`Add 5 ${c.label}`}>
-                    +5
-                  </button>
-                  <button type="button" onClick={() => bump(c.id, 10)} className={small} aria-label={`Add 10 ${c.label}`}>
-                    +10
-                  </button>
-                  <button type="button" onClick={() => bump(c.id, -1)} disabled={!store.days[day]?.[c.id]} className={small} aria-label={`Take 1 off ${c.label}`}>
-                    −1
-                  </button>
-                </div>
+                <>
+                  {/* Coach T, 2026-11-30: makes come in bunches. Start at 5, and let me type a number. */}
+                  <div className="mt-2 grid grid-cols-4 gap-1.5">
+                    {QUICK.map((q) => (
+                      <button key={q} type="button" onClick={() => bump(c.id, q)} className="min-h-[3.25rem] bg-btc-orange text-lg font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white" aria-label={`Add ${q} ${c.label}`}>
+                        +{q}
+                      </button>
+                    ))}
+                  </div>
+                  <form
+                    className="mt-1.5 grid grid-cols-[1fr_auto_auto] gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const amount = Math.floor(Number(typed[c.id]));
+                      if (!Number.isFinite(amount) || amount < 1) return;
+                      bump(c.id, Math.min(amount, 2000));
+                      setTyped((t) => ({ ...t, [c.id]: "" }));
+                    }}
+                  >
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      max={2000}
+                      value={typed[c.id] ?? ""}
+                      onChange={(e) => setTyped((t) => ({ ...t, [c.id]: e.target.value }))}
+                      placeholder="Type a number"
+                      aria-label={`Type how many ${c.label} you made`}
+                      className="mono min-h-[2.75rem] w-full min-w-0 border border-white/25 bg-btc-black px-3 text-base text-btc-white placeholder:text-btc-white/45"
+                    />
+                    <button type="submit" disabled={!(Number(typed[c.id]) >= 1)} className={small} aria-label={`Add the typed number to ${c.label}`}>
+                      Add
+                    </button>
+                    <button type="button" onClick={() => bump(c.id, -1)} disabled={!store.days[day]?.[c.id]} className={small} aria-label={`Take 1 off ${c.label}`}>
+                      −1
+                    </button>
+                  </form>
+                </>
               )}
             </li>
           );
@@ -269,7 +295,7 @@ export default function ShotTracker() {
           </ul>
           {best ? (
             <p className="mt-2 text-sm text-btc-white/65">
-              Best day: {n(best.makes)} on {nice(best.day, today)}.
+              Best day: {n(best.makes)}, {best.day === today ? "today" : best.day === shiftDay(today, -1) ? "yesterday" : `on ${nice(best.day, today)}`}.
             </p>
           ) : null}
         </div>

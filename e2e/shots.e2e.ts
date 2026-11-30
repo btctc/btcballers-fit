@@ -4,6 +4,11 @@ import { expectOnScreen, fresh } from "./helpers";
 const saved = (page: import("@playwright/test").Page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-shots-v1") ?? "null"));
 const road = (mid: number) => ({ "btc-shots-v1": { v: 1, goal: 250, sets: [], checkins: {}, days: { "2026-01-05": { mid } } } });
 
+const typeIn = async (page: import("@playwright/test").Page, label: string, amount: number) => {
+  await page.getByLabel(`Type how many ${label} you made`).fill(String(amount));
+  await page.getByRole("button", { name: `Add the typed number to ${label}` }).click();
+};
+
 test.describe("Shot tracker", () => {
   test("Today leads to it, and a new athlete sees zeros, not made-up numbers", async ({ page }) => {
     await fresh(page, "/playbook");
@@ -11,43 +16,50 @@ test.describe("Shot tracker", () => {
     await expect(page).toHaveURL(/\/shots$/);
     await expect(page.getByRole("heading", { level: 1, name: "Makes." })).toBeVisible();
     await expect(page.getByText("Get your first make on the board today.")).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]')).toHaveText("Today");
+    await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]')).toHaveText("Shots");
+    // it has its own place in the menu, not just a card on Today
+    await page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Today" }).click();
+    await page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Shots" }).click();
+    await expect(page).toHaveURL(/\/shots$/);
   });
 
   test("the first categories and their buttons are on the first screen, big enough to tap", async ({ page }) => {
     await fresh(page, "/shots");
-    const plus = page.getByRole("button", { name: "Add 1 Layups and rim finishes" });
-    await expectOnScreen(page, plus, "+1 button");
+    const plus = page.getByRole("button", { name: "Add 5 Layups and rim finishes" });
+    await expectOnScreen(page, plus, "+5 button");
+    await expect(page.getByRole("button", { name: /^Add (5|10|25|50) Layups and rim finishes$/ })).toHaveText(["+5", "+10", "+25", "+50"]);
+    await expect(page.getByRole("button", { name: "Add 1 Layups and rim finishes" })).toHaveCount(0); // makes come in bunches
     const box = await plus.boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
   });
 
   test("makes add up, save, undo, and survive a reload", async ({ page }) => {
     await fresh(page, "/shots");
-    await page.getByRole("button", { name: "Add 1 Mid-range" }).click();
-    await page.getByRole("button", { name: "Add 10 Mid-range" }).click();
+    await typeIn(page, "Mid-range", 37); // any number can be typed
+    await page.getByRole("button", { name: "Add 25 Mid-range" }).click();
     await page.getByRole("button", { name: "Add 5 Free throws" }).click();
-    await expect(page.getByText("16", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("67", { exact: true }).first()).toBeVisible();
+    await expect(page.getByLabel("Type how many Mid-range you made")).toHaveValue(""); // the box clears for the next set
     await page.getByRole("button", { name: /^Undo/ }).click(); // takes back the +5
     await page.reload();
     const s = await saved(page);
     const day = Object.values(s.days)[0] as Record<string, number>;
-    expect(day.mid).toBe(11);
+    expect(day.mid).toBe(62);
     expect(day.ft ?? 0).toBe(0);
-    await expect(page.getByText("239 more to hit today's goal.")).toBeVisible();
+    await expect(page.getByText("188 more to hit today's goal.")).toBeVisible();
   });
 
   test("threes stay locked until 5,000 mid-range and free throw makes, and layups do not count", async ({ page }) => {
     await fresh(page, "/shots", road(4999));
     await expect(page.getByText("1 more mid-range and free throw makes to unlock threes.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add 1 Three-pointers" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Add 10 Layups and rim finishes" }).click();
-    await expect(page.getByRole("button", { name: "Add 1 Three-pointers" })).toHaveCount(0); // still locked
-    await page.getByRole("button", { name: "Add 1 Free throws" }).click();
+    await expect(page.getByRole("button", { name: "Add 5 Three-pointers" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add 50 Layups and rim finishes" }).click();
+    await expect(page.getByRole("button", { name: "Add 5 Three-pointers" })).toHaveCount(0); // still locked
+    await typeIn(page, "Free throws", 1);
     await expect(page.getByText(/Threes unlocked\. 5,000 mid-range and free throw makes/)).toBeVisible();
-    await page.getByRole("button", { name: "Add 1 Three-pointers" }).click();
+    await page.getByRole("button", { name: "Add 5 Three-pointers" }).click();
     const s = await saved(page);
-    expect(Object.values(s.days).some((d) => (d as Record<string, number>).three === 1)).toBe(true);
+    expect(Object.values(s.days).some((d) => (d as Record<string, number>).three === 5)).toBe(true);
   });
 
   test("a session check-in is saved on the device and can be removed", async ({ page }) => {

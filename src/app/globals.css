@@ -371,8 +371,8 @@ body { padding-bottom: var(--ticker-h); }
 .above-ticker { bottom: var(--ticker-h); }
 
 /* ---- The training app's frame (AppShell) ----
-   Phone and tablet: five destinations in a bar at the bottom, above the quote bar, on every
-   screen height. Laptop: the same five in a rail down the left side.
+   Phone and tablet: the destinations in a bar at the bottom, above the quote bar, on every
+   screen height. Laptop: the same ones in a rail down the left side.
    --dock-h is 0 wherever the bar is not showing, so nothing else has to know about it. */
 :root { --dock-h: 0px; --rail-w: 0px; }
 .app-dock {
@@ -396,7 +396,7 @@ body { padding-bottom: var(--ticker-h); }
   :root:has(.app-dock) { --dock-h: 3.5rem; }
   body:has(.app-dock) { padding-bottom: calc(var(--ticker-h) + var(--dock-h)); }
   /* While a game is being played the bar steps aside so the court keeps its room. The Menu
-     button in the top bar opens the same five destinations, so the way out never goes away. */
+     button in the top bar opens the same destinations, so the way out never goes away. */
   body[data-playing] { --dock-h: 0px; }
   body[data-playing] .app-dock { display: none; }
   body[data-playing] .app-menu-btn { display: inline-flex; }

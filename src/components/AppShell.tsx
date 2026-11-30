@@ -6,12 +6,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import MoveGate from "@/components/MoveGate";
 import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
-import { APP_NAME } from "@/lib/domains";
+import { APP_NAME, hostKind, SITE_HOST } from "@/lib/domains";
 
-// The training app's own frame: a slim bar at the top, five destinations, and a way back to
+// The training app's own frame: a slim bar at the top, six destinations, and a way back to
 // the BTC Ballers website. On a phone the destinations are a bar at the bottom. On a laptop
 // they are a rail down the left side. While a game is being played on a phone the bottom bar
-// steps aside and a Menu button in the top bar opens the same five destinations, so the way
+// steps aside and a Menu button in the top bar opens the same destinations, so the way
 // out is always one tap away and the court keeps its room.
 
 const icons: Record<AppStop["id"], React.ReactNode> = {
@@ -21,6 +21,14 @@ const icons: Record<AppStop["id"], React.ReactNode> = {
       <circle cx="12" cy="12" r="8.5" />
       <circle cx="12" cy="12" r="4.5" />
       <circle cx="12" cy="12" r="0.9" fill="currentColor" />
+    </>
+  ),
+  // a hoop: backboard, rim and net
+  shots: (
+    <>
+      <rect x="4.5" y="3.5" width="15" height="10" rx="1" />
+      <rect x="9.5" y="7.5" width="5" height="4" />
+      <path d="M7.5 15h9M8.5 15l1.5 5.5M15.5 15L14 20.5M12 15v5.5M10 20.5h4" />
     </>
   ),
   // an open book
@@ -79,6 +87,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
+  // The way back to the business website. On the app's own address "/" is the app, so the link
+  // has to name the website's address in full. On a preview link "/" is the website.
+  const [siteHref, setSiteHref] = useState("/");
+  useEffect(() => {
+    const { hostname, protocol, port } = window.location;
+    if (hostKind(hostname) !== "app") return;
+    const id = window.setTimeout(() => setSiteHref(`${protocol}//${SITE_HOST}${port ? `:${port}` : ""}/`), 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const menuBtn = useRef<HTMLButtonElement>(null);
 
   // the menu closes on Escape and gives focus back to the button that opened it
@@ -113,9 +130,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <span className="display text-2xl leading-none text-btc-orange">IQ</span>
           </Link>
           <div className="flex items-center gap-2">
-            <Link href="/" className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
+            <a href={siteHref} className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
               BTC Ballers site
-            </Link>
+            </a>
             <button
               ref={menuBtn}
               type="button"
@@ -148,15 +165,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             Install the app
           </Link>
           {" · "}
-          <Link href="/" className="underline underline-offset-4 hover:text-btc-orange">
+          <a href={siteHref} className="underline underline-offset-4 hover:text-btc-orange">
             Back to the BTC Ballers website
-          </Link>
+          </a>
         </footer>
       </div>
 
       {/* phone and tablet: a bar at the bottom, above the quote bar */}
       <nav aria-label="Training" className="app-dock">
-        <Stops path={path} className="mx-auto grid h-full max-w-md grid-cols-5" itemClass={tab} />
+        <Stops path={path} className="mx-auto grid h-full max-w-lg grid-cols-6" itemClass={tab} />
       </nav>
 
       {open ? (
