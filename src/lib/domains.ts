@@ -11,6 +11,8 @@ export const SITE_HOST = "btcballers.fit";
 export const APP_HOST = "btcballers.training";
 export const SITE_ORIGIN = `https://${SITE_HOST}`;
 export const APP_ORIGIN = `https://${APP_HOST}`;
+// Where a parent or athlete writes when something is not working. Coach T, 2026-11-30.
+export const HELP_EMAIL = "overtimeincorporated@gmail.com";
 
 // Pages that only make sense on the business website.
 const SITE_ONLY = ["/programs", "/about", "/contact"];

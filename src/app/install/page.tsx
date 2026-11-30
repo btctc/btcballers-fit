@@ -1,4 +1,5 @@
 import InstallGuide from "@/components/InstallGuide";
+import { HELP_EMAIL } from "@/lib/domains";
 
 const title = "Install BTC Ballers IQ";
 const description = "Put BTC Ballers IQ on your phone, tablet or computer. Free. No app store. Steps for iPhone, iPad, Android, Mac, Windows and Chromebook.";
@@ -39,6 +40,17 @@ export default function Page() {
           ))}
         </dl>
         <p className="mt-3 text-sm leading-relaxed text-btc-white/65">Clearing your browser data or removing the app can erase your progress. Save a backup file from My progress now and then.</p>
+      </section>
+
+      <section className="mt-8 border border-white/15 bg-btc-black p-4">
+        <h2 className="label text-btc-orange">Something not working?</h2>
+        <p className="mt-1 text-base text-btc-white/85">
+          Email Coach T at{" "}
+          <a href={`mailto:${HELP_EMAIL}?subject=BTC%20Ballers%20IQ%20help`} className="font-semibold text-btc-orange underline underline-offset-4">
+            {HELP_EMAIL}
+          </a>
+          . Say what device you are on and what you tapped.
+        </p>
       </section>
     </div>
   );
