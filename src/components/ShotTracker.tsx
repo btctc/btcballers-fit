@@ -31,6 +31,8 @@ import {
   type ShotCat,
   type ShotStore,
 } from "@/lib/shots";
+import { beforeToday, focusLine, suggestFocus } from "@/lib/shotFocus";
+import { onReadsChange, parseReads, readRaw } from "@/lib/training";
 
 // The shot tracker. Makes only. Built to be used with one hand in the middle of a workout:
 // five categories, big numbers, +5 / +10 / +25 / +50, a box to type any number, and Undo. Everything stays on this device.
@@ -47,6 +49,9 @@ const nice = (day: string, today: string) => {
 export default function ShotTracker() {
   const raw = useSyncExternalStore(onShotsChange, shotsRaw, () => "");
   const store = useMemo(() => parseShots(raw || null), [raw]);
+  const readsText = useSyncExternalStore(onReadsChange, readRaw, () => "[]");
+  const reads = useMemo(() => parseReads(readsText), [readsText]);
+  const [nowMs, setNowMs] = useState(0);
   const [today, setToday] = useState("");
   const [day, setDay] = useState("");
   const [last, setLast] = useState<{ day: string; cat: ShotCat; n: number } | null>(null);
@@ -62,6 +67,7 @@ export default function ShotTracker() {
       const t = dayKey(new Date());
       setToday(t);
       setDay(t);
+      setNowMs(Date.now());
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
@@ -103,6 +109,8 @@ export default function ShotTracker() {
   const goal = store.goal;
   const next = nextMilestone(all.total);
   const checkins = store.checkins[day] ?? [];
+  // picked from how things stood this morning, so it holds still while makes are logged
+  const focus = day === today ? suggestFocus(beforeToday(store, today), reads, today, nowMs) : null;
   const pep =
     day !== today
       ? total
@@ -143,8 +151,8 @@ export default function ShotTracker() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="label text-btc-orange">Shot tracker</div>
-          <h1 className="display mt-1 text-4xl md:text-6xl">Makes.</h1>
+          <div className="label hidden text-btc-orange sm:block">Shot tracker</div>
+          <h1 className="display text-3xl sm:mt-1 sm:text-4xl md:text-6xl">Makes.</h1>
         </div>
         <div className="flex items-center gap-2 text-base">
           <span className="mono text-2xl text-btc-orange">{run}</span>
@@ -153,7 +161,7 @@ export default function ShotTracker() {
       </div>
 
       {/* which day */}
-      <div className="mt-4 flex items-center justify-between gap-2 border border-white/15 bg-btc-black px-2 py-1.5">
+      <div className="mt-2 flex items-center justify-between gap-2 border border-white/15 bg-btc-black px-2 py-0.5 sm:mt-4 sm:py-1.5">
         <button type="button" onClick={() => setDay(shiftDay(day, -1))} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-btc-orange" aria-label="The day before">
           ‹
         </button>
@@ -171,10 +179,10 @@ export default function ShotTracker() {
       </div>
 
       {/* the day's total and goal */}
-      <div className="mt-3 border border-white/15 bg-btc-black p-4">
+      <div className="mt-2 border border-white/15 bg-btc-black p-3 sm:mt-3 sm:p-4">
         <div className="flex items-baseline justify-between gap-3">
           <div>
-            <span className="display text-6xl text-btc-orange" aria-live="polite">
+            <span className="display text-5xl text-btc-orange sm:text-6xl" aria-live="polite">
               {n(total)}
             </span>
             <span className="label ml-2">makes</span>
@@ -183,7 +191,18 @@ export default function ShotTracker() {
             Undo{last ? ` ${last.n > 0 ? "+" : ""}${last.n}` : ""}
           </button>
         </div>
-        <p className="mt-1 text-base font-semibold">{pep}</p>
+        {/* Today: where to start and why. It is part of the goal, never the whole workout. */}
+        {focus ? (
+          <>
+            <p className="mt-1 text-base font-semibold">
+              <span className="label mr-2 text-btc-orange">Focus</span>
+              {focusLine(focus, made[focus.cat], total, goal)}
+            </p>
+            <p className="mt-0.5 text-sm text-btc-white/70">Why: {focus.why}</p>
+          </>
+        ) : (
+          <p className="mt-1 text-base font-semibold">{pep}</p>
+        )}
         <div className="mt-2 h-2 bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(total, goal)} aria-label="Daily goal">
           <div className={`h-full ${total >= goal ? "bg-emerald-400" : "bg-btc-orange"}`} style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
         </div>
@@ -200,11 +219,12 @@ export default function ShotTracker() {
             aria-label="Daily goal"
           />
           daily goal
+          <span className="ml-auto font-semibold text-btc-white">{total >= goal ? "Goal done" : `${n(goal - total)} to go`}</span>
         </label>
       </div>
 
       {/* the five categories */}
-      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-2 grid gap-2 sm:mt-3 sm:grid-cols-2 lg:grid-cols-3">
         {SHOT_CATS.map((c) => {
           const locked = c.id === "three" && !unlocked;
           return (

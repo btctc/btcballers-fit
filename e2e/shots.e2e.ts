@@ -15,12 +15,27 @@ test.describe("Shot tracker", () => {
     await page.getByRole("link", { name: /Log makes/ }).click();
     await expect(page).toHaveURL(/\/shots$/);
     await expect(page.getByRole("heading", { level: 1, name: "Makes." })).toBeVisible();
-    await expect(page.getByText("Get your first make on the board today.")).toBeVisible();
+    await expect(page.getByText(/No makes logged yet/)).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]')).toHaveText("Shots");
     // it has its own place in the menu, not just a card on Today
     await page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Today" }).click();
     await page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Shots" }).click();
     await expect(page).toHaveURL(/\/shots$/);
+  });
+
+  test("today's focus says why, and never reads as the whole workout", async ({ page }) => {
+    await fresh(page, "/shots");
+    await expect(page.getByText("Start with 25 free throws. That is part of your 250, not instead of it.")).toBeVisible();
+    await expect(page.getByText("No makes logged yet, so there is nothing to go on. Start with free throws.")).toBeVisible();
+    await page.getByRole("button", { name: "Add 25 Free throws" }).click();
+    await expect(page.getByText("Focus done. Keep going: 225 more to hit today's goal.")).toBeVisible();
+  });
+
+  test("a read missed in the Lab becomes the focus", async ({ page }) => {
+    const now = Date.now();
+    const miss = { v: 2, id: "m1", game: "lab", play: "pnr", read: "low-drop", action: "lob", grade: "Poor", score: 0, correct: false, kind: "assessment", format: "tap", concepts: ["Drop"], conceptIds: ["drop"], timedOut: false, ms: 1200, mode: "rookie", at: now - 3_600_000 };
+    await fresh(page, "/shots", { "btc-reads-v1": [miss], ...road(60) });
+    await expect(page.getByText(/You missed the read against Low Drop in the Lab\. The best play there is a /)).toBeVisible();
   });
 
   test("the first categories and their buttons are on the first screen, big enough to tap", async ({ page }) => {
@@ -46,7 +61,7 @@ test.describe("Shot tracker", () => {
     const day = Object.values(s.days)[0] as Record<string, number>;
     expect(day.mid).toBe(62);
     expect(day.ft ?? 0).toBe(0);
-    await expect(page.getByText("188 more to hit today's goal.")).toBeVisible();
+    await expect(page.getByText("188 to go")).toBeVisible(); // the goal stays in front of them
   });
 
   test("threes stay locked until 5,000 mid-range and free throw makes, and layups do not count", async ({ page }) => {

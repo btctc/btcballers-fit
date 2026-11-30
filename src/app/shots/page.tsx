@@ -6,7 +6,7 @@ export const metadata = { title, description, alternates: { canonical: "https://
 
 export default function Page() {
   return (
-    <div className="mx-auto max-w-4xl px-5 pb-20 pt-6 md:pt-8">
+    <div className="mx-auto max-w-4xl px-5 pb-20 pt-3 sm:pt-6 md:pt-8">
       <ShotTracker />
     </div>
   );

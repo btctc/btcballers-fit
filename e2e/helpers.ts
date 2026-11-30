@@ -7,7 +7,10 @@ export const LEVELS = ["rookie", "sixth-man", "starter", "captain", "all-star", 
 export async function expectOnScreen(page: Page, items: Locator, what: string) {
   const bar = await page.locator(".quote-ticker").boundingBox();
   const menu = await page.locator("header").first().boundingBox();
-  const bottom = bar ? bar.y : page.viewportSize()!.height;
+  // the app's bottom bar covers what is under it too, whenever it is showing
+  const dock = await page.locator(".app-dock").boundingBox().catch(() => null);
+  const floor = bar ? bar.y : page.viewportSize()!.height;
+  const bottom = dock && dock.height > 0 ? Math.min(floor, dock.y) : floor;
   const top = menu ? menu.height : 0;
   const n = await items.count();
   expect(n, `no ${what} found`).toBeGreaterThan(0);
