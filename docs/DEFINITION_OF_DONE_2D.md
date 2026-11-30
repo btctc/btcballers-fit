@@ -1,0 +1,42 @@
+# What "the 2D pilot is finished" means
+
+Agreed with Coach T on 2026-11-29, after an outside review. This replaces the shorter list in
+`IMPLEMENTATION_STATUS.md` as the target. 3D is not part of it.
+
+Rules that do not change: everything stays in the browser (localStorage), nicknames only, no
+accounts, no database, no paid services, nothing live without Coach T's yes.
+
+## The list, in working order
+
+| # | Item | Status |
+| --- | --- | --- |
+| 1 | All 170 terms reviewed against sources and Coach T's rulings | 140 of 170 looked at. Batch 7 is open with one question. 33 terms left after it. |
+| 2 | Lab grades reviewed by Coach T | Open. Five questions in `docs/reviews/PNR_LAB.md`. |
+| 3 | Clock modes: Study, Rookie 12s, Sixth Man 10s, Starter 8s, Captain 6s, All-Star 4s, Hall of Fame 3s | Built for 5 on 5. Sentence answers never go below 5 seconds, because they have to be read. Not yet in the lab. |
+| 4 | Accuracy and decision time tracked separately | Built. Every read in 5 on 5 and the lab is saved on the device. Nothing shows it yet. |
+| 5 | Mastery per concept: recognize, understand, apply, retain over time | Not started. Needs each read tagged with the concepts it tests. |
+| 6 | Spaced repetition: bring back what an athlete is about to forget | Not started. Builds on 5. |
+| 7 | Athlete dashboard: what I know, what I am forgetting, what I struggle with, what to do today | Not started. Builds on 4, 5 and 6. No made-up ratings: a number only shows when there is data behind it. |
+| 8 | Side pick and roll lab (Ice / Down, reject) | Not started |
+| 9 | Pindown lab (trail, top lock, switch) | Not started |
+| 10 | A cheap way to add a lab, so each new one is content, not new code | Not started. Do it while building 8 and 9. |
+| 11 | A page per concept with a link that can be shared | Not started |
+| 12 | Related concepts and "learn this first" links | Partly. The registry has `related`. No prerequisites yet. |
+| 13 | Common mistake analysis: which wrong answer, against which coverage | Not started. The data is being saved from today. |
+| 14 | Placement test, so a new athlete starts at the right level | Not started |
+| 15 | Court Vision exercises (find the open player, find the help) | Not started |
+| 16 | Situational basketball (time, score, fouls) | Not started. Needs Coach T's content. |
+| 17 | Progress export and import as a file, checked before it is read | Not started |
+| 18 | Tested on real phones | Not done. Everything so far is a simulated browser. |
+
+## Labs after the first three
+
+One at a time, each reviewed by Coach T before it goes live: closeouts, low man, transition
+(2 on 1, 3 on 2), zone offense, zone defense, off-ball screens, post doubles, press break,
+spacing, rotations, late game, out of bounds. Depth before count.
+
+## Adjustments made to the outside review
+
+- The 2 to 3 second clock is for tap-the-court labs only. Nobody can read three sentences that fast.
+- "Athlete profiles" means a nickname on the device. No real names.
+- The outside review's scores were estimates made without seeing the code or the preview.

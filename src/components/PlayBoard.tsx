@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { categories, plays, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
+import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
+import { useClockMode } from "@/lib/useClockMode";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -11,8 +13,6 @@ const SPEEDS = {
   game: { name: "Game speed", move: 1100, hold: 350 },
 } as const;
 type Speed = keyof typeof SPEEDS;
-// Seconds to make the read once the play freezes. Harder plays get less time, like a real game.
-const READ_CLOCK = { 1: 10, 2: 7, 3: 5 } as const;
 const TIMED_OUT = -1; // stored as the pick when the clock runs out
 const LEAD_IN = 1800; // ms the players stand still before a play starts from the top
 
@@ -213,6 +213,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const answer = (i: number) => {
     if (!quiz || quiz.pick !== null) return;
     setQuiz({ ...quiz, pick: i });
+    logRead({ game: "5on5", play: play.id, read: String(option), correct: i === option, timedOut: false, mode }, frozeAt.current);
     setAnswered((n) => n + 1);
     if (i === option) onSolved();
     stopStep.current = null;
@@ -220,18 +221,26 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   };
 
   // The read clock. It starts when the play freezes and stops the moment an answer is tapped.
-  const onClock = !!quiz && quiz.frozen && quiz.pick === null;
-  const seconds = READ_CLOCK[play.level];
+  // The athlete picks the mode. Study has no clock at all.
+  const [mode, setMode] = useClockMode();
+  const deciding = !!quiz && quiz.frozen && quiz.pick === null;
+  const seconds = secondsFor(mode, "text");
+  const onClock = deciding && seconds !== null;
+  const frozeAt = useRef(0); // when the question appeared, to time the answer
   useEffect(() => {
-    if (!onClock) return;
+    if (!deciding) return;
+    frozeAt.current = stamp();
+    if (seconds === null) return;
     const id = window.setTimeout(() => {
+      logRead({ game: "5on5", play: play.id, read: String(option), correct: false, timedOut: true, mode }, null);
       setQuiz((q) => (q && q.pick === null ? { ...q, pick: TIMED_OUT } : q));
       setAnswered((n) => n + 1);
       stopStep.current = null;
       setPlaying(true);
     }, seconds * 1000);
     return () => window.clearTimeout(id);
-  }, [onClock, seconds]);
+    // the mode is read when the question appears; changing it mid-question restarts the clock
+  }, [deciding, seconds, mode, option, play.id]);
 
   // Coming from "Next play": bring the new play to the top of the screen.
   useEffect(() => {
@@ -356,12 +365,23 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
             {!quiz.frozen && quiz.pick === null ? (
               <>
                 <p className="display mt-2 text-3xl leading-tight md:text-4xl">Watch the defense.</p>
-                <p className="mt-2 text-base text-btc-white/70">The play will freeze. Then you have {seconds} seconds to make the read.</p>
+                <p className="mt-2 text-base text-btc-white/70">{seconds === null ? "The play will freeze. Take your time and make the read." : `The play will freeze. Then you have ${seconds} seconds to make the read.`}</p>
+                <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">
+                  <span className="label text-btc-orange">Clock</span>
+                  <select value={mode} onChange={(e) => setMode(e.target.value as ClockModeId)} className="min-h-[2.25rem] border border-white/25 bg-btc-black px-2 text-sm font-semibold text-btc-white">
+                    {CLOCK_MODES.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                        {m.seconds === null ? " (no clock)" : ` (${secondsFor(m.id, "text")}s)`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </>
             ) : (
               <>
                 {onClock ? (
-                  <div className="mt-2 flex items-center gap-3" role="timer" aria-label={`${seconds} seconds to answer`}>
+                  <div className="mt-2 flex items-center gap-3" role="timer" aria-label={`${seconds} seconds to answer`} key={`${option}-${answered}-${mode}`}>
                     <div className="h-1.5 flex-1 overflow-hidden bg-white/15">
                       <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
                     </div>

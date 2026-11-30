@@ -6,6 +6,8 @@ import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
 import { bestChoices, choices, coverages, FREEZE_AFTER, labPossession, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
+import { logRead, stamp } from "@/lib/training";
+import { useClockMode } from "@/lib/useClockMode";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
 const Court3D = dynamic(() => import("@/components/Court3D"), {
@@ -137,6 +139,11 @@ export default function PnrLab() {
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
+  const [mode] = useClockMode();
+  const frozeAt = useRef(0); // when the play froze, to time the decision
+  useEffect(() => {
+    if (phase === "frozen") frozeAt.current = stamp();
+  }, [phase]);
   const clock = useRef(0);
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
@@ -204,6 +211,7 @@ export default function PnrLab() {
     setPick(null);
     setChoice(id);
     setPhase("outcome");
+    logRead({ game: "lab", play: "pnr", read: coverage.id, correct: coverage.outcomes[id].grade === "Optimal", timedOut: false, mode }, frozeAt.current);
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
