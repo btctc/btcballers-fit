@@ -1,6 +1,6 @@
 # Side Pick and Roll Lab: the reads
 
-Agreed with Coach T on 2026-11-29. **Built as a draft the same day** (`src/lib/sidePnrLab.ts`). The best plays below are his. Everything else is waiting on his review.
+Agreed with Coach T on 2026-11-29. **Built as a draft the same day** (`src/lib/sidePnrLab.ts`). The best plays below are his. Everything else was reviewed by him on a phone preview on 2026-11-29: "looks good." The grades, the flip and the snake stand as drawn unless he changes them.
 
 Setup: you are 1 with the ball on the wing. 5 comes to screen. 2 is in the strong corner. 3 and 4 are on the weak side.
 
