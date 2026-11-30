@@ -35,7 +35,7 @@ export const secondsFor = (id: string, kind: "text" | "tap"): number | null => {
 // One decision an athlete made. Accuracy and speed are kept apart on purpose:
 // a fast wrong answer is not better than a slower right one.
 export type ReadRecord = {
-  game: "5on5" | "lab" | "iq";
+  game: "5on5" | "lab" | "iq" | "film";
   play: string; // play, lab or level id
   concepts?: string[]; // the terms this decision tests, by name
   read: string; // which coverage or read was shown
@@ -85,7 +85,7 @@ export function parseReads(raw: string | null): ReadRecord[] {
       (r): r is ReadRecord =>
         !!r &&
         typeof r === "object" &&
-        (r.game === "5on5" || r.game === "lab" || r.game === "iq") &&
+        (r.game === "5on5" || r.game === "lab" || r.game === "iq" || r.game === "film") &&
         (r.concepts === undefined || (Array.isArray(r.concepts) && r.concepts.length <= 12 && r.concepts.every((c: unknown) => typeof c === "string" && c.length <= 60))) &&
         typeof r.play === "string" &&
         typeof r.read === "string" &&

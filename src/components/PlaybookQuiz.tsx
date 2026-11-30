@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import PlayDiagram from "@/components/PlayDiagram";
+import PnrLab from "@/components/PnrLab";
 import ReadCourt from "@/components/ReadCourt";
 import { diagramFor, diagrams, studyDiagramFor, type Diagram, type DiagramKey } from "@/lib/diagrams";
 import { allTerms, levels, MASTERED, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
 import type { Read } from "@/lib/reads";
-import { loadMastery, logRead, rightNow } from "@/lib/training";
-import { planTraining, SESSION_SIZES } from "@/lib/todaysTraining";
+import { loadMastery, loadReads, logRead, rightNow } from "@/lib/training";
+import { courtRoundsFor, mixRounds, pickCourt, planTraining, SESSION_SIZES, type CourtItem } from "@/lib/todaysTraining";
+import { pnrLab, type Lab } from "@/lib/pnrLab";
+import { sidePnrLab } from "@/lib/sidePnrLab";
+import { conceptsFor, reads as filmReads, type Read as FilmRead } from "@/lib/reads";
 import { usePlaying } from "@/lib/usePlaying";
 
 // ---------- saved progress (this device only) ----------
@@ -64,7 +68,17 @@ type Choice = {
 };
 type Match = { kind: "match"; pairs: Term[]; order: number[] };
 type ReadRound = { kind: "read"; read: Read; second: boolean };
-type Round = Choice | Match | ReadRound;
+// one lab coverage, played as a round inside Today's Training
+type LabRound = { kind: "lab"; lab: Lab; coverageId: string };
+type Round = Choice | Match | ReadRound | LabRound;
+
+// Everything Today's Training can put on a court: each Film Room read and each lab coverage.
+type CourtPick = CourtItem & ({ game: "film"; film: FilmRead } | { game: "lab"; lab: Lab });
+const COURT_ITEMS: CourtPick[] = [
+  ...filmReads.map((film): CourtPick => ({ game: "film", play: film.id, read: film.id, film })),
+  ...[pnrLab, sidePnrLab].flatMap((lab) => lab.coverages.map((c): CourtPick => ({ game: "lab", play: lab.id, read: c.id, lab }))),
+];
+const courtRound = (x: CourtPick): Round => (x.game === "film" ? { kind: "read", read: x.film, second: false } : { kind: "lab", lab: x.lab, coverageId: x.read });
 
 function shuffle<T>(list: T[]): T[] {
   const a = [...list];
@@ -326,6 +340,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   // Today's Training runs through the same game, as a level built for this athlete right now.
   const [training, setTraining] = useState<Term[] | null>(null);
+  const [trainSize, setTrainSize] = useState(0);
   const level: Level = training ? { id: "today", rank: "Today's Training", theme: "What is due, what you keep missing, and something new", terms: training } : levels[levelIndex];
   const round = rounds[step];
   const unlocked = (i: number) => i === 0 || (save.stars[levels[i - 1].id] ?? 0) >= 2;
@@ -355,13 +370,16 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   const startTraining = (size: number) => {
     clearTimeout(timer.current);
-    const picks = planTraining(allTerms, loadMastery(), rightNow(), size).picks;
+    // some of the session happens on a court: Film Room reads and lab decisions. The rest is terms.
+    const court = pickCourt(COURT_ITEMS, loadReads(), courtRoundsFor(size));
+    const picks = planTraining(allTerms, loadMastery(), rightNow(), size - court.length).picks;
     if (!picks.length) return;
     setTraining(picks);
+    setTrainSize(size);
     setRun(picks);
     setMasteredAtStart(masteredIn(save, picks));
     // question formats come from the middle of the ladder: not the easiest, not the hardest
-    setRounds(trainingRounds(picks));
+    setRounds(mixRounds(trainingRounds(picks), court.map(courtRound)));
     setStep(0);
     setTally(ZERO);
     resetRound();
@@ -424,6 +442,8 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     resetRound();
     arm();
     setStep((s) => s + 1);
+    // reading why an answer was missed can mean scrolling down. The next question starts back at the top.
+    scrollToTop();
   };
 
   const score = (right: boolean, points: number, side: Side): Tally => {
@@ -476,9 +496,17 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   };
 
   const readDone = (right: boolean) => {
+    if (round && round.kind === "read") logRead({ game: "film", play: round.read.id, read: round.read.id, concepts: conceptsFor(round.read), format: "tap", correct: right, timedOut: false, mode: "study" }, null);
     const next = score(right, 10, round && round.kind === "read" ? round.read.side : "offense");
     if (right) buzz();
     setPraise(right ? (next.streak >= 3 ? `${next.streak} in a row.` : "Good read.") : "Not yet. Here is the read.");
+    setReadRight(right);
+  };
+
+  // the lab saves its own record. Here it only counts toward the session's score.
+  const labDone = (right: boolean) => {
+    score(right, 10, "offense");
+    if (right) buzz();
     setReadRight(right);
   };
 
@@ -516,12 +544,13 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     !!current &&
     (current.kind === "choice"
       ? picked !== null
-      : current.kind === "read"
+      : current.kind === "read" || current.kind === "lab"
         ? readRight !== null
         : matched.length === current.pairs.length);
   const gotIt =
     !!current &&
-    (current.kind === "choice" ? picked === current.answer : current.kind === "read" ? readRight === true : true);
+    // a lab round never moves on by itself: the athlete watches what happens, then taps Next
+    (current.kind === "choice" ? picked === current.answer : current.kind === "read" ? readRight === true : current.kind === "lab" ? false : true);
   const moveOnMs = !current
     ? 0
     : gotIt
@@ -581,7 +610,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         {/* Today's Training: built from what this athlete is due to review, keeps missing, and has not seen. */}
         <div className="mt-6 border border-white/15 bg-btc-black p-4 sm:p-5">
           <div className="label text-btc-orange">Today&apos;s training</div>
-          <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">Built for you: what is due for review, what you keep missing, and something new. Pick a length.</p>
+          <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">Built for you: what is due for review, what you keep missing, and something new. Terms, Film Room reads and pick and roll decisions in one session. Pick a length.</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {SESSION_SIZES.map((s) => (
               <button key={s.size} type="button" onClick={() => startTraining(s.size)} className="border border-white/25 px-2 py-3 text-center transition hover:border-btc-orange hover:text-btc-orange">
@@ -830,7 +859,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
             ) : null}
             <button
               type="button"
-              onClick={() => (training ? startTraining(run.length) : startLevel(levelIndex))}
+              onClick={() => (training ? startTraining(trainSize) : startLevel(levelIndex))}
               className={
                 passed && hasNext && !training
                   ? "border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange"
@@ -911,7 +940,12 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         ) : null}
       </div>
       <div key={step} className="quiz-in px-4 pb-6 pt-4 sm:px-8 sm:pb-8 sm:pt-7 md:pb-10 md:pt-9">
-        {round.kind === "read" ? (
+        {round.kind === "lab" ? (
+          <div className="mx-auto max-w-2xl lg:max-w-6xl">
+            <div className="label mb-2 hidden text-btc-orange sm:block">You have the ball &middot; {round.lab.title}</div>
+            <PnrLab lab={round.lab} session={{ coverageId: round.coverageId, last: step + 1 >= rounds.length, onResult: labDone, onNext: () => advance(tally) }} />
+          </div>
+        ) : round.kind === "read" ? (
           <div className="mx-auto max-w-2xl lg:max-w-5xl">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="label text-btc-orange">Film Room &middot; {round.read.action}</span>
@@ -1122,7 +1156,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           </>
         )}
 
-        {finished && !gotIt ? (
+        {finished && !gotIt && round.kind !== "lab" ? (
           <div className="quiz-in mt-2 flex justify-end">
             <button
               type="button"

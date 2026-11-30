@@ -7,7 +7,7 @@ test.describe("Pick and Roll Lab", () => {
     await page.getByRole("button", { name: /Start the lab/ }).click();
     await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(600);
-    const choices = page.locator(".answer-pulse button");
+    const choices = page.locator(".answer-pulse .grid button");
     await expect(choices).toHaveCount(7);
     await expectOnScreen(page, choices, "choice");
     await expectOnScreen(page, page.locator("figure svg").first(), "court");

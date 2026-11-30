@@ -15,7 +15,7 @@ accounts, no database, no paid services, nothing live without Coach T's yes.
 | 3 | Clock modes: Study, Rookie, Sixth Man, Starter, Captain, All-Star, Hall of Fame | Done. 5 on 5: 12, 10, 8, 6, 5, 5 seconds (sentence answers never go below 5). Lab shot clock: 30, 24, 14, 10, 6, 4. |
 | 4 | Accuracy and decision time tracked separately | Done. Every answer is saved with its grade, the choice, the time, and whether it was a real attempt or a replay. |
 | 5 | Mastery per concept: recognize, understand, apply, retain over time | One system, saved on its own. Mastered means right on four separate occasions over more than a week. It does not yet separate recognize, understand and apply. |
-| 6 | Spaced repetition: bring back what an athlete is about to forget | Done for vocabulary: Today's Training asks what is due first. Lab and 5 on 5 reads are not scheduled yet. |
+| 6 | Spaced repetition: bring back what an athlete is about to forget | Done for vocabulary. Film Room reads and lab decisions are now in Today's Training too: what was missed last time comes back first. Chalkboard 5 on 5 play reads are not scheduled yet. |
 | 7 | Athlete dashboard: what I know, what I am forgetting, what I struggle with, what to do today | First version live at `/progress`, with a button that starts today's training. No rating number, no improvement chart, no nickname yet. |
 | 8 | Side pick and roll lab (Ice / Down, reject) | Not started |
 | 9 | Pindown lab (trail, top lock, switch) | Not started |

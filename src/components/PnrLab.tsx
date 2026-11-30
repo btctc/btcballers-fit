@@ -6,7 +6,7 @@ import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
-import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
+import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 
@@ -132,13 +132,27 @@ function ShotClock({ seconds }: { seconds: number }) {
   );
 }
 
-export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
+// session: one coverage, shown as a round inside Today's Training. The lab starts by itself,
+// reports the first answer once, and hands "Next" back to the session.
+export type LabSession = { coverageId: string; last: boolean; onResult: (right: boolean) => void; onNext: () => void };
+
+export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?: LabSession }) {
   const { coverages, choices } = lab;
   const FREEZE_AFTER = lab.freezeAfter;
   const KEY = keyFor(lab.id);
-  const [order, setOrder] = useState<number[]>(() => coverages.map((_, i) => i)); // shuffled when the lab starts
+  const [order, setOrder] = useState<number[]>(() => (session ? [Math.max(0, coverages.findIndex((c) => c.id === session.coverageId))] : coverages.map((_, i) => i))); // shuffled when the lab starts
   const [at, setAt] = useState(0);
-  const [phase, setPhase] = useState<Phase>("ready");
+  const [phase, setPhase] = useState<Phase>(session ? "lead" : "ready");
+  const told = useRef(false); // a session hears about the first answer only
+  const tell = (right: boolean) => {
+    if (!session || told.current) return;
+    told.current = true;
+    session.onResult(right);
+  };
+  const tellRef = useRef(tell);
+  useEffect(() => {
+    tellRef.current = tell;
+  });
   const [choice, setChoice] = useState<string | null>(null);
   const saved = useSyncExternalStore(noChange, useMemo(() => readSaved(KEY), [KEY]), () => "[]");
   const [earned, setEarned] = useState<string[]>([]); // solved in this visit
@@ -157,7 +171,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
-  usePlaying(phase !== "ready");
+  usePlaying(!session && phase !== "ready"); // inside a session the session itself keeps the quote bar away
   const [mode, setMode] = useClockMode();
   const seconds = secondsFor(mode, "tap"); // null in Study mode: no clock
   const frozeAt = useRef(0); // when the play froze, to time the decision
@@ -170,6 +184,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
       logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: true, mode }, null);
       setPick(null);
       setPhase("late");
+      tellRef.current(false);
     }, seconds * 1000);
     return () => window.clearTimeout(id);
   }, [phase, seconds, mode, coverage, lab.id]);
@@ -242,6 +257,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
     setChoice(id);
     setPhase("outcome");
     logRead({ game: "lab", play: lab.id, read: coverage.id, action: id, grade: coverage.outcomes[id].grade, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: false, mode }, frozeAt.current);
+    if (!replaying.current) tell(GRADE_SCORE[coverage.outcomes[id].grade] >= SUCCESS_AT);
     if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
@@ -270,6 +286,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   };
 
   const next = () => {
+    if (session) return session.onNext();
     if (at + 1 < order.length) setAt(at + 1);
     else {
       // every coverage has been seen: reshuffle, and do not open with the one just played
@@ -314,8 +331,8 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 
   return (
-    <div className="scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className={session ? "" : "scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10"}>
+      <div className={session ? "hidden" : "flex flex-wrap items-end justify-between gap-4"}>
         <div>
           <div className="label text-btc-orange">You have the ball</div>
           <h2 className="display mt-2 text-4xl md:text-6xl">{lab.title}</h2>
@@ -325,8 +342,8 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
         </div>
       </div>
 
-      <div ref={top} className="mt-6 grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4">
-        <div className={`board-col min-w-0 ${phase === "ready" ? "" : "is-lab"}`}>
+      <div ref={top} className={`${session ? "" : "mt-6 "}grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
+        <div className={`board-col min-w-0 ${phase === "ready" ? "" : session ? "is-lab is-session" : "is-lab"}`}>
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
             <div className="relative">
               {in3D ? (
@@ -447,7 +464,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
                   Run it again
                 </button>
                 <button type="button" onClick={next} className={plain}>
-                  Next coverage <span aria-hidden="true">→</span>
+                  {session ? (session.last ? "See results" : "Next") : "Next coverage"} <span aria-hidden="true">→</span>
                 </button>
               </div>
             </div>
@@ -466,7 +483,7 @@ export default function PnrLab({ lab = pnrLab }: { lab?: Lab }) {
               {/* the way forward sits above the explanation so it is never below the fold */}
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                 <button type="button" onClick={next} className={`${outcome.grade === "Optimal" ? "answer-pulse" : ""} ${main}`}>
-                  Next coverage <span aria-hidden="true">→</span>
+                  {session ? (session.last ? "See results" : "Next") : "Next coverage"} <span aria-hidden="true">→</span>
                 </button>
                 <button type="button" onClick={again} className={plain}>
                   Try a different choice

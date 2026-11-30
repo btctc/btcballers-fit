@@ -42,6 +42,49 @@ test.describe("IQ Game", () => {
   });
 });
 
+test.describe("Today's Training on the court", () => {
+  test("a session mixes in a Film Room read and a lab decision, each on one screen and saved once", async ({ page }) => {
+    test.setTimeout(120_000);
+    await fresh(page, "/iq?train=10");
+    const quiz = page.locator("#quiz");
+    await expect(quiz.getByText(/streak/)).toBeVisible();
+    let sawLab = false;
+    for (let i = 0; i < 14 && !sawLab; i++) {
+      await page.waitForTimeout(900);
+      if (await quiz.getByText("Watch the defense").or(quiz.getByText("Your decision")).count()) {
+        await expect(quiz.getByText("Your decision")).toBeVisible({ timeout: 20_000 });
+        const choices = quiz.locator(".answer-pulse .grid button");
+        await expect(choices).toHaveCount(7);
+        if (page.viewportSize()!.height >= 660) await expectOnScreen(page, choices, "lab choice");
+        await choices.first().click();
+        sawLab = true;
+        break;
+      }
+      if (await quiz.locator(".read-fit").count()) {
+        const choices = quiz.locator(".read-fit ~ div button, div.grid-cols-3 > button");
+        await expect(choices.first()).toBeEnabled({ timeout: 15_000 });
+        await page.waitForTimeout(3500);
+        await choices.first().click();
+        await page.waitForTimeout(2500);
+      } else {
+        await quiz.locator("button:not([disabled])").filter({ hasNotText: /Levels/i }).first().click();
+        await page.waitForTimeout(500);
+      }
+      const next = quiz.getByRole("button", { name: "Next", exact: true });
+      if (await next.count()) await next.click();
+      else await page.waitForTimeout(5200);
+    }
+    expect(sawLab, "no lab round came up in a 10 question session").toBe(true);
+    await page.waitForTimeout(500);
+    const saved = await reads(page);
+    expect(saved.filter((r) => r.game === "film").length).toBeGreaterThan(0);
+    expect(saved.filter((r) => r.game === "lab")).toHaveLength(1);
+    // the session hands out Next, not the lab's own "Next coverage"
+    await expect(quiz.getByRole("button", { name: /Next coverage/ })).toHaveCount(0);
+    await expect(quiz.getByRole("button", { name: /^Next/ })).toBeVisible({ timeout: 15_000 });
+  });
+});
+
 test.describe("Film Room", () => {
   test("the play and all three choices are on one screen, lettered A B C", async ({ page }) => {
     await fresh(page, "/iq", allStars);

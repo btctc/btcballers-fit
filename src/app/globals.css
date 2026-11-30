@@ -456,11 +456,14 @@ body { padding-bottom: var(--ticker-h); }
   .board-col.is-test { max-width: max(13rem, calc((100dvh - 29rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
   /* the Pick and Roll Lab keeps a slightly bigger court, because the athlete taps on it */
   .board-col.is-lab { max-width: max(13rem, calc((100dvh - 26.5rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  /* a lab round inside Today's Training sits under the session's own bar, so the court gives up a little more */
+  .board-col.is-lab.is-session { max-width: max(13rem, calc((100dvh - 28.5rem) * 1.385)); }
 }
 
 /* On a tablet held upright the question text is larger, so the court gives up a bit more. */
 @media (min-width: 640px) and (max-width: 1023px) {
   .board-col.is-test { max-width: max(13rem, calc((100dvh - 35rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  .board-col.is-lab.is-session { max-width: max(13rem, calc((100dvh - 42rem) * 1.385)); }
 }
 
 /* The question box pulses while it waits for an answer */

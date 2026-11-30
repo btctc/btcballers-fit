@@ -104,7 +104,7 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
       ) : (
         <>
           <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Tile label="Answers" value={String(all.total)} note="Across all three games" />
+            <Tile label="Answers" value={String(all.total)} note="Across every game" />
             <Tile label="Accuracy" value={all.accuracy === null ? "None yet" : `${Math.round(all.accuracy * 100)}%`} note={`${all.correct} right out of ${all.total}`} />
             <Tile
               label="Read time"

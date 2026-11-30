@@ -347,3 +347,12 @@ export const reads: Read[] = [
   overUnderShooter,
   overUnderDriver,
 ];
+
+// The Study hall terms each Film Room read tests, so a read counts toward the same mastery
+// record as the term questions.
+const READ_CONCEPTS: Record<string, string[]> = {
+  "Ball screen": ["Ball Screen"],
+  Closeout: ["Closeout"],
+  "Guarding the ball screen": ["Over", "Under"],
+};
+export const conceptsFor = (read: Read): string[] => READ_CONCEPTS[read.action] ?? [];

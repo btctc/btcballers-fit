@@ -39,7 +39,7 @@ The sections under it are the history of how we got here and are not kept up to 
 ### Known gaps, honestly
 
 - Saved records use concept names, not permanent IDs. Definitions still live in two files (`quiz.ts` and `playbookGlossary.ts`) beside the registry.
-- Today's Training is vocabulary only. No lab or 5 on 5 reads are mixed in.
+- Today's Training now mixes in Film Room reads and lab decisions (1 of 5, 3 of 10, 4 of 15 questions). Chalkboard 5 on 5 play reads are not in a session yet. Built 2026-11-30, on a preview, not live.
 - Mastery is one measure. It does not separate recognizing from applying.
 - The open-shooter rule is a floor, not basketball truth. Plays where it fires should have that defender redrawn.
 - Player facing direction is not in the data.
