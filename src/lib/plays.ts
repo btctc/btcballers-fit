@@ -164,7 +164,7 @@ export const plays: Play[] = [
           see: "The defender on 2 cuts under the screens and waits in the lane",
           open: "Stop on the wing and shoot",
           steps: [
-            { say: "This time the defender on 2 cut under the screens and is waiting in the lane. So 2 does not curl. 2 stops on the wing.", go: { "2": [426, 240], "x2": [358, 296] } },
+            { say: "This time the defender on 2 cut under the screens and is waiting in the lane. So 2 does not curl. 2 stops on the wing.", go: { "2": [426, 240], "x2": [286, 306] } },
             { say: "1 passes to 2 for the open shot.", pass: "2" },
           ],
           shot: "2",
@@ -191,8 +191,8 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "1 passes to 5 at the top.", pass: "5" },
-      { say: "4 sets a pindown for 2 in the corner.", go: { "4": [450, 358] }, screen: ["4"] },
-      { say: "2 sprints off the screen, and 5 dribbles over to meet 2.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [444, 318, 374, 238] } },
+      { say: "4 sets a pindown for 2 in the corner.", go: { "4": [436, 368] }, screen: ["4"] },
+      { say: "2 sprints off the screen, and 5 dribbles over to meet 2.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238] } },
       { say: "5 hands the ball to 2. A pindown into a handoff is Zoom. Some coaches call it Chicago.", pass: "2" },
       { say: "2 turns the corner and attacks. 5 rolls to the rim.", go: { "2": [262, 232, 212, 342], "5": [300, 372], "x2": [262, 262] } },
     ],
@@ -207,7 +207,7 @@ export const plays: Play[] = [
           see: "The defender on 2 cuts under the handoff",
           open: "Stop behind the handoff and shoot",
           steps: [
-            { say: "2 sprints off the screen. This time the defender cuts under everything to meet 2 on the other side.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [400, 330, 318, 256] } },
+            { say: "2 sprints off the screen. This time the defender cuts under everything to meet 2 on the other side.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [402, 378, 318, 256] } },
             { say: "5 hands the ball to 2.", pass: "2" },
             { say: "The defender is under the handoff, so nobody is on the ball. 2 stops behind 5 and shoots.", go: { "2": [326, 156], "x2": [300, 238] } },
           ],
@@ -217,7 +217,7 @@ export const plays: Play[] = [
           see: "The defender on 5 steps up to take 2 on the handoff",
           open: "5 fakes the handoff, keeps it, and drives",
           steps: [
-            { say: "2 sprints off the screen at 5. This time the defender on 5 steps up to take 2 on the handoff.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [444, 318, 374, 238], "x5": [334, 226] } },
+            { say: "2 sprints off the screen at 5. This time the defender on 5 steps up to take 2 on the handoff.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238], "x5": [334, 226] } },
             { say: "5 sees it, fakes the handoff, and keeps the ball. That is a keep." },
             { say: "Nobody is between 5 and the rim. 5 drives for the layup.", go: { "5": [280, 280, 268, 384], "x5": [330, 228] } },
           ],
@@ -390,7 +390,7 @@ export const plays: Play[] = [
           open: "5 slips to the rim",
           steps: [
             { say: "4 twirls off the screen from 5. This time the defender on 5 jumps out to take 4.", go: { "4": [432, 268, 368, 180], "x4": [376, 334], "x5": [386, 214] }, screen: ["5"] },
-            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [372, 300, 292, 388], "x5": [384, 212] }, pass: "5" },
+            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [384, 312, 306, 394], "x5": [384, 212] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -494,7 +494,7 @@ export const plays: Play[] = [
     steps: [
       { say: "1 dribbles to the wing. 2 waits on the block on the same side.", go: { "1": [428, 250] } },
       { say: "5 sets a down screen for 2.", go: { "5": [336, 340] }, screen: ["5"] },
-      { say: "2 cuts straight up to the slot, like pulling up a zipper.", go: { "x2": [322, 356, 322, 268], "2": [308, 300, 320, 172] } },
+      { say: "2 cuts straight up to the slot, like pulling up a zipper.", go: { "x2": [304, 346, 310, 266], "2": [308, 300, 320, 172] } },
       { say: "1 passes from the wing to 2 in the slot.", pass: "2" },
     ],
     shot: "2",
@@ -748,7 +748,7 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "2 sets a down screen for 5.", go: { "2": [333, 336] }, screen: ["2"] },
-      { say: "5 sprints up off that screen. The defender guarding 5 is now a step behind. 2 clears to the corner.", go: { "x5": [356, 336, 330, 262], "5": [362, 300, 292, 178], "2": [480, 420] } },
+      { say: "5 sprints up off that screen. The defender guarding 5 is now a step behind. 2 clears to the corner.", go: { "x5": [304, 348, 322, 262], "5": [300, 300, 292, 178], "2": [480, 420] } },
       { say: "5 goes straight into a ball screen for 1. Get a screen, then set a ball screen. That is Ram.", screen: ["5"] },
       { say: "1 dribbles off it and attacks before the big defender can get there.", go: { "x1": [306, 168, 344, 222], "x5": [314, 232], "1": [336, 176, 318, 302] } },
     ],
@@ -834,7 +834,7 @@ export const plays: Play[] = [
     steps: [
       { say: "5 sets a ball screen for 1.", go: { "5": [286, 176] }, screen: ["5"] },
       { say: "1 dribbles right off the screen.", go: { "1": [320, 155, 366, 206] } },
-      { say: "Down low, 4 sets an exit screen near the dunker spot.", go: { "4": [394, 430] }, screen: ["4"] },
+      { say: "Down low, 4 sets an exit screen near the dunker spot.", go: { "4": [394, 420] }, screen: ["4"] },
       { say: "2 runs the baseline off the screen and exits to the corner.", go: { "x2": [300, 440, 374, 436], "2": [330, 448, 478, 425] } },
       { say: "1 passes to 2 for the corner three.", pass: "2" },
     ],
@@ -858,7 +858,7 @@ export const plays: Play[] = [
           see: "2 is covered, and both defenders up top stay with the ball",
           open: "The pass to 5 rolling to the rim",
           steps: [
-            { say: "2 exits to the corner and the defender stays right with 2. This time both defenders up top stay with the ball.", go: { "2": [330, 448, 478, 425], "x2": [330, 438, 454, 410], "x5": [354, 238] } },
+            { say: "2 exits to the corner and the defender stays right with 2. This time both defenders up top stay with the ball.", go: { "2": [330, 448, 478, 425], "x2": [320, 450, 450, 432], "x5": [354, 238] } },
             { say: "Nobody is on 5. 5 rolls to the rim and 1 passes to 5.", go: { "5": [280, 300, 272, 380], "x5": [352, 236] }, pass: "5" },
           ],
           shot: "5",
@@ -1052,7 +1052,7 @@ export const plays: Play[] = [
     start: { "1": [165, 168], "2": [480, 420], "3": [20, 420], "4": [448, 348], "5": [404, 244] },
     ball: "1",
     steps: [
-      { say: "4 and 5 line up a stagger for 2. The defense has seen it all game.", go: { "4": [446, 354] }, screen: ["4"] },
+      { say: "4 and 5 line up a stagger for 2. The defense has seen it all game.", go: { "4": [434, 364] }, screen: ["4"] },
       { say: "2 comes off 4's screen and both defenders jump out at the shooter.", go: { "2": [434, 300, 382, 186], "x2": [446, 312, 404, 214], "x5": [362, 206] } },
       { say: "5 never sets the second screen. 5 slips to the rim.", go: { "5": [358, 304, 276, 390], "x5": [366, 204] } },
       { say: "1 passes to 5 for the layup.", pass: "5" },
@@ -1228,7 +1228,7 @@ export const plays: Play[] = [
     steps: [
       { say: "Box set. 1 and 2 break out high and pull their defenders away from the rim.", go: { "1": [120, 200], "2": [402, 200] } },
       { say: "4 sets a cross screen for 5.", go: { "4": [206, 396] }, screen: ["4"] },
-      { say: "5 cuts across the lane to the ball.", go: { "x5": [214, 372], "5": [250, 418, 300, 416] } },
+      { say: "5 cuts across the lane to the ball.", go: { "x5": [214, 372], "5": [228, 440, 300, 416] } },
       { say: "3 passes to 5 for the layup.", pass: "5" },
     ],
     shot: "5",
@@ -1242,7 +1242,7 @@ export const plays: Play[] = [
           see: "The defender on 2 drops all the way down to take 5",
           open: "The pass out to 2 for three",
           steps: [
-            { say: "5 cuts across. This time the defender on 2 drops all the way down to take 5.", go: { "5": [250, 418, 300, 416], "x5": [214, 372], "x2": [360, 300, 318, 384] } },
+            { say: "5 cuts across. This time the defender on 2 drops all the way down to take 5.", go: { "5": [228, 440, 300, 416], "x5": [214, 372], "x2": [360, 300, 318, 384] } },
             { say: "Nobody is on 2. 3 passes out to 2 for the open three.", pass: "2" },
           ],
           shot: "2",
@@ -1251,7 +1251,7 @@ export const plays: Play[] = [
           see: "Both defenders go with 5",
           open: "4, the screener, is open",
           steps: [
-            { say: "5 cuts across. This time both defenders go with 5.", go: { "5": [250, 418, 300, 416], "x5": [240, 400, 296, 398], "x4": [254, 384] } },
+            { say: "5 cuts across. This time both defenders go with 5.", go: { "5": [228, 440, 300, 416], "x5": [226, 424, 296, 398], "x4": [254, 384] } },
             { say: "Nobody is on 4, the screener. 4 turns to the ball and 3 passes to 4 for the layup.", go: { "4": [220, 426], "x4": [256, 386] }, pass: "4" },
           ],
           shot: "4",
@@ -1269,7 +1269,7 @@ export const plays: Play[] = [
     ball: "3",
     steps: [
       { say: "Box set. 4 sets a cross screen for 5.", go: { "4": [206, 396] }, screen: ["4"] },
-      { say: "5 cuts to the ball and the defense collapses. 2 goes high as the safety.", go: { "5": [250, 418, 300, 414], "2": [405, 200] } },
+      { say: "5 cuts to the ball and the defense collapses. 2 goes high as the safety.", go: { "5": [228, 440, 300, 414], "2": [405, 200] } },
       { say: "Screen the screener. 1 sets a down screen for 4.", go: { "1": [196, 334] }, screen: ["1"] },
       { say: "4 pops up to the elbow.", go: { "x4": [214, 352], "4": [164, 340, 180, 262] } },
       { say: "3 passes to 4 for the open jumper.", pass: "4" },
@@ -1445,7 +1445,7 @@ export const plays: Play[] = [
     start: { "1": [165, 168], "2": [480, 420], "3": [20, 420], "4": [420, 270], "5": [132, 440] },
     ball: "1",
     steps: [
-      { say: "4 sets a pindown for 2 in the corner.", go: { "4": [450, 358] }, screen: ["4"] },
+      { say: "4 sets a pindown for 2 in the corner.", go: { "4": [436, 368] }, screen: ["4"] },
       { say: "2 comes off the screen. The defender follows right behind, chasing over the top. This is lock and trail.", go: { "2": [434, 304, 396, 236], "x2": [470, 376, 434, 300] } },
       { say: "The defender is behind, so 2 curls tight toward the rim. 1 passes to 2.", go: { "2": [352, 262, 318, 340], "x2": [400, 262] }, pass: "2" },
     ],
@@ -1457,7 +1457,7 @@ export const plays: Play[] = [
           see: "Shoot the gap: the defender cuts under the screen",
           open: "Fade to the corner",
           steps: [
-            { say: "This time the defender cuts under the screen to meet 2 on the other side. That is shooting the gap.", go: { "2": [472, 384], "x2": [424, 374, 406, 300] } },
+            { say: "This time the defender cuts under the screen to meet 2 on the other side. That is shooting the gap.", go: { "2": [472, 384], "x2": [406, 384, 406, 300] } },
             { say: "2 does not run into the defender. 2 fades back to the corner and 1 throws the skip pass for three.", go: { "2": [482, 424], "x2": [404, 298] }, pass: "2" },
           ],
           shot: "2",

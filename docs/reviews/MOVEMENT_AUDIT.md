@@ -51,3 +51,30 @@ Five reads where the words and the picture still disagree. These need the path r
 Not checked at all: the angle of the offensive cuts themselves (for example whether a curl is
 tight enough, or whether a cutter comes off the screener's shoulder). That needs Coach T's eye on
 each play.
+
+## Batch 1, 2026-11-29: cut angles
+
+A second script measured how close each cutter passes to the screener. Under about a foot and a
+half means the cutter runs through him. Eight screens failed. All eight are fixed:
+
+| Play | What was wrong | Fix |
+| --- | --- | --- |
+| Zoom | 2 ran through 4's pindown | 4 sets it a step lower and inside. 2 comes off his shoulder. The trailing defender follows on 2's side. The defender who goes under now goes under. |
+| Pindown coverages | Same pindown, same problem | Same fix. The "shoot the gap" defender now goes under the screen, not through it. |
+| Stagger slip | 2 ran through the first screen | 4 sets it a step lower and inside. |
+| Stagger twirl | 5 dove through 2 | 5's dive goes around him. |
+| Ram | 5 and the screener crossed paths as 2 cleared out | 5 comes off the lane side of the screen. His defender trails on the same side. |
+| Exit screen | No room between the screener and the baseline | 4 screens a step off the baseline. The defender who stays with 2 trails him instead of cutting through. |
+| Box cross | 5 ran through the cross screen | 5 goes baseline side of it. |
+| Box screen the screener | Same cross screen | Same fix. |
+
+Also fixed: Zipper read 1 (the trailing defender now follows on the cutter's side) and Iverson
+curl read 2 (the defender who goes under now ends up waiting in the lane, as the read says).
+
+Two of the five word-versus-picture flags from the first pass were false alarms. In Zipper read 3
+the defender does beat 2 to the slot around the screen. In Ram read 2 "comes over" means help
+from the corner, not going over a screen.
+
+Still to look at: 14 screens where no cutter passes close at all. Most are on purpose (a backdoor
+cut, a slip, a rejected screen), but each needs a look. And nothing here judges whether a cut is
+the cut Coach T teaches. Picture for his review: movement-batch-1.png.
