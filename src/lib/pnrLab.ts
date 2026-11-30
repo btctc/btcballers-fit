@@ -15,6 +15,7 @@
 
 import type { StagePlay } from "@/components/CourtStage";
 import { toStage, type Play, type Step } from "@/lib/plays";
+import { toPossession, type Possession } from "@/lib/possession";
 
 export const grades = ["Optimal", "Strong", "Acceptable", "Risky", "Poor"] as const;
 export type Grade = (typeof grades)[number];
@@ -278,10 +279,12 @@ export const coverages: Coverage[] = [
 export const labSteps = (c: Coverage, choice?: ChoiceId): Step[] => [lead, c.show, ...(choice ? c.outcomes[choice].steps : [])];
 export const FREEZE_AFTER = 2; // steps shown before the athlete is asked
 
-// The same engine the Chalkboard uses turns the steps into movement, defense included.
-export function labStage(c: Coverage, choice?: ChoiceId): StagePlay {
+// One coverage (and a choice, once made) written as a play the Chalkboard engine understands.
+function labPlay(c: Coverage, choice?: ChoiceId): Play {
   const steps = labSteps(c, choice);
-  const play: Play = {
+  // whoever is holding the ball when the steps run out
+  const holder = steps.reduce((who, s) => s.pass ?? who, "1");
+  return {
     id: `pnr-lab-${c.id}`,
     name: "Pick and Roll Lab",
     category: "coverages",
@@ -290,13 +293,19 @@ export function labStage(c: Coverage, choice?: ChoiceId): StagePlay {
     start,
     ball: "1",
     steps,
-    shot: "1",
+    shot: holder,
     actions: ["Ball screen"],
     entry: "Live ball",
     reads: { from: 0, options: [{ see: c.when, open: c.where }] },
   };
-  return toStage(play, 0);
 }
+
+// The same engine the Chalkboard uses turns the steps into movement, defense included.
+export const labStage = (c: Coverage, choice?: ChoiceId): StagePlay => toStage(labPlay(c, choice), 0);
+
+// The same moment in feet and beats, for the 3D view. Built from the same play, so the
+// 2D court and the 3D court can never show different things.
+export const labPossession = (c: Coverage, choice?: ChoiceId): Possession => toPossession(labPlay(c, choice), 0);
 
 // The best play, or plays. Some coverages have two answers that are both right.
 export const bestChoices = (c: Coverage): ChoiceId[] => choices.filter((x) => c.outcomes[x.id].grade === "Optimal").map((x) => x.id);

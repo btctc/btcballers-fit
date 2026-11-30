@@ -1,9 +1,30 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
-import { bestChoices, choices, coverages, FREEZE_AFTER, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
+import { bestChoices, choices, coverages, FREEZE_AFTER, labPossession, labStage, labSteps, type ChoiceId, type Grade } from "@/lib/pnrLab";
+
+// The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
+const Court3D = dynamic(() => import("@/components/Court3D"), {
+  ssr: false,
+  loading: () => <div className="grid aspect-[532/384] w-full place-items-center text-sm text-btc-white/70">Loading the 3D court...</div>,
+});
+const cameras: { id: CameraMode; label: string }[] = [
+  { id: "broadcast", label: "Broadcast" },
+  { id: "behind", label: "Behind you" },
+  { id: "eyes", label: "Your eyes" },
+];
+const canDo3D = () => {
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") ?? c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+};
 
 // The Pick and Roll Lab. You are the ballhandler. The defense shows a coverage, the play
 // freezes, you choose, and the play keeps going to show what happens.
@@ -102,28 +123,43 @@ export default function PnrLab() {
   const [moving, setMoving] = useState(0); // the step on screen while the play is running
   const [pick, setPick] = useState<Pick | null>(null); // tapped yourself or 5, and now choosing how
   const [buttons, setButtons] = useState(false); // show every choice as a button, for anyone who would rather not tap the court
+  const [view, setView] = useState<"2d" | "3d">("2d"); // 3D is for athletes who already know the reads
+  const [camera, setCamera] = useState<CameraMode>("broadcast");
+  const [no3D, setNo3D] = useState(false); // this device could not draw 3D
 
   const coverage = coverages[order[at]];
   const steps = useMemo(() => labSteps(coverage, choice ?? undefined), [coverage, choice]);
   const stage = useMemo(() => labStage(coverage, choice ?? undefined), [coverage, choice]);
   const routes = useMemo(() => sampleRoutes(stage.actors), [stage]);
+  const possession = useMemo(() => labPossession(coverage, choice ?? undefined), [coverage, choice]);
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
   const clock = useRef(0);
+  const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
 
   const paint = useCallback(() => {
     const k = Math.min(n - 1, Math.floor(clock.current / PERIOD));
     const u = Math.min(1, (clock.current - k * PERIOD) / MOVE);
     paintPlay(stage, refs, routes, (k + u) / n);
+    beat.current = k + u;
     return k;
   }, [n, refs, routes, stage]);
 
   // redraw whenever the play changes (a new coverage, or a choice was made)
   useEffect(() => {
     paint();
-  }, [paint]);
+  }, [paint, view]);
+
+  const show3D = () => {
+    if (canDo3D()) setView("3d");
+    else setNo3D(true);
+  };
+  const failed3D = useCallback(() => {
+    setView("2d");
+    setNo3D(true);
+  }, []);
 
   const playing = phase === "lead" || phase === "outcome";
   useEffect(() => {
@@ -213,6 +249,20 @@ export default function PnrLab() {
       <Target at={here("1")} label="Keep it and shoot" active={pick === "self"} on={() => setPick("self")} />
     </g>
   ) : null;
+  // the same four places, for the 3D court
+  const taps: Tap[] | null = asking
+    ? [
+        { id: "rim", label: "Drive to the rim", on: () => choose("drive") },
+        { id: "2", label: "Pass to 2 in the corner", on: () => choose("corner") },
+        { id: "5", label: "Pass to 5", on: () => setPick("roller"), active: pick === "roller" },
+        // through your own eyes you cannot tap yourself, so the buttons cover shooting
+        ...(camera === "eyes" ? [] : [{ id: "1", label: "Keep it and shoot", on: () => setPick("self"), active: pick === "self" }]),
+      ]
+    : null;
+  const in3D = view === "3d";
+  const showButtons = buttons || (in3D && camera === "eyes");
+  const pill = (on: boolean) =>
+    `min-h-[2.25rem] border px-3 text-sm font-semibold transition ${on ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/25 bg-btc-black/80 text-btc-white hover:border-btc-orange hover:text-btc-orange"}`;
   const option = "border border-white/25 bg-btc-dim px-3 py-3 text-left text-[0.95rem] font-semibold leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base";
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
@@ -232,8 +282,33 @@ export default function PnrLab() {
       <div ref={top} className="mt-6 grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4">
         <div className={`board-col min-w-0 ${phase === "ready" ? "" : "is-lab"}`}>
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
-            <CourtStage play={stage} refs={refs} you="1" over={targets} label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+            <div className="relative">
+              {in3D ? (
+                <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+              ) : (
+                <CourtStage play={stage} refs={refs} you="1" over={targets} label={`Pick and roll against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+              )}
+              {/* the view switch sits on the court, so it never pushes the question down the page */}
+              <div className="absolute right-2 top-2 flex" role="group" aria-label="Court view">
+                <button type="button" onClick={() => setView("2d")} aria-pressed={!in3D} className={pill(!in3D)}>
+                  2D
+                </button>
+                <button type="button" onClick={show3D} aria-pressed={in3D} className={`-ml-px ${pill(in3D)}`}>
+                  3D
+                </button>
+              </div>
+              {in3D ? (
+                <div className="absolute bottom-2 left-2 flex" role="group" aria-label="Camera">
+                  {cameras.map((c, i) => (
+                    <button key={c.id} type="button" onClick={() => setCamera(c.id)} aria-pressed={camera === c.id} className={`${i ? "-ml-px" : ""} ${pill(camera === c.id)}`}>
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
             <figcaption className="min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white">
+              {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
               {phase === "ready" ? "You are 1. 5 is coming to set a screen for you." : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
             </figcaption>
           </figure>
@@ -248,6 +323,7 @@ export default function PnrLab() {
                 <span className="mono font-semibold text-btc-orange">2</span> The play freezes. Tap the court: yourself, the rim or a teammate.{" "}
                 <span className="mono font-semibold text-btc-orange">3</span> The play keeps going and shows you what happens.
               </p>
+              <p className="mt-3 text-sm leading-relaxed text-btc-white/70">Already know the reads? Switch the court to 3D and see it the way you see it in a game.</p>
               <button type="button" onClick={start} className={`answer-pulse mt-5 w-full sm:w-auto ${main}`}>
                 Start the lab <span aria-hidden="true">→</span>
               </button>
@@ -297,7 +373,7 @@ export default function PnrLab() {
                   >
                     {buttons ? "Hide the buttons" : "Use buttons instead"}
                   </button>
-                  {buttons ? (
+                  {showButtons ? (
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       {choices.map((x) => (
                         <button key={x.id} type="button" onClick={() => choose(x.id)} className={option}>

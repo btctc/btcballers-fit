@@ -11,6 +11,10 @@ const SPEEDS = {
   game: { name: "Game speed", move: 1100, hold: 350 },
 } as const;
 type Speed = keyof typeof SPEEDS;
+// Seconds to make the read once the play freezes. Harder plays get less time, like a real game.
+const READ_CLOCK = { 1: 10, 2: 7, 3: 5 } as const;
+const TIMED_OUT = -1; // stored as the pick when the clock runs out
+const LEAD_IN = 1800; // ms the players stand still before a play starts from the top
 
 const LEVEL = { 1: "Level 1", 2: "Level 2", 3: "Level 3" } as const;
 const KEY = "btc-chalkboard-v1";
@@ -111,12 +115,20 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let last = 0;
+    // a play that starts from the top waits a moment first, so there is time to find the ball
+    let wait = clock.current === 0 && !still ? LEAD_IN : 0;
     const tick = (now: number) => {
       const { move, hold } = SPEEDS[speedRef.current];
       const period = move + hold;
       const total = n * period - hold;
-      if (last) clock.current += Math.min(now - last, 50);
+      const dt = last ? Math.min(now - last, 50) : 0;
       last = now;
+      if (wait > 0) {
+        wait -= dt;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      clock.current += dt;
       // with motion turned off, each step is shown finished instead of moving
       if (still) {
         let k = Math.floor(clock.current / period);
@@ -206,6 +218,20 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     stopStep.current = null;
     setPlaying(true);
   };
+
+  // The read clock. It starts when the play freezes and stops the moment an answer is tapped.
+  const onClock = !!quiz && quiz.frozen && quiz.pick === null;
+  const seconds = READ_CLOCK[play.level];
+  useEffect(() => {
+    if (!onClock) return;
+    const id = window.setTimeout(() => {
+      setQuiz((q) => (q && q.pick === null ? { ...q, pick: TIMED_OUT } : q));
+      setAnswered((n) => n + 1);
+      stopStep.current = null;
+      setPlaying(true);
+    }, seconds * 1000);
+    return () => window.clearTimeout(id);
+  }, [onClock, seconds]);
 
   // Coming from "Next play": bring the new play to the top of the screen.
   useEffect(() => {
@@ -330,10 +356,18 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
             {!quiz.frozen && quiz.pick === null ? (
               <>
                 <p className="display mt-2 text-3xl leading-tight md:text-4xl">Watch the defense.</p>
-                <p className="mt-2 text-base text-btc-white/70">The play will freeze. Then you make the read.</p>
+                <p className="mt-2 text-base text-btc-white/70">The play will freeze. Then you have {seconds} seconds to make the read.</p>
               </>
             ) : (
               <>
+                {onClock ? (
+                  <div className="mt-2 flex items-center gap-3" role="timer" aria-label={`${seconds} seconds to answer`}>
+                    <div className="h-1.5 flex-1 overflow-hidden bg-white/15">
+                      <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
+                    </div>
+                    <span className="mono text-xs text-btc-white/70">{seconds}s</span>
+                  </div>
+                ) : null}
                 <p key="ask" className="quiz-pop display mt-1 text-3xl leading-tight text-btc-orange sm:mt-3 sm:text-4xl md:text-5xl [@media(max-height:640px)]:!mt-1 [@media(max-height:640px)]:!text-3xl">What is open?</p>
                 {quiz.pick === null ? <p className="mt-2 hidden text-base text-btc-white/80 sm:block [@media(max-height:640px)]:!hidden">Look at where the defenders are. Tap your answer.</p> : null}
                 <div className="mt-2 grid gap-2 sm:mt-4 sm:gap-3 [@media(max-height:640px)]:!mt-2 [@media(max-height:640px)]:!gap-2">
@@ -365,7 +399,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                 {quiz.pick !== null ? (
                   <>
                     <p className="mt-4 text-base leading-relaxed text-btc-white/85">
-                      <span className={`font-semibold ${quiz.pick === option ? "text-emerald-300" : "text-btc-orange"}`}>{quiz.pick === option ? "That is the read." : "Not this time."}</span>{" "}
+                      <span className={`font-semibold ${quiz.pick === option ? "text-emerald-300" : "text-btc-orange"}`}>{quiz.pick === option ? "That is the read." : quiz.pick === TIMED_OUT ? "Out of time. The defense recovered." : "Not this time."}</span>{" "}
                       {reads.options[option].see}, so: {reads.options[option].open.toLowerCase()}. Watch it finish.
                     </p>
                     {allSeen ? (

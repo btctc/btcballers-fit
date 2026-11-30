@@ -111,8 +111,7 @@ export default function ReadCourt({ read, onResult }: { read: Read; onResult: (r
         const k = Math.min(legs - 1, Math.floor(v));
         b = lerp(ballPath[k], ballPath[k + 1], v - k);
       }
-      refs.ball?.setAttribute("cx", b[0].toFixed(1));
-      refs.ball?.setAttribute("cy", b[1].toFixed(1));
+      refs.ball?.setAttribute("transform", `translate(${b[0].toFixed(1)},${b[1].toFixed(1)})`);
     };
 
     const finish = () => {

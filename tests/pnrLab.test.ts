@@ -87,3 +87,27 @@ describe("Pick and Roll Lab", () => {
     });
   }
 });
+
+// The 3D court draws the possession, the 2D court draws the stage. They must be the same play.
+import { labPossession, labStage as stage2D } from "@/lib/pnrLab";
+import { possessionSchema } from "@/lib/possessionSchema";
+import { positionAt, toFeet } from "@/lib/possession";
+import { at as spot } from "@/lib/courtMath";
+
+describe("pick and roll lab in 3D", () => {
+  for (const c of coverages)
+    for (const choice of [undefined, ...choices.map((x) => x.id)]) {
+      it(`${c.id} / ${choice ?? "lead"} is a valid possession that matches the 2D court`, () => {
+        const p = labPossession(c, choice);
+        expect(possessionSchema.safeParse(p).success).toBe(true);
+        const s = stage2D(c, choice);
+        for (const a of s.actors)
+          for (const t of [0, 0.37, 0.8, 1]) {
+            const [x, y] = spot(a.path, t);
+            const flat = toFeet(x, y);
+            const deep = positionAt(p, a.id, t * p.beats);
+            expect(Math.hypot(flat.x - deep.x, flat.y - deep.y)).toBeLessThan(0.35);
+          }
+      });
+    }
+});

@@ -20,7 +20,7 @@ export type StageRefs = {
   nodes: Record<string, SVGGElement | null>;
   trails: Record<string, SVGPolylineElement | null>;
   rings: (SVGCircleElement | null)[];
-  ball: SVGCircleElement | null;
+  ball: SVGGElement | null;
 };
 export const makeStageRefs = (): StageRefs => ({ svg: null, nodes: {}, trails: {}, rings: [], ball: null });
 
@@ -58,8 +58,7 @@ export function paintPlay(play: StagePlay, refs: StageRefs, routes: Routes, t: n
       b = [from[0] + (b[0] - from[0]) * u, from[1] + (b[1] - from[1]) * u];
     }
   }
-  refs.ball?.setAttribute("cx", (b[0] + BALL_OFFSET[0]).toFixed(1));
-  refs.ball?.setAttribute("cy", (b[1] + BALL_OFFSET[1]).toFixed(1));
+  refs.ball?.setAttribute("transform", `translate(${(b[0] + BALL_OFFSET[0]).toFixed(1)},${(b[1] + BALL_OFFSET[1]).toFixed(1)})`);
 
   // screen contact: a quick ring where the screen is set
   (play.screens ?? []).forEach((s, i) => {
@@ -214,16 +213,14 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
           );
         })}
 
-      <g>
-        <circle
-          ref={(el) => {
-            refs.ball = el;
-          }}
-          r="6.5"
-          fill="#E8762C"
-          stroke="#0A0A0A"
-          strokeWidth="1.5"
-        />
+      <g
+        ref={(el) => {
+          refs.ball = el;
+        }}
+      >
+        {/* a pulsing ring, so it is always clear who has the ball */}
+        <circle className="ball-pulse" r="12" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
+        <circle r="6.5" fill="#E8762C" stroke="#0A0A0A" strokeWidth="1.5" />
       </g>
 
       {over}

@@ -13,6 +13,9 @@ copyleft (no GPL or AGPL), so none of it forces our own code to be open.
 | sharp | 0.35.6 | Apache-2.0 | Image resizing at build time |
 | zod | 4.x | MIT | Checks the concept registry at build time, and later any imported file |
 | fuse.js | 7.5.0 | Apache-2.0 | Study hall search that forgives typos |
+| three | 0.187.0 | MIT | Draws the 3D court. Loaded only when an athlete switches the lab to 3D |
+| @react-three/fiber | 9.8.2 | MIT | Lets React drive three, so the 3D court uses the same state as the 2D court |
+| @types/three (dev) | matches three | MIT | Type checking for three |
 
 ## Build and test tools only (never shipped)
 

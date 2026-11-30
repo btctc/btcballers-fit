@@ -33,6 +33,10 @@ directive text for `ROADMAP.md`, and Coach T's yes before Next 16 merges to `mai
 | Third review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_03.md`. Dunker Spot and Short Corner are one entry. |
 | Fourth review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_04.md`. Weak reworded, Deep Drop listed as another name for Low Drop. |
 | Fifth review batch of 20 concepts | Closed and applied 2026-11-29 | `docs/reviews/BATCH_05.md`. Delay redefined, Pinch Post detail added. |
+| Sixth review batch of 20 concepts | Closed 2026-11-29, no changes | `docs/reviews/BATCH_06.md`. Everyday terms. Nine have no published source and rest on Coach T's wording. |
+| 3D pick and roll, advanced view | Built, not yet on a preview | A 2D / 3D switch on the Pick and Roll Lab court. 2D stays the default. 3D has three cameras (Broadcast, Behind you, Your eyes), the same freeze and the same tap targets. Drawn from the possession data, and 42 tests prove it matches the 2D court. The 3D code only downloads when someone turns it on. Checked in headless Chrome only, not on a real phone. Players are simple shapes, not figures. |
+| Read clock on 5 on 5 | Built, not yet on a preview | Once the play freezes the athlete has 10 seconds on Level 1, 7 on Level 2, 5 on Level 3. If it runs out it counts as a miss and the answer is shown. The times are a first guess for Coach T to tune. |
+| Ball pulse and start pause | Built, not yet on a preview | A white ring pulses around the ball on every 2D court. A 5 on 5 play waits 1.8 seconds before it starts from the top. |
 | Possession data that works for 2D and 3D | Done, data only | `src/lib/possession.ts` and `possessionSchema.ts`. 101 possessions (every play against every coverage), in feet and beats. A test proves each one matches the 2D court at every moment. No screen uses it yet. |
 
 Found while building the registry: Study hall has three entries for one idea (Down, Down Screen,
