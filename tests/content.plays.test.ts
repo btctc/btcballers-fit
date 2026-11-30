@@ -168,3 +168,23 @@ describe("pass timing", () => {
     });
   }
 });
+
+// Coach T, 2026-11-29: if a player is supposed to shoot, he has to look open.
+import { at as spotAt } from "@/lib/courtMath";
+import { plays as allPlays, shotFor as shooterOf, toStage as stageOf } from "@/lib/plays";
+describe("the open shooter looks open", () => {
+  for (const p of allPlays.filter((x) => x.reads)) {
+    p.reads!.options.forEach((read, r) => {
+      // a post-up or a mismatch is the exception: there the defender is meant to be on his back
+      if (/\b(post|sealed|smaller)\b/i.test(read.open)) return;
+      it(`${p.id}, read ${r + 1}: no defender within reach of the shooter at the end`, () => {
+        const s = stageOf(p, r);
+        const me = spotAt(s.actors.find((a) => a.id === shooterOf(p, r))!.path, 1);
+        for (const a of s.actors.filter((x) => x.team === "defense")) {
+          const e = spotAt(a.path, 1);
+          expect(Math.hypot(e[0] - me[0], e[1] - me[1]), `${a.id} is on the shooter`).toBeGreaterThanOrEqual(60);
+        }
+      });
+    });
+  }
+});

@@ -314,6 +314,7 @@ function labPlay(c: Coverage, choice?: ChoiceId): Play {
     category: "coverages",
     level: 2,
     goal: "Read the coverage and make the right play.",
+    contested: true,
     start,
     ball: "1",
     steps,

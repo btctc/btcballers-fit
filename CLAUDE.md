@@ -56,6 +56,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Switch: the guard attacking the big is as right as feeding 5. Drive, pocket pass and lob are all best answers.
   - Blitz: the release can be a player flashing to the middle or the corner. A pass out of the trap is a good play.
   - Away and Screen Away are two terms. Away is the high cross screen. Screen Away is pass one way, screen the other side.
+  - If a player is supposed to shoot, he has to look open. No defender stands next to the open shooter.
+  - A defender goes over a screen or under it, never through it. The picture has to match what the read says.
   - Weak means sending the ballhandler to the weak hand. The weak side of the ball is a different
     thing.
   - Delay is the five-out series that starts with a pass to the trailing big at the top. It is not

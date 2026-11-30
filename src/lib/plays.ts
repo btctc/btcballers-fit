@@ -37,6 +37,7 @@ export type Play = {
   category: Category;
   level: 1 | 2 | 3; // 1 = start here, 3 = most moving parts
   goal: string; // what the play is trying to get
+  contested?: boolean; // the lab shows bad decisions too, so its defenders stay where the data puts them
   start: Record<string, [number, number]>;
   ball: string; // who starts with the ball
   steps: Step[];
@@ -1544,6 +1545,11 @@ export function stepsFor(play: Play, option = 0): Step[] {
 export const shotFor = (play: Play, option = 0) => play.reads?.options[option]?.shot ?? play.shot;
 
 // Turn a play's steps into timed paths. Step k runs from k/n to (k+1)/n.
+const SCREEN_BODY = 20; // a defender whose straight line passes this close to a screener has to go around him
+const SCREEN_ROOM = 30; // how wide he swings to get around
+const OPEN_GAP = 64; // court units (6.4 ft): the least room an open shooter has from every defender
+const RIM_SPOT: [number, number] = [250, 413];
+
 export function toStage(play: Play, option = 0): StagePlay {
   const steps = stepsFor(play, option);
   const n = steps.length;
@@ -1584,9 +1590,62 @@ export function toStage(play: Play, option = 0): StagePlay {
     }
   };
 
+  // Coach T, 2026-11-29: a defender does not run through a screen. He goes over it, trailing his
+  // player on the same side, or under it, on the rim side. Over is the default. A read that says
+  // the defender goes under sends him under. A read where he gets caught leaves him on the screen.
+  const seeText = play.reads?.options[option]?.see ?? "";
+  const caught = /caught on|runs into|gets hit/i.test(seeText);
+  const goesUnder = new Set([...seeText.matchAll(/defender on (\d)[^.]*?\bunder\b/gi)].map((m) => `x${m[1]}`));
+  const nearestOn = (a: [number, number], b: [number, number], p: [number, number]): [number, number] => {
+    const vx = b[0] - a[0];
+    const vy = b[1] - a[1];
+    const len = vx * vx + vy * vy || 1;
+    const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / len));
+    return [a[0] + vx * u, a[1] + vy * u];
+  };
+  // If going straight from `from` to `to` would take defender x through a screener, give the spot to go around.
+  const around = (x: string, from: [number, number], to: [number, number], manWas: [number, number], manGo: Go | undefined, screeners: string[]): [number, number] | null => {
+    if (caught) return null;
+    const man = x.slice(1);
+    for (const sid of screeners) {
+      if (sid === man) continue;
+      const S = pos[sid];
+      const hit = nearestOn(from, to, S);
+      if (Math.hypot(hit[0] - S[0], hit[1] - S[1]) > SCREEN_BODY) continue;
+      // where his own player passes the screen
+      const legs: [number, number][] = [manWas, ...(manGo ? (manGo.length === 4 ? [[manGo[0], manGo[1]] as [number, number], [manGo[2], manGo[3]] as [number, number]] : [[manGo[0], manGo[1]] as [number, number]]) : [])];
+      let c = legs[0];
+      let best = Infinity;
+      for (let i = 0; i + 1 < legs.length; i++) {
+        const q = nearestOn(legs[i], legs[i + 1], S);
+        const dd = Math.hypot(q[0] - S[0], q[1] - S[1]);
+        if (dd < best) {
+          best = dd;
+          c = q;
+        }
+      }
+      let sx = c[0] - S[0];
+      let sy = c[1] - S[1];
+      let len = Math.hypot(sx, sy);
+      if (len < 3) {
+        // his player ran right off the screener's shoulder: over is the side away from the rim
+        sx = S[0] - RIM_SPOT[0];
+        sy = S[1] - RIM_SPOT[1];
+        len = Math.hypot(sx, sy) || 1;
+      }
+      const k2 = goesUnder.has(x) ? -SCREEN_ROOM : SCREEN_ROOM;
+      return [Math.max(14, Math.min(486, S[0] + (sx / len) * k2)), Math.max(110, Math.min(452, S[1] + (sy / len) * k2))];
+    }
+    return null;
+  };
+  let lastScreeners: string[] = [];
+
   steps.forEach((step, k) => {
     const t0 = k * d;
     const go = step.go ?? {};
+    const was: Record<string, [number, number]> = { ...pos };
+    const screeners = [...new Set([...lastScreeners, ...(step.screen ?? [])])];
+    lastScreeners = step.screen ?? [];
     // On a pass, a defender who is showing a coverage gets there first, so the passer can see it.
     for (const [id, to] of Object.entries(go)) if (id in paths) move(id, to, t0, step.pass && id.startsWith("x") ? COMMIT : 0.85);
     const leave = Object.keys(go).length ? LEAVE : LEAVE_STILL;
@@ -1608,11 +1667,50 @@ export function toStage(play: Play, option = 0): StagePlay {
       // A defender whose own player is moving stays with them the whole step.
       // On a pass, the rest wait for the ball to leave, then shift while it is in the air.
       const waits = !!step.pass && !(man in go);
-      if (Math.hypot(to[0] - pos[x][0], to[1] - pos[x][1]) > 8) move(x, to, t0, waits ? 0.97 : 0.93, waits ? leave : 0);
+      if (Math.hypot(to[0] - pos[x][0], to[1] - pos[x][1]) > 8) {
+        const via = man in go ? around(x, pos[x], to, was[man], go[man], screeners) : null;
+        move(x, via ? [via[0], via[1], to[0], to[1]] : to, t0, waits ? 0.97 : 0.93, waits ? leave : 0);
+      }
     }
     for (const id of step.screen ?? []) screens.push({ t: t0 + d * 0.6, actor: id });
   });
   ball.push({ until: 1, actor: holder });
+
+  // Coach T, 2026-11-29: if a player is supposed to shoot, he has to look open. No defender ends
+  // within arm's reach of the open shooter. A defender who would be is shown beaten: still on the
+  // side he came from, but a step and a half away. Post-ups and mismatches are the exception,
+  // because there the defender is meant to be on the shooter's back.
+  const shooter = shotFor(play, option);
+  const read = play.reads?.options[option];
+  const onHisBack = !!read && /\b(post|sealed|smaller)\b/i.test(read.open);
+  if (!play.contested && !onHisBack && pos[shooter]) {
+    const s = pos[shooter];
+    for (const x of defense) {
+      const p = pos[x];
+      const gap = Math.hypot(p[0] - s[0], p[1] - s[1]);
+      if (gap >= OPEN_GAP) continue;
+      // which way to stand off: the way he was already leaning, or trailing from outside if he is right on top
+      const out = Math.hypot(s[0] - RIM_SPOT[0], s[1] - RIM_SPOT[1]) || 1;
+      const ux = gap > 4 ? (p[0] - s[0]) / gap : (s[0] - RIM_SPOT[0]) / out;
+      const uy = gap > 4 ? (p[1] - s[1]) / gap : (s[1] - RIM_SPOT[1]) / out;
+      const to: [number, number] = [Math.max(14, Math.min(486, s[0] + ux * OPEN_GAP)), Math.max(110, Math.min(452, s[1] + uy * OPEN_GAP))];
+      // near a line there may be no room to back straight off, so step off sideways instead
+      const dy = to[1] - s[1];
+      if (Math.hypot(to[0] - s[0], dy) < OPEN_GAP - 1) {
+        const side = Math.sqrt(Math.max(0, OPEN_GAP * OPEN_GAP - dy * dy));
+        to[0] = Math.max(14, Math.min(486, s[0] + (ux >= 0 ? side : -side)));
+        if (Math.abs(to[0] - s[0]) < side - 1) to[0] = s[0] + (ux >= 0 ? -side : side);
+      }
+      const path = paths[x];
+      const last = path[path.length - 1];
+      if (last[2] > 1 - d) path[path.length - 1] = [to[0], to[1], last[2]];
+      else {
+        path.push([last[0], last[1], 1 - d * 0.5]);
+        path.push([to[0], to[1], 1]);
+      }
+      pos[x] = to;
+    }
+  }
 
   return {
     actors: [...offense, ...defense].map((id) => {
