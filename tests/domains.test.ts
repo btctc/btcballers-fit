@@ -50,8 +50,8 @@ describe("which address shows what", () => {
 
 const read: ReadRecord = { v: 2, id: "a", game: "iq", play: "iq", read: "Drop", concepts: ["Drop"], conceptIds: ["drop"], correct: true, score: 1, kind: "assessment", timedOut: false, ms: null, mode: "study", at: 1 };
 const s = { box: 2, total: 4, correct: 3, lastAt: 5, dueAt: 9 };
-const progress: Progress = { mastery: { v: 1, concepts: { drop: s, ice: s }, migrated: true }, reads: [read], quiz: { stars: { rookie: 3 }, xp: 120, bestStreak: 6 }, labs: { "btc-pnr-lab-v1": ["low-drop"] }, clockMode: "rookie" };
-const empty: Progress = { mastery: { v: 1, concepts: {} }, reads: [], quiz: { stars: {}, xp: 0, bestStreak: 0 }, labs: {}, clockMode: null };
+const progress: Progress = { mastery: { v: 1, concepts: { drop: s, ice: s }, migrated: true }, reads: [read], quiz: { stars: { rookie: 3 }, xp: 120, bestStreak: 6 }, labs: { "btc-pnr-lab-v1": ["low-drop"] }, clockMode: "rookie", shots: { v: 1, days: { "2026-11-29": { mid: 40 } }, sets: [], goal: 250, checkins: { "2026-11-29": [{ f: "happy", why: "felt good", at: 5, makes: 40 }] } } };
+const empty: Progress = { mastery: { v: 1, concepts: {} }, reads: [], quiz: { stars: {}, xp: 0, bestStreak: 0 }, labs: {}, clockMode: null, shots: { v: 1, days: {}, sets: [], goal: 250, checkins: {} } };
 
 describe("moving progress to the new address in a link", () => {
   it("knows whether there is anything to move", () => {
@@ -61,7 +61,9 @@ describe("moving progress to the new address in a link", () => {
   });
   it("carries mastery, stars, XP, solved coverages and the clock setting, and arrives the same", () => {
     const got = readMove(moveFragment(progress, 77)!);
-    expect(got).toEqual(makeBackup({ ...progress, reads: [] }, 77));
+    expect(got).toEqual(makeBackup({ ...progress, reads: [], shots: { ...progress.shots, checkins: {} } }, 77));
+    expect(got!.shots.days["2026-11-29"].mid).toBe(40); // makes come along
+    expect(JSON.stringify(got)).not.toContain("felt good"); // what the athlete wrote does not ride in a link
   });
   it("uses only characters that are safe in a link", () => {
     expect(moveFragment(progress, 1)!.slice(MOVE_PREFIX.length)).toMatch(/^[A-Za-z0-9_-]+$/);

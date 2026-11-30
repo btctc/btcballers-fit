@@ -11,6 +11,7 @@ const progress = (more: Partial<Progress> = {}): Progress => ({
   quiz: { stars: { rookie: 2 }, xp: 40, bestStreak: 3 },
   labs: { "btc-pnr-lab-v1": ["low-drop"] },
   clockMode: "rookie",
+  shots: { v: 1, days: { "2026-11-29": { mid: 40, ft: 10 } }, sets: [], goal: 300, checkins: {} },
   ...more,
 });
 
@@ -22,7 +23,7 @@ describe("progress backup", () => {
     if (got.ok) expect(got.backup).toEqual(made);
   });
   it("holds nothing about who the athlete is", () => {
-    expect(Object.keys(makeBackup(progress(), 1)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "v"]);
+    expect(Object.keys(makeBackup(progress(), 1)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
   });
   it("turns away a file that is not a backup, with a plain reason", () => {
     for (const bad of ["not json", "[]", "null", JSON.stringify({ app: "something-else", v: 1 }), JSON.stringify({ app: BACKUP_APP, v: 99 }), "x".repeat(MAX_BACKUP_BYTES + 1)]) {

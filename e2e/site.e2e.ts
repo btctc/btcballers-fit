@@ -96,7 +96,7 @@ test.describe("changing devices", () => {
     expect(download.suggestedFilename()).toMatch(/^btc-ballers-progress-\d{4}-\d{2}-\d{2}\.json$/);
     const path = await download.path();
     const text = (await import("node:fs")).readFileSync(path!, "utf8");
-    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "v"]);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["app", "clockMode", "labs", "mastery", "quiz", "reads", "savedAt", "shots", "v"]);
 
     // a new device: nothing saved
     await fresh(page, "/progress");

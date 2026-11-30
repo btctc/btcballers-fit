@@ -1,14 +1,21 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { backupFileName, loadProgress, makeBackup, MAX_BACKUP_BYTES, mergeProgress, readBackup, saveProgress } from "@/lib/backup";
+import { hasProgress as anySaved } from "@/lib/move";
 import { loadMastery, rightNow } from "@/lib/training";
 
 // Save progress to a file and load it on another device. This is how an athlete changes phones
-// without an account. The file has answers and scores in it and nothing about who they are.
+// without an account. The file has answers, scores, makes and check-ins, and no name or email.
 export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }) {
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  // makes in the shot tracker count as progress too, even before any training
+  const [found, setFound] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setFound(anySaved(loadProgress())), 0);
+    return () => window.clearTimeout(id);
+  }, [note]);
   const plain = "border border-white/25 px-4 py-2.5 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 
   const save = () => {
@@ -52,10 +59,10 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
         Changing devices?
       </h2>
       <p className="mt-2 max-w-2xl text-base text-btc-white/75">
-        Your progress lives on this device. Save a backup file here, then load it on your new phone or laptop. The file holds your answers and scores. It has no name, email or anything else about you.
+        Your progress lives on this device. Save a backup file here, then load it on your new phone or laptop. The file holds your answers, scores, makes and session check-ins. It has no name or email in it.
       </p>
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-        {hasProgress ? (
+        {hasProgress || found ? (
           <button type="button" onClick={save} className={plain}>
             Save a backup file
           </button>

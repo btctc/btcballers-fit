@@ -6,7 +6,8 @@
 // straight to the new one and nowhere else. The new page treats it exactly like a backup file:
 // checked, cleaned, and merged with whatever is already there.
 //
-// The answer-by-answer history is left out to keep the link short. The backup file carries it.
+// The answer-by-answer history is left out to keep the link short, and so are session check-ins,
+// because an athlete wrote those in their own words. The backup file carries both.
 
 import { makeBackup, readBackup, type Backup, type Progress } from "@/lib/backup";
 
@@ -17,11 +18,11 @@ export const MAX_MOVE_CHARS = 60_000;
 const toB64 = (s: string) => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));
 
-export const hasProgress = (p: Progress) => Object.keys(p.mastery.concepts).length > 0 || p.reads.length > 0 || p.quiz.xp > 0 || Object.keys(p.quiz.stars).length > 0 || Object.values(p.labs).some((l) => l.length > 0);
+export const hasProgress = (p: Progress) => Object.keys(p.mastery.concepts).length > 0 || p.reads.length > 0 || p.quiz.xp > 0 || Object.keys(p.quiz.stars).length > 0 || Object.keys(p.shots.days).length > 0 || p.shots.sets.length > 0 || Object.values(p.labs).some((l) => l.length > 0);
 
 // The link fragment that carries progress, or null when it would be too long to be safe.
 export function moveFragment(p: Progress, now: number): string | null {
-  const text = toB64(JSON.stringify(makeBackup({ ...p, reads: [] }, now)));
+  const text = toB64(JSON.stringify(makeBackup({ ...p, reads: [], shots: { ...p.shots, checkins: {} } }, now)));
   return text.length > MAX_MOVE_CHARS ? null : `${MOVE_PREFIX}${text}`;
 }
 

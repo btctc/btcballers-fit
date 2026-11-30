@@ -16,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const app: MetadataRoute.Sitemap = [
     { url: `${APP_ORIGIN}/playbook`, lastModified: now, priority: 1.0 },
     { url: `${APP_ORIGIN}/install`, lastModified: now, priority: 0.9 },
-    ...["play", "iq", "chalkboard", "lab", "study"].map((p) => ({ url: `${APP_ORIGIN}/${p}`, lastModified: now, priority: 0.8 })),
+    ...["play", "shots", "iq", "chalkboard", "lab", "study"].map((p) => ({ url: `${APP_ORIGIN}/${p}`, lastModified: now, priority: 0.8 })),
     // a page per term
     ...termPages.map((t) => ({ url: `${APP_ORIGIN}/study/${t.id}`, lastModified: now, priority: 0.6 })),
   ];

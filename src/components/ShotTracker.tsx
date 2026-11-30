@@ -1,0 +1,361 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  addCheckIn,
+  addMakes,
+  bestDay,
+  career,
+  dayKey,
+  dayTotal,
+  FEELS,
+  fromOldTracker,
+  makesOn,
+  MAX_WHY,
+  mergeShots,
+  nextMilestone,
+  onShotsChange,
+  parseShots,
+  removeCheckIn,
+  roadTo3,
+  saveShots,
+  setGoal,
+  shiftDay,
+  SHOT_CATS,
+  shotsRaw,
+  streak,
+  threesUnlocked,
+  UNLOCK_AT,
+  type Feel,
+  type ShotCat,
+  type ShotStore,
+} from "@/lib/shots";
+
+// The shot tracker. Makes only. Built to be used with one hand in the middle of a workout:
+// five categories, big numbers, +1 / +5 / +10, and Undo. Everything stays on this device.
+
+const n = (x: number) => x.toLocaleString("en-US");
+const nice = (day: string, today: string) => {
+  if (day === today) return "Today";
+  if (day === shiftDay(today, -1)) return "Yesterday";
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+};
+
+export default function ShotTracker() {
+  const raw = useSyncExternalStore(onShotsChange, shotsRaw, () => "");
+  const store = useMemo(() => parseShots(raw || null), [raw]);
+  const [today, setToday] = useState("");
+  const [day, setDay] = useState("");
+  const [last, setLast] = useState<{ day: string; cat: ShotCat; n: number } | null>(null);
+  const [note, setNote] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [feel, setFeel] = useState<Feel | null>(null);
+  const [why, setWhy] = useState("");
+  const picker = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const t = dayKey(new Date());
+      setToday(t);
+      setDay(t);
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const write = (next: ShotStore) => {
+    if (next === store) return false;
+    if (!saveShots(next)) {
+      setNote("This device would not save. Private browsing turns saving off.");
+      return false;
+    }
+    return true;
+  };
+
+  const bump = (cat: ShotCat, by: number) => {
+    const before = makesOn(store, day)[cat];
+    const next = addMakes(store, day, cat, by);
+    if (!write(next)) return;
+    const change = makesOn(next, day)[cat] - before;
+    setLast({ day, cat, n: change });
+    const wasLocked = !threesUnlocked(store);
+    setNote(wasLocked && threesUnlocked(next) ? "Threes unlocked. 5,000 mid-range and free throw makes. You earned the line." : "");
+  };
+  const undo = () => {
+    if (!last) return;
+    write(addMakes(store, last.day, last.cat, -last.n));
+    setLast(null);
+    setNote("Undone.");
+  };
+
+  if (!day) return <div className="min-h-[60vh]" aria-busy="true" />;
+
+  const made = makesOn(store, day);
+  const total = dayTotal(made);
+  const all = career(store);
+  const road = roadTo3(store);
+  const unlocked = threesUnlocked(store);
+  const run = streak(store, today);
+  const best = bestDay(store);
+  const goal = store.goal;
+  const next = nextMilestone(all.total);
+  const checkins = store.checkins[day] ?? [];
+  const pep =
+    day !== today
+      ? total
+        ? "Logged. Every make counts."
+        : "Fill in this day so nothing gets lost."
+      : !total
+        ? run
+          ? `Keep the ${run}-day streak alive. Get one on the board.`
+          : "Get your first make on the board today."
+        : total >= goal
+          ? "Goal done. Everything from here is extra work."
+          : `${n(goal - total)} more to hit today's goal.`;
+
+  const small = "min-h-[2.75rem] border border-white/25 px-3 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange disabled:opacity-40";
+
+  const saveCheckIn = () => {
+    if (!feel) return;
+    if (write(addCheckIn(store, day, feel, why, Date.now()))) {
+      setAsking(false);
+      setFeel(null);
+      setWhy("");
+      setNote(`Checked in: ${feel}. Thanks for being real about it.`);
+    }
+  };
+
+  const loadOld = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 2_000_000) return setNote("That file is too big to be a shot tracker backup.");
+    const old = fromOldTracker(await file.text().catch(() => ""));
+    if (!old) return setNote("That file is not a shot tracker backup.");
+    const merged = mergeShots(store, old);
+    // the same file a second time changes nothing, and says so
+    if (JSON.stringify(merged) === JSON.stringify(store)) return setNote("Those makes are already here.");
+    if (write(merged)) setNote(`Brought in ${n(career(old).total)} makes from ${Object.keys(old.days).length} days. Nothing was counted twice.`);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="label text-btc-orange">Shot tracker</div>
+          <h1 className="display mt-1 text-4xl md:text-6xl">Makes.</h1>
+        </div>
+        <div className="flex items-center gap-2 text-base">
+          <span className="mono text-2xl text-btc-orange">{run}</span>
+          <span className="text-btc-white/75">day streak</span>
+        </div>
+      </div>
+
+      {/* which day */}
+      <div className="mt-4 flex items-center justify-between gap-2 border border-white/15 bg-btc-black px-2 py-1.5">
+        <button type="button" onClick={() => setDay(shiftDay(day, -1))} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-btc-orange" aria-label="The day before">
+          ‹
+        </button>
+        <div className="text-center">
+          <div className="text-lg font-semibold">{nice(day, today)}</div>
+          {day !== today ? (
+            <button type="button" onClick={() => setDay(today)} className="text-sm text-btc-orange underline underline-offset-4">
+              Back to today
+            </button>
+          ) : null}
+        </div>
+        <button type="button" onClick={() => setDay(shiftDay(day, 1))} disabled={day >= today} className="min-h-[2.75rem] min-w-[2.75rem] text-xl hover:text-btc-orange disabled:opacity-30" aria-label="The day after">
+          ›
+        </button>
+      </div>
+
+      {/* the day's total and goal */}
+      <div className="mt-3 border border-white/15 bg-btc-black p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <div>
+            <span className="display text-6xl text-btc-orange" aria-live="polite">
+              {n(total)}
+            </span>
+            <span className="label ml-2">makes</span>
+          </div>
+          <button type="button" onClick={undo} disabled={!last} className={small}>
+            Undo{last ? ` ${last.n > 0 ? "+" : ""}${last.n}` : ""}
+          </button>
+        </div>
+        <p className="mt-1 text-base font-semibold">{pep}</p>
+        <div className="mt-2 h-2 bg-white/10" role="progressbar" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(total, goal)} aria-label="Daily goal">
+          <div className={`h-full ${total >= goal ? "bg-emerald-400" : "bg-btc-orange"}`} style={{ width: `${Math.min(100, (total / goal) * 100)}%` }} />
+        </div>
+        <label className="mt-2 flex items-center gap-2 text-sm text-btc-white/75">
+          {n(Math.min(total, goal))} of
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={5000}
+            value={goal}
+            onChange={(e) => write(setGoal(store, Number(e.target.value)))}
+            className="mono h-9 w-20 border border-white/25 bg-btc-black px-2 text-center text-base text-btc-white"
+            aria-label="Daily goal"
+          />
+          daily goal
+        </label>
+      </div>
+
+      {/* the five categories */}
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {SHOT_CATS.map((c) => {
+          const locked = c.id === "three" && !unlocked;
+          return (
+            <li key={c.id} className={`border bg-btc-black p-3 ${locked ? "border-white/10" : "border-white/15"}`}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-base font-semibold">{c.label}</h2>
+                <span className="mono text-3xl text-btc-white">{n(made[c.id])}</span>
+              </div>
+              {locked ? (
+                <p className="mt-2 text-sm leading-snug text-btc-white/70">
+                  <span className="label mr-2 text-btc-orange">Locked</span>
+                  {n(UNLOCK_AT - road)} more mid-range and free throw makes to unlock threes.
+                </p>
+              ) : (
+                <div className="mt-2 grid grid-cols-[2fr_1fr_1fr_1fr] gap-1.5">
+                  <button type="button" onClick={() => bump(c.id, 1)} className="min-h-[3.25rem] bg-btc-orange text-xl font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white" aria-label={`Add 1 ${c.label}`}>
+                    +1
+                  </button>
+                  <button type="button" onClick={() => bump(c.id, 5)} className={small} aria-label={`Add 5 ${c.label}`}>
+                    +5
+                  </button>
+                  <button type="button" onClick={() => bump(c.id, 10)} className={small} aria-label={`Add 10 ${c.label}`}>
+                    +10
+                  </button>
+                  <button type="button" onClick={() => bump(c.id, -1)} disabled={!store.days[day]?.[c.id]} className={small} aria-label={`Take 1 off ${c.label}`}>
+                    −1
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className="mt-2 min-h-[1.5rem] text-base font-semibold text-emerald-300" role="status">
+        {note}
+      </p>
+
+      {/* the road to the three-point line, and the career numbers */}
+      <section className="mt-4 grid gap-3 md:grid-cols-2">
+        <div className="border border-white/15 bg-btc-black p-4">
+          <h2 className="label text-btc-orange">{unlocked ? "Threes unlocked" : "Road to the three-point line"}</h2>
+          <p className="mt-1 text-lg font-semibold">
+            <span className="mono text-btc-orange">{n(Math.min(road, UNLOCK_AT))}</span> of {n(UNLOCK_AT)} mid-range and free throw makes
+          </p>
+          <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
+            <div className="h-full bg-btc-orange" style={{ width: `${Math.min(100, (road / UNLOCK_AT) * 100)}%` }} />
+          </div>
+          <p className="mt-2 text-sm text-btc-white/65">Layups and floaters count toward your total, not toward this.</p>
+        </div>
+        <div className="border border-white/15 bg-btc-black p-4">
+          <h2 className="label text-btc-orange">Career</h2>
+          <p className="mt-1 text-lg font-semibold">
+            <span className="mono text-btc-orange">{n(all.total)}</span> makes
+            {next ? <span className="text-btc-white/70">. Next milestone: {n(next)}.</span> : null}
+          </p>
+          <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-btc-white/80">
+            {SHOT_CATS.map((c) => (
+              <li key={c.id} className="flex justify-between gap-2">
+                <span>{c.short}</span>
+                <span className="mono">{n(all[c.id])}</span>
+              </li>
+            ))}
+          </ul>
+          {best ? (
+            <p className="mt-2 text-sm text-btc-white/65">
+              Best day: {n(best.makes)} on {nice(best.day, today)}.
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      {/* how the session felt. Kept on this device. */}
+      <section className="mt-4 border border-white/15 bg-btc-black p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="label text-btc-orange">Session check-in</h2>
+            <p className="mt-1 text-sm text-btc-white/70">How did it feel? This stays on this device. Nobody is sent it.</p>
+          </div>
+          {asking ? null : (
+            <button type="button" onClick={() => setAsking(true)} className={small}>
+              Check in
+            </button>
+          )}
+        </div>
+        {asking ? (
+          <div className="mt-3">
+            <p className="text-lg font-semibold">Pick the face that fits best. No wrong answers.</p>
+            <div className="mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-6 md:grid-cols-10" role="radiogroup" aria-label="How the session felt">
+              {FEELS.map((f) => (
+                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`flex flex-col items-center gap-0.5 border p-1 transition-colors duration-150 ${feel === f ? "border-btc-orange bg-btc-orange/15" : "border-transparent hover:border-white/30"}`}>
+                  <Image src={`/faces/${f}.png`} alt="" width={56} height={56} className="h-12 w-12" />
+                  <span className="text-[0.7rem] leading-tight">{f}</span>
+                </button>
+              ))}
+            </div>
+            <label className="mt-3 block text-base font-semibold" htmlFor="why">
+              {feel ? `Why ${feel}?` : "Why?"}
+            </label>
+            <textarea id="why" rows={2} maxLength={MAX_WHY} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="One sentence is enough." className="mt-1 w-full border border-white/25 bg-btc-black p-3 text-base text-btc-white" />
+            <div className="mt-2 flex gap-2">
+              <button type="button" onClick={saveCheckIn} disabled={!feel || why.trim().length < 2} className="min-h-[2.75rem] bg-btc-orange px-5 text-base font-semibold text-btc-black disabled:opacity-40">
+                Save check-in
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAsking(false);
+                  setFeel(null);
+                  setWhy("");
+                }}
+                className={small}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : null}
+        {checkins.length ? (
+          <ul className="mt-3 space-y-2">
+            {checkins.map((c) => (
+              <li key={c.at} className="flex items-center gap-3 border border-white/10 p-2">
+                <Image src={`/faces/${c.f}.png`} alt="" width={40} height={40} className="h-10 w-10 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-base font-semibold capitalize">{c.f}</div>
+                  <div className="break-words text-sm text-btc-white/75">{c.why}</div>
+                </div>
+                <button type="button" onClick={() => write(removeCheckIn(store, day, c.at))} className="min-h-[2.75rem] shrink-0 px-2 text-sm text-btc-white/65 underline underline-offset-4 hover:text-btc-orange" aria-label={`Remove the ${c.f} check-in`}>
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="mt-4 text-sm text-btc-white/65">
+        <p>Makes are saved on this device and are part of your backup file on My progress.</p>
+        <button type="button" onClick={() => picker.current?.click()} className="mt-1 underline underline-offset-4 hover:text-btc-orange">
+          Bring in makes from the old shot tracker
+        </button>
+        <input
+          ref={picker}
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          aria-label="Choose an old shot tracker backup file"
+          onChange={(e) => {
+            void loadOld(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </section>
+    </div>
+  );
+}
