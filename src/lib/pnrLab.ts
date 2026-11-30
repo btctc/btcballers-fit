@@ -27,6 +27,7 @@ export const choices = [
   { id: "pocket", label: "Pocket pass to 5" },
   { id: "lob", label: "Lob to 5" },
   { id: "corner", label: "Pass to 2 (corner)" },
+  { id: "flash", label: "Pass to 4" },
 ] as const;
 export type ChoiceId = (typeof choices)[number]["id"];
 
@@ -54,6 +55,12 @@ const corner = (result: string): Outcome => ({
   steps: [{ say: "You pass to 2 in the corner. His defender never left him.", pass: "2" }],
   result,
 });
+// 4 on the weak side. Against most coverages nothing has pulled his defender away.
+const weak: Outcome = {
+  grade: "Acceptable",
+  steps: [{ say: "You swing it to 4 on the weak side. His defender never left him.", pass: "4" }],
+  result: "The ball moved, but the screen gave you an advantage and you did not use it.",
+};
 // you come off the screen with your defender trailing over the top
 const off: NonNullable<Step["go"]> = { "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184] };
 
@@ -67,6 +74,7 @@ export const coverages: Coverage[] = [
     where: "The open space is in front of the big, from the elbow down to the middle of the lane.",
     why: "The big is giving you everything in front of him to protect the rim. Score before you reach him: the floater, or the pull-up.",
     outcomes: {
+      flash: weak,
       floater: {
         grade: "Optimal",
         steps: [{ say: "You get into the lane and float it up before you reach the big.", go: { "1": [338, 262, 322, 306], "5": [262, 280, 232, 360], "x5": [300, 368] } }],
@@ -104,6 +112,7 @@ export const coverages: Coverage[] = [
     where: "The open space is behind the big, at the rim.",
     why: "The big can not guard you and the roller at once. He stepped up to you, so 5 is alone behind him. Throw it over the top.",
     outcomes: {
+      flash: weak,
       lob: {
         grade: "Optimal",
         steps: [{ say: "5 rolls behind the big. You throw the lob over the top.", go: { "5": [300, 280, 274, 382], "x5": [346, 242] }, pass: "5" }],
@@ -141,6 +150,7 @@ export const coverages: Coverage[] = [
     where: "The open space is the gap between the big and your trailing defender.",
     why: "A big in between is guarding nobody yet. Hit 5 early through the gap, before the big can choose.",
     outcomes: {
+      flash: weak,
       pocket: {
         grade: "Optimal",
         steps: [{ say: "5 rolls into the gap. You bounce it to him between the two defenders.", go: { "5": [296, 250, 292, 322], "x5": [330, 292] }, pass: "5" }],
@@ -173,11 +183,16 @@ export const coverages: Coverage[] = [
     id: "blitz",
     concept: "Blitz",
     name: "Blitz",
-    show: { say: "You come off the screen. The big jumps out above the screen and two defenders trap you.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
+    show: { say: "You come off the screen. The big jumps out and two defenders trap you. The defender on 4 drops in to take 5. 4 flashes to the elbow.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208], "4": [186, 266], "x4": [256, 304] } },
     when: "The big jumps out above the screen. Two defenders are on the ball.",
-    where: "The open space is behind the trap, in the middle of the floor near the free-throw line.",
-    why: "Two on the ball means one of your teammates is open. 5 on the short roll gets it with four attackers against three defenders.",
+    where: "The open space is behind the trap, in the middle of the floor: the nail and the elbows.",
+    why: "Two on the ball means somebody is open. Find the opening: 5 on the short roll or a teammate flashing to the middle. Either one catches it with four attackers against three defenders.",
     outcomes: {
+      flash: {
+        grade: "Optimal",
+        steps: [{ say: "You pass out of the trap to 4 at the elbow. 5 dives to the rim.", go: { "5": [300, 280, 278, 378], "x5": [372, 206], "x4": [268, 352] }, pass: "4" }],
+        result: "4 catches in the middle of the floor with two defenders still on you. He has 5 diving and a shooter on each side.",
+      },
       pocket: {
         grade: "Optimal",
         steps: [{ say: "5 stops his roll near the free-throw line. You pass out of the trap to him.", go: { "5": [300, 262], "x5": [372, 206] }, pass: "5" }],
@@ -215,6 +230,7 @@ export const coverages: Coverage[] = [
     where: "There are two mismatches. One is at the rim, where 5 has a smaller defender behind him. The other is you against the big.",
     why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",
     outcomes: {
+      flash: weak,
       lob: {
         grade: "Optimal",
         steps: [{ say: "5 rolls with the smaller defender behind him and seals under the rim. You throw it over the top.", go: { "5": [300, 290, 276, 384], "x1": [304, 300, 298, 352], "x5": [344, 240] }, pass: "5" }],
@@ -252,6 +268,7 @@ export const coverages: Coverage[] = [
     where: "The open space is right where you are standing, behind the screen.",
     why: "While your defender is under the screen, nobody can contest you. Shoot before he gets back.",
     outcomes: {
+      flash: weak,
       shoot: {
         grade: "Optimal",
         steps: [{ say: "Your defender went under, so nobody is on the ball. You stop behind the screen and shoot the three." }],

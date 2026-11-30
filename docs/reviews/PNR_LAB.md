@@ -70,4 +70,6 @@ Shown after every choice, right or wrong.
 4. **Switch:** the guard may want to attack the big. Drive is now Optimal, equal to the pocket pass and the lob.
 5. **Blitz:** the release can be a player flashing to the middle or the corner. The corner pass is now Strong.
 
-Still to build from ruling 5: a teammate who flashes to the middle against the Blitz, as its own tap target. Today the only middle release in the lab is 5 on the short roll.
+Built from ruling 5 (2026-11-29): against the Blitz, the defender on 4 drops in to take 5 and 4 flashes to the elbow. "Pass to 4" is a seventh choice, with 4 as a tap target. Coach T: 4 to the nail or elbow area, find the opening, and it could be 3 depending on the coverage.
+
+Draft, for Coach T to confirm: passing to 4 on the flash is graded Optimal against the Blitz, equal to the pocket pass to 5. Against every other coverage 4 is covered on the weak side and the pass is Acceptable. Only 4 flashes today. 3 flashing is not built.

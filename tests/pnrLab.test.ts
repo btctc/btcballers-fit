@@ -26,7 +26,8 @@ describe("Pick and Roll Lab", () => {
     expect(shooter(0)).toBe("1");
     expect(by["low-drop"]).toContain("shoot");
     expect(shooter(1)).toBe("5");
-    expect(by["blitz"]).toEqual(["pocket"]);
+    // Coach T, 2026-11-29: out of a trap, find the opening. 5 on the short roll or a teammate flashing to the middle.
+    expect(by["blitz"].sort()).toEqual(["flash", "pocket"]);
     expect(shooter(2)).toBe("5");
     // Coach T, 2026-11-29: on a switch the guard attacking the big is just as right as feeding 5
     expect(by["switch"].sort()).toEqual(["drive", "lob", "pocket"]);
@@ -82,7 +83,7 @@ describe("Pick and Roll Lab", () => {
               expect(Math.hypot(ends[i][0] - ends[j][0], ends[i][1] - ends[j][1])).toBeGreaterThan(18);
           // the ball ends with the player the choice says it should
           const holder = stage.ball[stage.ball.length - 1].actor;
-          expect(holder).toBe(x.id === "pocket" || x.id === "lob" ? "5" : x.id === "corner" ? "2" : "1");
+          expect(holder).toBe(x.id === "pocket" || x.id === "lob" ? "5" : x.id === "corner" ? "2" : x.id === "flash" ? "4" : "1");
         });
       }
     });

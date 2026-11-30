@@ -264,6 +264,7 @@ export default function PnrLab() {
     <g>
       <Target at={RIM} label="Drive to the rim" tag="Drive" on={() => choose("drive")} />
       <Target at={here("2")} label="Pass to 2 in the corner" on={() => choose("corner")} />
+      <Target at={here("4")} label="Pass to 4" on={() => choose("flash")} />
       <Target at={here("5")} label="Pass to 5" active={pick === "roller"} on={() => setPick("roller")} />
       <Target at={here("1")} label="Keep it and shoot" active={pick === "self"} on={() => setPick("self")} />
     </g>
@@ -273,6 +274,7 @@ export default function PnrLab() {
     ? [
         { id: "rim", label: "Drive to the rim", on: () => choose("drive") },
         { id: "2", label: "Pass to 2 in the corner", on: () => choose("corner") },
+        { id: "4", label: "Pass to 4", on: () => choose("flash") },
         { id: "5", label: "Pass to 5", on: () => setPick("roller"), active: pick === "roller" },
         // through your own eyes you cannot tap yourself, so the buttons cover shooting
         ...(camera === "eyes" ? [] : [{ id: "1", label: "Keep it and shoot", on: () => setPick("self"), active: pick === "self" }]),
@@ -400,7 +402,7 @@ export default function PnrLab() {
                       <span className="font-semibold text-btc-white">The rim</span> to drive.
                     </li>
                     <li>
-                      <span className="font-semibold text-btc-white">5 or 2</span> to pass.
+                      <span className="font-semibold text-btc-white">5, 2 or 4</span> to pass.
                     </li>
                   </ul>
                   <button
