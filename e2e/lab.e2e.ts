@@ -76,6 +76,41 @@ test.describe("Pick and Roll Lab", () => {
     expect(await page.evaluate(() => window.localStorage.getItem("btc-pnr-lab-v1"))).toBeNull();
   });
 
+  test("after every coverage has come up once, the lab stops and shows what happened in real numbers", async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: "reduce" }); // each step is shown finished, so six coverages go by quickly
+    await fresh(page, "/lab", { "btc-clock-mode-v1": "study" });
+    await page.getByRole("button", { name: /Start the lab/ }).click();
+    for (let i = 0; i < 6; i++) {
+      await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("lab-done")).toHaveCount(0); // not before the last one
+      // the corner pass is Acceptable against five coverages and Strong against the Blitz: never the best, never a miss
+      await page.locator(".answer-pulse button", { hasText: "Pass to 2 (corner)" }).click();
+      await page.getByRole("button", { name: /Next coverage/ }).click();
+    }
+    const done = page.getByTestId("lab-done");
+    await expect(done).toBeVisible();
+    await expect(done).toContainText("Every coverage seen.");
+    const tile = (k: string) => done.locator("dl > div", { has: page.getByText(k, { exact: true }) }).locator("dd");
+    await expect(tile("Best play")).toHaveText("0/6");
+    await expect(tile("Missed")).toHaveText("0");
+    await expect(tile("Solved")).toHaveText("0/6");
+    const count = (grade: string) => done.locator("li", { has: page.getByText(grade, { exact: true }) }).locator("span").last();
+    await expect(count("Acceptable")).toHaveText("5");
+    await expect(count("Strong")).toHaveText("1");
+    await expect(count("Optimal")).toHaveText("0");
+    await expect(done.getByText("Run these again")).toHaveCount(0); // nothing was missed
+    // the numbers on the screen are the athlete's saved answers, no more and no fewer
+    const saved = await reads(page);
+    expect(saved).toHaveLength(6);
+    expect(saved.every((r) => r.kind === "assessment" && r.action === "corner")).toBe(true);
+    expect(new Set(saved.map((r) => r.read)).size).toBe(6);
+    // and a new pass starts clean
+    await done.getByRole("button", { name: "Run the coverages again" }).click();
+    await expect(page.getByTestId("lab-done")).toHaveCount(0);
+    await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
+  });
+
   test("the choices can be reached and chosen with the keyboard", async ({ page, isMobile }) => {
     test.skip(isMobile, "keyboards are a laptop thing");
     await fresh(page, "/lab", { "btc-clock-mode-v1": "study" });

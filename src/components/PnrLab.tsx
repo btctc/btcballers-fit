@@ -2,6 +2,7 @@
 
 import GameBar from "@/components/GameBar";
 import OpenMark from "@/components/OpenMark";
+import SessionDone, { DonePanel } from "@/components/SessionDone";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
 import dynamic from "next/dynamic";
@@ -15,6 +16,7 @@ import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type 
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
+import { passSummary, type PassAnswer } from "@/lib/labPass";
 import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
@@ -93,7 +95,8 @@ const parseSaved = (raw: string): string[] => {
   }
 };
 
-type Phase = "ready" | "lead" | "frozen" | "outcome" | "done" | "late"; // late: the clock ran out before a choice
+// late: the clock ran out before a choice. summary: every coverage has come up once.
+type Phase = "ready" | "lead" | "frozen" | "outcome" | "done" | "late" | "summary";
 // Tapping yourself or 5 leaves one more thing to decide: how.
 const RIM: [number, number] = [250, 413];
 
@@ -127,6 +130,65 @@ function Target({ at, label, on, active, tag }: { at: [number, number]; label: s
   );
 }
 
+// The end of a pass: every coverage has come up once. Real numbers only: each one is counted from
+// the first answers the athlete just gave, or read from what is saved as solved.
+function PassDone({ lab, pass, solved, onAgain, onLeave }: { lab: Lab; pass: PassAnswer[]; solved: number; onAgain: () => void; onLeave: () => void }) {
+  const sum = passSummary(pass);
+  return (
+    <div className="mt-6 px-1 py-6 text-center sm:py-10" data-testid="lab-done">
+      <SessionDone
+        label={lab.title.replace(/\.$/, "")}
+        title="Every coverage seen."
+        note={sum.again.length ? "Run the ones below again. Look at what the defense shows before you choose." : sum.best === sum.seen ? "The best play on your first answer, every time." : "No misses. Now find the best play in each one."}
+        tiles={[
+          { k: "Best play", v: `${sum.best}/${sum.seen}` },
+          { k: "Missed", v: sum.again.length },
+          { k: "Solved", v: `${solved}/${lab.coverages.length}` },
+        ]}
+        actions={
+          <>
+            <button type="button" onClick={onAgain} className="bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white">
+              Run the coverages again
+            </button>
+            <button type="button" onClick={onLeave} className="border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange">
+              Leave the lab
+            </button>
+          </>
+        }
+      >
+        <DonePanel title="Your first answers">
+          <ul className="mt-3 grid gap-2">
+            {sum.byGrade.map((g) => (
+              <li key={g.grade} className="flex items-center justify-between gap-3">
+                <span className={`mono border-2 px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${g.n ? gradeStyle[g.grade] : "border-white/15 text-btc-white/40"}`}>{g.grade}</span>
+                <span className={`mono text-sm ${g.n ? "text-btc-white" : "text-btc-white/40"}`}>{g.n}</span>
+              </li>
+            ))}
+            {sum.late ? (
+              <li className="flex items-center justify-between gap-3">
+                <span className="mono border-2 border-btc-orange px-2 py-0.5 text-xs font-semibold uppercase tracking-wider text-btc-orange">Out of time</span>
+                <span className="mono text-sm">{sum.late}</span>
+              </li>
+            ) : null}
+          </ul>
+          <p className="mt-3 text-sm text-btc-white/60">Only your first answer to each coverage is counted. Trying another choice afterwards is not.</p>
+        </DonePanel>
+        {sum.again.length ? (
+          <DonePanel title="Run these again">
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {sum.again.map((a) => (
+                <li key={a.id} className="mono border border-btc-orange/50 px-2.5 py-1.5 text-xs text-btc-orange">
+                  {a.name}
+                </li>
+              ))}
+            </ul>
+          </DonePanel>
+        ) : null}
+      </SessionDone>
+    </div>
+  );
+}
+
 // session: one coverage, shown as a round inside Today's Training. The lab starts by itself,
 // reports the first answer once, and hands "Next" back to the session.
 // clockSlot: the place in the session's own bar where the shot clock goes, so the clock sits in the
@@ -151,6 +213,8 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     tellRef.current = tell;
   });
   const [choice, setChoice] = useState<string | null>(null);
+  // The first answer to each coverage in this pass, for the screen at the end. Exploring is never added.
+  const [pass, setPass] = useState<PassAnswer[]>([]);
   const saved = useSyncExternalStore(noChange, useMemo(() => readSaved(KEY), [KEY]), () => "[]");
   const [earned, setEarned] = useState<string[]>([]); // solved in this visit
   const solved = useMemo(() => [...new Set([...parseSaved(saved), ...earned])], [saved, earned]);
@@ -186,6 +250,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     if (seconds === null) return;
     const id = window.setTimeout(() => {
       logRead({ game: "lab", play: lab.id, read: coverage.id, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: true, mode }, null);
+      if (!replaying.current) setPass((list) => [...list, { id: coverage.id, name: coverage.name, grade: "late" }]);
       setPick(null);
       setPhase("late");
       tellRef.current(false);
@@ -269,6 +334,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
 
   const start = () => {
     setOrder(shuffled(coverages.length));
+    setPass([]);
     setAt(0);
     clock.current = -READ_FIRST;
     replaying.current = false;
@@ -286,6 +352,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     setPhase("outcome");
     logRead({ game: "lab", play: lab.id, read: coverage.id, action: id, grade: coverage.outcomes[id].grade, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: false, mode }, frozeAt.current);
     if (!replaying.current) tell(GRADE_SCORE[coverage.outcomes[id].grade] >= SUCCESS_AT);
+    if (!replaying.current) setPass((list) => [...list, { id: coverage.id, name: coverage.name, grade: coverage.outcomes[id].grade }]);
     // Only a first answer can solve a coverage. Finding the best play while exploring does not count.
     if (!replaying.current && coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
@@ -331,22 +398,42 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     setRerun(true);
   };
 
+  // Every coverage has come up once: stop and show how the pass went. It used to reshuffle and
+  // carry on without a word.
   const next = () => {
     if (session) return session.onNext();
-    if (at + 1 < order.length) setAt(at + 1);
-    else {
-      // every coverage has been seen: reshuffle, and do not open with the one just played
-      let fresh = shuffled(coverages.length);
-      if (fresh[0] === order[at]) fresh = [...fresh.slice(1), fresh[0]];
-      setOrder(fresh);
-      setAt(0);
+    if (at + 1 >= order.length) {
+      replaying.current = false;
+      setPick(null);
+      setChoice(null);
+      clearLook();
+      setPhase("summary");
+      toTop();
+      return;
     }
+    setAt(at + 1);
     clock.current = -READ_FIRST;
     replaying.current = false;
     setChoice(null);
     clearLook();
     setPhase("lead");
   };
+
+  // A new pass: every coverage again in a new order, not opening with the one just played.
+  const runAgain = () => {
+    let fresh = shuffled(coverages.length);
+    if (fresh[0] === order[at]) fresh = [...fresh.slice(1), fresh[0]];
+    setOrder(fresh);
+    setPass([]);
+    setAt(0);
+    clock.current = -READ_FIRST;
+    replaying.current = false;
+    setChoice(null);
+    clearLook();
+    setPhase("lead");
+    toTop();
+  };
+  const leave = () => window.location.assign(window.location.pathname);
 
   // which step's words to show under the court
   const lookingBack = phase === "done" && look === "freeze";
@@ -422,7 +509,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
         <div ref={bar} className="game-top mt-4">
         <GameBar
           exit="Coverages"
-          onExit={() => window.location.assign(window.location.pathname)}
+          onExit={leave}
           title={lab.title.replace(/\.$/, "")} // never the coverage name: naming it would give away the read
           right={
             <>
@@ -436,7 +523,8 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
         />
         </div>
       ) : null}
-      <div ref={top} className={`${session ? "" : phase === "ready" ? "mt-6 " : "mt-2 "}game-top grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
+      {phase === "summary" ? <PassDone lab={lab} pass={pass} solved={solved.filter((id) => coverages.some((c) => c.id === id)).length} onAgain={runAgain} onLeave={leave} /> : null}
+      <div ref={top} className={`${phase === "summary" ? "hidden " : ""}${session ? "" : phase === "ready" ? "mt-6 " : "mt-2 "}game-top grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
         <div className={`board-col min-w-0 ${phase === "ready" ? "" : session ? "is-lab is-session" : "is-lab"}`}>
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
             <div className="relative">

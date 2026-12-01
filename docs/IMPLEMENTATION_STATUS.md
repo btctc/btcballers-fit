@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: session completion screen
+
+Not committed by Claude. Built on top of `b4a4be0`. Files: `src/components/SessionDone.tsx` (new), `src/lib/labPass.ts` (new), `tests/labPass.test.ts` (new), `src/components/PlaybookQuiz.tsx`, `src/components/PnrLab.tsx`, `e2e/iq.e2e.ts`, `e2e/lab.e2e.ts`.
+
+- One completion screen (`SessionDone`) is now the end of an IQ Game level, of Today's Training and of a pass through a lab.
+- Today's Training used to borrow the level screen and said things that were not true for it: "Two stars unlocks the next level", "Level cleared", a level named as unlocked, and stars that are never saved. It now says "Session done." with how many right, XP, best streak, and a row each for Terms, Film Room and Lab decisions. No stars and no unlock talk.
+- IQ Game levels: same words and numbers as before. Stars and unlocks are true there.
+- The Lab used to reshuffle without a word after the last coverage. It now stops and shows the first answers by grade, how many were the best play, how many were missed, how many coverages are solved, and which ones to run again. Only first answers count. Exploring is left out.
+- Real numbers only: every number is counted from what the athlete just did, or read from the saved record. The browser tests check the numbers on the screen against the saved answers.
+- 5 on 5 was left alone. It already ends each play with "You have seen every read on this play" and a Next play button.
+- Four new unit tests (the lab pass numbers) and two new browser tests (the end of Today's Training, the end of a lab pass), each at phone and laptop size.
+
 ## 2026-12-01: badge collection (earned dates, filters, next one up)
 
 Not committed by Claude. Built on top of `f468dce`. Files: `src/lib/achievements.ts`, `src/components/TrophyCase.tsx`, `tests/achievements.test.ts`, `e2e/player.e2e.ts`, `docs/reviews/BADGE_SYSTEM_REVIEW.md`, `docs/UI_UX_AUDIT.md`, `CLAUDE.md`.

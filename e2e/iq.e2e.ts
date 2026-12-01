@@ -144,6 +144,52 @@ test.describe("Today's Training on the court", () => {
   });
 });
 
+test.describe("the end of Today's Training", () => {
+  test("says what happened in real numbers, with no stars and nothing unlocked", async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await fresh(page, "/iq?train=10", { "btc-clock-mode-v1": "study" });
+    const quiz = page.locator("#quiz");
+    const done = quiz.getByTestId("session-done");
+    await expect(quiz.getByText(/streak/)).toBeVisible();
+    for (let i = 0; i < 40 && !(await done.count()); i++) {
+      await page.waitForTimeout(500);
+      if (await quiz.getByText("Your decision").count()) {
+        await quiz.locator(".answer-pulse .grid button").first().click();
+      } else if (await quiz.locator(".read-fit").count()) {
+        const choice = quiz.locator("div.grid-cols-3 > button").first();
+        if (await choice.isEnabled().catch(() => false)) await choice.click();
+      } else {
+        const answer = quiz.locator("button:not([disabled])").filter({ hasNotText: /Levels|Next|See results/i }).first();
+        if (await answer.count()) await answer.click().catch(() => {});
+      }
+      await page.waitForTimeout(400);
+      const next = quiz.getByRole("button", { name: /^(Next|See results)/ }).first();
+      if (await next.count()) await next.click().catch(() => {});
+    }
+    await expect(done).toBeVisible({ timeout: 15_000 });
+    await expect(done).toContainText("Session done.");
+    // a training session earns no stars and unlocks nothing, so the screen never says it did
+    await expect(done.locator("[aria-label$='of 3 stars']")).toHaveCount(0);
+    await expect(done).not.toContainText(/unlocked|Level cleared|Two stars|Run it back/);
+    // the headline number is the sum of the rows under it
+    const right = await done.locator("dl > div", { has: page.getByText("Right", { exact: true }) }).locator("dd").innerText();
+    const [, got, of] = right.match(/^(\d+)\/(\d+)$/)!.map(Number);
+    const rows = await done.locator("[data-panel='What you worked on'] div.grid > div .mono").allInnerTexts();
+    const pairs = rows.map((t) => t.split("/").map(Number));
+    expect(pairs.reduce((n, p) => n + p[0], 0)).toBe(got);
+    expect(pairs.reduce((n, p) => n + p[1], 0)).toBe(of);
+    // and the court rows match what was saved: one record for each Film Room read and each lab decision
+    const saved = await reads(page);
+    const row = async (name: string) => {
+      const line = done.locator("div.grid", { has: page.getByText(name, { exact: true }) }).last().locator(".mono");
+      return (await line.count()) ? Number((await line.innerText()).split("/")[1]) : 0;
+    };
+    expect(await row("Film Room")).toBe(saved.filter((r) => r.game === "film").length);
+    expect(await row("Lab decisions")).toBe(saved.filter((r) => r.game === "lab" && r.kind === "assessment").length);
+  });
+});
+
 test.describe("Film Room", () => {
   test("the play and all three choices are on one screen, lettered A B C", async ({ page }) => {
     await fresh(page, "/iq", allStars);

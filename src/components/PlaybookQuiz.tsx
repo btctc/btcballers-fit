@@ -5,6 +5,7 @@ import { GameTitle, HowTo } from "@/components/GameIntro";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayDiagram from "@/components/PlayDiagram";
 import PnrLab from "@/components/PnrLab";
+import SessionDone, { DoneBars, DonePanel } from "@/components/SessionDone";
 import ReadCourt from "@/components/ReadCourt";
 import { diagramFor, diagrams, studyDiagramFor, type Diagram, type DiagramKey } from "@/lib/diagrams";
 import { allTerms, levels, sideNames, sideOf, TERMS_PER_RUN, type Level, type Side, type Term } from "@/lib/quiz";
@@ -309,8 +310,12 @@ function Confetti() {
 // ---------- the quiz ----------
 
 // bySide: [right, asked] for each side of the ball, shown after the run
-type Tally = { correct: number; total: number; xp: number; streak: number; best: number; bySide: Record<Side, [number, number]> };
-const ZERO: Tally = { correct: 0, total: 0, xp: 0, streak: 0, best: 0, bySide: { offense: [0, 0], defense: [0, 0] } };
+// byKind: the same, for each kind of question. Today's Training mixes all three, and the screen
+// at the end says how each one went.
+type Kind = "terms" | "film" | "lab";
+const KIND_NAMES: Record<Kind, string> = { terms: "Terms", film: "Film Room", lab: "Lab decisions" };
+type Tally = { correct: number; total: number; xp: number; streak: number; best: number; bySide: Record<Side, [number, number]>; byKind: Record<Kind, [number, number]> };
+const ZERO: Tally = { correct: 0, total: 0, xp: 0, streak: 0, best: 0, bySide: { offense: [0, 0], defense: [0, 0] }, byKind: { terms: [0, 0], film: [0, 0], lab: [0, 0] } };
 
 // studyLinks: for each game term, the link to its Study hall entry (worked out on the server).
 export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<string, string> }) {
@@ -469,12 +474,14 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     scrollToTop();
   };
 
-  const score = (right: boolean, points: number, side: Side): Tally => {
+  const score = (right: boolean, points: number, side: Side, kind: Kind = "terms"): Tally => {
     const streak = right ? tally.streak + 1 : 0;
     const bonus = right && streak >= 3 ? 5 : 0;
     const [had, asked] = tally.bySide[side];
+    const [kHad, kAsked] = tally.byKind[kind];
     const next: Tally = {
       bySide: { ...tally.bySide, [side]: [had + (right ? 1 : 0), asked + 1] },
+      byKind: { ...tally.byKind, [kind]: [kHad + (right ? 1 : 0), kAsked + 1] },
       correct: tally.correct + (right ? 1 : 0),
       total: tally.total + 1,
       xp: tally.xp + (right ? points + bonus : 0),
@@ -522,7 +529,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   const readDone = (right: boolean) => {
     if (round && round.kind === "read") logRead({ game: "film", play: round.read.id, read: round.read.id, concepts: conceptsFor(round.read), format: "tap", correct: right, timedOut: false, mode: "study" }, null);
-    const next = score(right, 10, round && round.kind === "read" ? round.read.side : "offense");
+    const next = score(right, 10, round && round.kind === "read" ? round.read.side : "offense", "film");
     if (right) buzz();
     setPraise(right ? (next.streak >= 3 ? `${next.streak} in a row.` : "Good read.") : "Not yet. Here is the read.");
     setReadRight(right);
@@ -530,7 +537,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
 
   // the lab saves its own record. Here it only counts toward the session's score.
   const labDone = (right: boolean) => {
-    score(right, 10, "offense");
+    score(right, 10, "offense", "lab");
     if (right) buzz();
     setReadRight(right);
   };
@@ -780,128 +787,95 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     return (
       <div ref={topRef} className={`${shell} scroll-mt-24 px-5 py-12 text-center sm:px-8 md:py-16`}>
         {passed ? <Confetti /> : null}
-        <div className="quiz-in relative">
-          <div className="label text-btc-orange">
-            {training ? level.rank : <>Level {levelIndex + 1} &middot; {level.rank}</>}
-          </div>
-          <h2 className="display mt-4 text-5xl md:text-7xl">
-            {earnedStars === 3 ? "Perfect read." : passed ? "Level cleared." : "Run it back."}
-          </h2>
-          <div className="mt-6">
-            <Stars count={earnedStars} size="lg" animate />
-          </div>
-          <p className="mx-auto mt-6 max-w-md text-btc-white/80">
-            {passed
-              ? hasNext
-                ? `${levels[levelIndex + 1].rank} is unlocked.`
-                : "You finished every level. Go use it on the court."
-              : "Two stars unlocks the next level. A missed read is information. Rep it again."}
-          </p>
+        <SessionDone
+          label={training ? level.rank : <>Level {levelIndex + 1} &middot; {level.rank}</>}
+          // A training session has no stars and unlocks nothing, so it never says it did.
+          title={training ? "Session done." : earnedStars === 3 ? "Perfect read." : passed ? "Level cleared." : "Run it back."}
+          top={training ? undefined : <Stars count={earnedStars} size="lg" animate />}
+          note={
+            training
+              ? tally.correct === tally.total
+                ? "Every one right."
+                : "What you missed comes back in Today's Training."
+              : passed
+                ? hasNext
+                  ? `${levels[levelIndex + 1].rank} is unlocked.`
+                  : "You finished every level. Go use it on the court."
+                : "Two stars unlocks the next level. A missed read is information. Rep it again."
+          }
+          tiles={[
+            training ? { k: "Right", v: `${tally.correct}/${tally.total}` } : { k: "Correct", v: `${pct}%` },
+            { k: "XP earned", v: `+${tally.xp}` },
+            { k: "Best streak", v: tally.best },
+          ]}
+          actions={
+            <>
+              {passed && hasNext && !training ? (
+                <button type="button" onClick={() => startLevel(levelIndex + 1)} className="bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white">
+                  Next level: {levels[levelIndex + 1].rank}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => (training ? startTraining(trainSize) : startLevel(levelIndex))}
+                className={
+                  passed && hasNext && !training
+                    ? "border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange"
+                    : "bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white"
+                }
+              >
+                {training ? "Train again" : moreToLearn ? "Play new terms" : passed ? "Play again" : "Try again"}
+              </button>
+              <button type="button" onClick={() => setView("levels")} className="border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange">
+                All levels
+              </button>
+            </>
+          }
+        >
+          {training ? (
+            <DonePanel title="What you worked on">
+              <DoneBars rows={(Object.keys(KIND_NAMES) as Kind[]).filter((k) => tally.byKind[k][1] > 0).map((k) => ({ name: KIND_NAMES[k], got: tally.byKind[k][0], of: tally.byKind[k][1] }))} />
+            </DonePanel>
+          ) : null}
           {level.terms.length ? (
-            <div className="mx-auto mt-8 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="label text-btc-orange">
-                  {rankHas === level.terms.length ? `${level.rank} terms all learned` : `${level.rank} terms learned`}
-                </span>
-                <span className="mono text-sm">
+            <DonePanel
+              title={training ? "Terms from this session learned" : rankHas === level.terms.length ? `${level.rank} terms all learned` : `${level.rank} terms learned`}
+              right={
+                <>
                   {gained ? <span className="mr-2 text-emerald-400">+{gained}</span> : null}
                   {rankHas}/{level.terms.length}
-                </span>
-              </div>
+                </>
+              }
+            >
               <div className="mt-3 h-2 bg-white/10" aria-hidden="true">
-                <div
-                  className="h-full origin-left bg-btc-orange transition-transform duration-700 ease-out"
-                  style={{ transform: `scaleX(${rankHas / level.terms.length})` }}
-                />
+                <div className="h-full origin-left bg-btc-orange transition-transform duration-700 ease-out" style={{ transform: `scaleX(${rankHas / level.terms.length})` }} />
               </div>
               <p className="mt-3 text-sm text-btc-white/60">
-                {moreToLearn
-                  ? `${level.terms.length - rankHas} more to go. Play again and you will get new words.`
-                  : "You know every word in this rank."}
+                {training
+                  ? "A term is learned when you have it right twice and did not miss it the last time."
+                  : moreToLearn
+                    ? `${level.terms.length - rankHas} more to go. Play again and you will get new words.`
+                    : "You know every word in this rank."}
               </p>
-            </div>
+            </DonePanel>
           ) : null}
           {toStudy.length ? (
-            <div className="mx-auto mt-6 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">
-              <div className="label text-btc-orange">Study what you missed</div>
+            <DonePanel title="Study what you missed">
               <ul className="mt-3 flex flex-wrap gap-2">
                 {toStudy.map((x) => (
                   <li key={x.term}>
-                    <a
-                      href={studyLinks[x.term]}
-                      className="mono block border border-btc-orange/50 px-2.5 py-1.5 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
-                    >
+                    <a href={studyLinks[x.term]} className="mono block border border-btc-orange/50 px-2.5 py-1.5 text-xs text-btc-orange transition hover:bg-btc-orange hover:text-btc-black">
                       {x.term} <span aria-hidden="true">↓</span>
                     </a>
                   </li>
                 ))}
               </ul>
-            </div>
+            </DonePanel>
           ) : null}
-          <div className="mx-auto mt-6 max-w-md border border-white/10 bg-btc-black px-4 py-4 text-left">
-            <div className="label text-btc-orange">How you did on each side</div>
-            <div className="mt-3 grid gap-3">
-              {(Object.keys(sideNames) as Side[]).map((side) => {
-                const [got, asked] = tally.bySide[side];
-                return (
-                  <div key={side} className="grid grid-cols-[5rem_1fr_auto] items-center gap-3">
-                    <span className="text-sm text-btc-white/85">{sideNames[side]}</span>
-                    <span className="h-2 bg-white/10" aria-hidden="true">
-                      <span
-                        className={`block h-full origin-left transition-transform duration-700 ease-out ${
-                          asked && got / asked >= 0.7 ? "bg-emerald-400" : "bg-btc-orange"
-                        }`}
-                        style={{ transform: `scaleX(${asked ? got / asked : 0})` }}
-                      />
-                    </span>
-                    <span className="mono text-sm text-btc-white/80">{asked ? `${got}/${asked}` : "none"}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 gap-px border border-white/10 bg-white/10">
-            {[
-              { k: "Correct", v: `${pct}%` },
-              { k: "XP earned", v: `+${tally.xp}` },
-              { k: "Best streak", v: tally.best },
-            ].map((s) => (
-              <div key={s.k} className="bg-btc-black px-2 py-4">
-                <dd className="mono text-2xl text-btc-orange">{s.v}</dd>
-                <dt className="label mt-1">{s.k}</dt>
-              </div>
-            ))}
-          </dl>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            {passed && hasNext && !training ? (
-              <button
-                type="button"
-                onClick={() => startLevel(levelIndex + 1)}
-                className="bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white"
-              >
-                Next level: {levels[levelIndex + 1].rank}
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => (training ? startTraining(trainSize) : startLevel(levelIndex))}
-              className={
-                passed && hasNext && !training
-                  ? "border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange"
-                  : "bg-btc-orange px-6 py-3 font-semibold text-btc-black transition hover:bg-btc-white"
-              }
-            >
-              {training ? "Train again" : moreToLearn ? "Play new terms" : passed ? "Play again" : "Try again"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setView("levels")}
-              className="border border-white/30 px-6 py-3 font-semibold transition hover:border-btc-orange hover:text-btc-orange"
-            >
-              All levels
-            </button>
-          </div>
-        </div>
+          <DonePanel title="How you did on each side">
+            <DoneBars rows={(Object.keys(sideNames) as Side[]).map((side) => ({ name: sideNames[side], got: tally.bySide[side][0], of: tally.bySide[side][1] }))} />
+          </DonePanel>
+        </SessionDone>
       </div>
     );
   }
