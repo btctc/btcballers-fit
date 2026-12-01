@@ -1,6 +1,8 @@
 "use client";
 
 import GameBar from "@/components/GameBar";
+import { GameTitle, HowTo } from "@/components/GameIntro";
+import ShotClock from "@/components/ShotClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { categories, plays, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
@@ -363,7 +365,14 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
       <div className="min-w-0">
         {quiz && reads ? (
           <div className={`border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
-            <GameBar exit="The play" onExit={leaveTest} title={play.name} right={<span>Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}</span>} />
+            <GameBar exit="The play" onExit={leaveTest} title={play.name} right={
+                <>
+                  {onClock && quiz.frozen && quiz.pick === null && seconds !== null ? <ShotClock key={`${option}-${answered}-${mode}`} seconds={seconds} /> : null}
+                  <span>
+                    Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}
+                  </span>
+                </>
+              } />
             {!quiz.frozen && quiz.pick === null ? (
               <>
                 <p className="display mt-2 text-3xl leading-tight md:text-4xl">Watch the defense.</p>
@@ -392,7 +401,6 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                     <div className="h-1.5 flex-1 overflow-hidden bg-white/15">
                       <div className="read-clock h-full bg-btc-orange" style={{ animationDuration: `${seconds}s` }} />
                     </div>
-                    <span className="mono text-xs text-btc-white/70">{seconds}s</span>
                   </div>
                 ) : null}
                 <p key="ask" className="quiz-pop display mt-1 text-3xl leading-tight text-btc-orange sm:mt-3 sm:text-4xl md:text-5xl [@media(max-height:640px)]:!mt-1 [@media(max-height:640px)]:!text-3xl">What is open?</p>
@@ -634,34 +642,25 @@ export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<str
 
   return (
     <div className="scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="label text-btc-orange">5 on 5</div>
-          <h1 className="display mt-2 text-4xl md:text-6xl">The Chalkboard.</h1>
-        </div>
-        <div className="mono text-sm text-btc-white/70">
-          <span className="text-btc-orange">{solved.filter((id) => plays.some((p) => p.id === id)).length}</span> of {plays.length} plays read
-        </div>
-      </div>
+      <GameTitle
+        label="5 on 5"
+        title="The Chalkboard."
+        stat={
+          <>
+            <span className="text-btc-orange">{solved.filter((id) => plays.some((p) => p.id === id)).length}</span> of {plays.length} plays read
+          </>
+        }
+      />
       {/* The one obvious way in. It runs the selected play and brings the court into view. */}
-      <div className="mt-5 flex flex-col gap-4 border border-btc-orange/50 bg-btc-black p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-        <div>
-          <div className="label text-btc-orange">How to play</div>
-          <p className="mt-1 text-sm leading-relaxed text-btc-white/85 sm:text-base">
-            <span className="mono font-semibold text-btc-orange">1</span> Watch the play run. <span className="mono font-semibold text-btc-orange">2</span> Tap Test me. <span className="mono font-semibold text-btc-orange">3</span> The play freezes and you pick who is open.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setAuto(true);
-            setStartKey((k) => k + 1);
-          }}
-          className="answer-pulse shrink-0 bg-btc-orange px-6 py-3.5 text-base font-semibold text-btc-black transition hover:bg-btc-white"
-        >
-          {solved.length > 0 ? "Keep playing" : "Start the game"} <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      <HowTo
+        className="mt-5"
+        steps={["Watch the play run.", "Tap Test me.", "The play freezes and you pick who is open."]}
+        start={solved.length > 0 ? "Keep playing" : "Start the game"}
+        onStart={() => {
+          setAuto(true);
+          setStartKey((k) => k + 1);
+        }}
+      />
 
       <p className="mt-4 max-w-2xl text-base leading-relaxed text-btc-white/80">
         When a coach draws a play in a timeout, you get about ten seconds to understand it. Every play is built from a few actions. Learn the actions and you can read any play. Watch each one a step at a time, then run it at game speed. The numbers are positions: 1 point guard, 2 shooting guard, 3 small forward, 4 power forward, 5 center.

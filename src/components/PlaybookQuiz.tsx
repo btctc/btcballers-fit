@@ -1,6 +1,7 @@
 "use client";
 
 import GameBar from "@/components/GameBar";
+import { GameTitle, HowTo } from "@/components/GameIntro";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayDiagram from "@/components/PlayDiagram";
 import PnrLab from "@/components/PnrLab";
@@ -606,29 +607,17 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
       return { key, name: sideNames[key], done: masteredIn(store, list), of: list.length };
     });
     return (
-      <div ref={topRef} className={`${shell} scroll-mt-24 p-5 sm:p-8 md:p-10`}>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="label text-btc-orange">Pick a level</div>
-            <h1 className="display mt-3 text-4xl md:text-5xl">Climb the depth chart.</h1>
-          </div>
-          <div className="flex gap-6">
-            <div>
-              <div className="mono text-2xl text-btc-orange">{save.xp}</div>
-              <div className="label mt-1">XP</div>
-            </div>
-            <div>
-              <div className="mono text-2xl text-btc-orange">
-                {cleared}/{levels.length}
-              </div>
-              <div className="label mt-1">Cleared</div>
-            </div>
-            <div>
-              <div className="mono text-2xl text-btc-orange">{save.bestStreak}</div>
-              <div className="label mt-1">Best streak</div>
-            </div>
-          </div>
-        </div>
+      <div ref={topRef} className={`${shell} game-top p-5 sm:p-8 md:p-10`}>
+        <GameTitle
+          label="IQ Game"
+          title="Climb the depth chart."
+          stat={
+            <>
+              <span className="text-btc-orange">{save.xp}</span> XP · <span className="text-btc-orange">{cleared}</span> of {levels.length} cleared · best streak <span className="text-btc-orange">{save.bestStreak}</span>
+            </>
+          }
+        />
+        <HowTo className="mt-5" steps={["Pick Today's training or a level.", "Answer each question. Tap the best answer.", "Earn two stars to open the next level."]} />
 
         {/* Today's Training: built from what this athlete is due to review, keeps missing, and has not seen. */}
         <div className="mt-6 border border-white/15 bg-btc-black p-4 sm:p-5">

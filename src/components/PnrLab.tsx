@@ -1,6 +1,8 @@
 "use client";
 
 import GameBar from "@/components/GameBar";
+import { GameTitle, HowTo } from "@/components/GameIntro";
+import ShotClock from "@/components/ShotClock";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
@@ -119,21 +121,6 @@ function Target({ at, label, on, active, tag }: { at: [number, number]; label: s
         </text>
       ) : null}
     </g>
-  );
-}
-
-// A shot clock that counts down the whole seconds left. The lab itself decides when time is up.
-function ShotClock({ seconds }: { seconds: number }) {
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    const started = stamp();
-    const id = window.setInterval(() => setLeft(Math.max(0, seconds - Math.floor((stamp() - started) / 1000))), 200);
-    return () => window.clearInterval(id);
-  }, [seconds]);
-  return (
-    <span role="timer" aria-label={`${left} seconds on the shot clock`} className={`mono border px-2 py-0.5 text-lg font-semibold tabular-nums ${left <= 5 ? "border-red-400 text-red-300" : "border-btc-orange text-btc-orange"}`}>
-      {left}
-    </span>
   );
 }
 
@@ -341,14 +328,16 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
 
   return (
     <div className={session ? "" : "scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10"}>
-      <div className={session ? "hidden" : "flex flex-wrap items-end justify-between gap-4"}>
-        <div>
-          <div className="label text-btc-orange">You have the ball</div>
-          <h1 className="display mt-2 text-4xl md:text-6xl">{lab.title}</h1>
-        </div>
-        <div className="mono text-sm text-btc-white/70">
-          <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} coverages solved
-        </div>
+      <div className={session ? "hidden" : ""}>
+        <GameTitle
+          label="You have the ball"
+          title={lab.title}
+          stat={
+            <>
+              <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} coverages solved
+            </>
+          }
+        />
       </div>
 
       {/* the same bar as every other game, while a coverage is being played */}
@@ -357,11 +346,15 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
           className="mt-4"
           exit="Coverages"
           onExit={() => window.location.assign(window.location.pathname)}
-          title={coverage.name}
+          title={lab.title.replace(/\.$/, "")} // never the coverage name: naming it would give away the read
           right={
-            <span>
-              <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} solved
-            </span>
+            <>
+              {/* the shot clock lives in the bar, the same place in every game */}
+              {asking && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+              <span>
+                <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} solved
+              </span>
+            </>
           }
         />
       ) : null}
@@ -402,18 +395,12 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
 
         <div className={`min-w-0 ${phase === "ready" ? "order-first lg:order-none" : ""}`}>
           {phase === "ready" ? (
-            <div className="border border-btc-orange/50 bg-btc-black p-5">
-              <div className="label text-btc-orange">How it works</div>
-              <p className="mt-2 text-base leading-relaxed text-btc-white/85">
-                <span className="mono font-semibold text-btc-orange">1</span> Come off the screen and watch the defense.{" "}
-                <span className="mono font-semibold text-btc-orange">2</span> The play freezes. Tap the court: yourself, the rim or a teammate.{" "}
-                <span className="mono font-semibold text-btc-orange">3</span> The play keeps going and shows you what happens.
-              </p>
-              {SHOW_3D ? <p className="mt-3 text-sm leading-relaxed text-btc-white/70">Already know the reads? Switch the court to 3D and see it the way you see it in a game.</p> : null}
-              <button type="button" onClick={start} className={`answer-pulse mt-5 w-full sm:w-auto ${main}`}>
-                Start the lab <span aria-hidden="true">→</span>
-              </button>
-            </div>
+            <HowTo
+              steps={["Come off the screen and watch the defense.", "The play freezes. Tap the court: yourself, the rim or a teammate.", "The play keeps going and shows you what happens."]}
+              note={SHOW_3D ? <p className="mt-3 text-sm leading-relaxed text-btc-white/70">Already know the reads? Switch the court to 3D and see it the way you see it in a game.</p> : null}
+              start="Start the lab"
+              onStart={start}
+            />
           ) : phase === "lead" ? (
             <div className="border border-white/15 bg-btc-black p-5">
               <div className="label text-btc-orange" aria-live="polite">
@@ -442,7 +429,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
                   <button type="button" onClick={rewatch} className="border border-white/30 px-2.5 py-1 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange">
                     Watch again
                   </button>
-                  {seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+                  {session && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
                 </div>
               </div>
               {seconds !== null ? (

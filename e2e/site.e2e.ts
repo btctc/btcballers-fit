@@ -180,7 +180,17 @@ test.describe("one bar for every game", () => {
     await page.getByRole("button", { name: /Run it|Start|Play/ }).first().click();
     await expect(bar).toBeVisible();
     await expect(page.getByTestId("game-exit")).toHaveText(/Coverages/);
+    await expect(bar).not.toContainText(/Drop|Blitz|Switch|Under|Ice/); // the bar never names the coverage being read
     expect((await tapSize()).h).toBeGreaterThanOrEqual(44);
+    // the shot clock is in the bar once the play freezes
+    await expect(bar.getByTestId("shot-clock")).toBeVisible({ timeout: 20000 });
+  });
+  test("every game opens the same way: its name, where you stand, and How it works", async ({ page }) => {
+    for (const path of ["/iq", "/chalkboard", "/lab"]) {
+      await fresh(page, path);
+      await expect(page.getByTestId("game-title").locator("h1"), path).toBeVisible();
+      await expect(page.getByTestId("how-to").getByText("How it works"), path).toBeVisible();
+    }
   });
 });
 });

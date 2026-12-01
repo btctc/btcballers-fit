@@ -75,4 +75,9 @@ Finding 10, first slice. One component, `src/components/GameBar.tsx`, is now the
 - Every game scrolls to the same place, just under the 49px top bar. The empty band above a game is gone.
 - Every one-screen browser test still passes at 393x660 and 1280x720.
 
-Still open in finding 10: the pre-game screens still differ (Chalkboard intro, Lab how-to, IQ level list), and the clock is not in the bar yet. Findings 5 and 7 are untouched.
+Second slice, same night:
+- Every game opens the same way. `src/components/GameIntro.tsx` gives the IQ Game, 5 on 5 and the Lab the same title block and the same "How it works" box with numbered steps and one orange button.
+- The shot clock is in the game bar in the Lab and in the 5 on 5 test. One component, `src/components/ShotClock.tsx`. Inside Today's Training the Lab round keeps its clock in the question box, because the session has its own bar.
+- The Lab's bar shows the lab's name, never the coverage. Naming the coverage would give away the read.
+
+Still open in finding 10: the IQ Game's own questions have no clock in the bar, and Today's Training still has its own bar. Findings 5 and 7 are untouched.
