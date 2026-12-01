@@ -224,6 +224,33 @@ test.describe("My Player", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training/install");
   });
 
+  test("Today is the athlete's own: their nickname in the heading, and the shot tracker box pulses in their jersey color until the makes are in", async ({ page }) => {
+    await fresh(page, "/playbook");
+    // no nickname yet: the plain heading, and a white pulse, never the starting orange
+    await expect(page.getByRole("heading", { name: "Today's training.", exact: true })).toBeVisible();
+    const box = page.getByTestId("makes-today");
+    await expect(box).toHaveAttribute("data-pulsing", "yes");
+    expect(await box.evaluate((el) => el.style.getPropertyValue("--pulse"))).toBe("#FFFFFF");
+    // make a player with a green jersey
+    await page.goto("/player?setup=1");
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey color").fill("#22c55e");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.goto("/playbook");
+    await expect(page.getByRole("heading", { name: "Today's training for Fuego.", exact: true })).toBeVisible();
+    await expect(box).toHaveAttribute("data-pulsing", "yes");
+    expect((await box.evaluate((el) => el.style.getPropertyValue("--pulse"))).toUpperCase()).toBe("#22C55E");
+    // the day's makes are in: it stops
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+    await page.evaluate((day) => {
+      const key = Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "btc-shots-v1";
+      window.localStorage.setItem(key, JSON.stringify({ v: 2, goal: 150, checkins: {}, entries: [{ id: "t1", day, cat: "ft", n: 150, at: 1 }] }));
+    }, today);
+    await page.reload();
+    await expect(box).toHaveAttribute("data-pulsing", "no");
+    await expect(box).toContainText("150 of 150 makes today");
+  });
+
   test("in a browser, a brand new person is told to install first on whatever page they land", async ({ page }) => {
     await fresh(page, "/playbook", {}, { welcome: true });
     const panel = page.getByTestId("install-first");

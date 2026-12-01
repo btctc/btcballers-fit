@@ -594,3 +594,15 @@ body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
 @container (max-width: 5.5rem) {
   .game-bar-name > * { visibility: hidden; }
 }
+
+/* Today: the shot tracker box pulses until the day's makes are in. The color is the athlete's
+   own (--pulse), set on the box. Same beat as the answer pulse. */
+.makes-pulse { animation: makes-pulse 1.4s ease-in-out infinite; }
+@keyframes makes-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pulse, #FFFFFF) 60%, transparent); }
+  50%      { box-shadow: 0 0 0 12px color-mix(in srgb, var(--pulse, #FFFFFF) 0%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .makes-pulse { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pulse, #FFFFFF) 45%, transparent); }
+}
+

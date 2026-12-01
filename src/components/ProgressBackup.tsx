@@ -8,7 +8,12 @@ import { loadMastery, rightNow } from "@/lib/training";
 
 // Save progress to a file and load it on another device. This is how an athlete changes phones
 // without an account. The file has answers, scores, makes and check-ins, and no name or email.
-export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }) {
+//
+// simple: just the Save button, for the install page. Someone meeting the app for the first time
+// does not need the "Changing devices?" story, Load, or the private notes choice there (Coach T,
+// 2026-12-01). Private notes stay out of the file, which is the safe default. The full version is
+// still on My progress and inside the installed app.
+export default function ProgressBackup({ hasProgress, simple = false }: { hasProgress: boolean; simple?: boolean }) {
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   // Codex review, 2026-11-30: the athlete chooses whether their private notes go in the file.
@@ -41,7 +46,7 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setNote({ good: true, text: `Backup saved${withNotes ? "" : ", without your How do I feel? notes"}. Keep the file somewhere you can get to from your other device.` });
+    setNote({ good: true, text: simple ? "Backup saved. Load it inside the app after you install." : `Backup saved${withNotes ? "" : ", without your How do I feel? notes"}. Keep the file somewhere you can get to from your other device.` });
   };
 
   const load = async (file: File | undefined) => {
@@ -100,6 +105,18 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     const who = !setUp && from?.name && from.name !== listProfiles().active.name ? ` It was saved by ${from.name} and is now part of ${listProfiles().active.name}.` : "";
     setNote({ good: true, text: `Backup loaded.${who} ${terms} ${terms === 1 ? "term" : "terms"} on record now, ${added} ${added === 1 ? "answer" : "answers"} added. Nothing already on this device was removed.` });
   };
+
+  if (simple)
+    return (
+      <div className="mt-4">
+        <button type="button" onClick={save} className={`w-full sm:w-auto ${plain}`}>
+          Save a backup file
+        </button>
+        <p className={`mt-3 min-h-[1.5rem] text-base font-semibold ${note?.good === false ? "text-red-300" : "text-emerald-300"}`} role="status">
+          {note?.text ?? ""}
+        </p>
+      </div>
+    );
 
   return (
     <section aria-labelledby="backup" className="mt-10 border-t border-white/10 pt-6">

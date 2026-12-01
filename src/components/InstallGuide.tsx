@@ -168,9 +168,9 @@ export default function InstallGuide() {
           <div className="label text-btc-orange">Before you install</div>
           <h2 className="display mt-1 text-3xl">Save your progress first.</h2>
           <p className="mt-2 text-base leading-relaxed text-btc-white/85">
-            You have a player or training saved in this browser. The installed app starts empty, because it keeps its own storage. Save a backup file now, then load it inside the app after you install. Your player card comes with it.
+            You already have a player or training in this browser. The app starts empty. Save a backup file now, then load it inside the app after you install.
           </p>
-          <ProgressBackup hasProgress />
+          <ProgressBackup hasProgress simple />
         </section>
       ) : null}
 

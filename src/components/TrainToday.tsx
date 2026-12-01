@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { parseStore, progressFromStore } from "@/lib/mastery";
 import { courtRoundsFor, SESSION_SIZES } from "@/lib/todaysTraining";
 import { loadMastery, masteryRaw, onReadsChange, rightNow } from "@/lib/training";
+import { onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 
 // The first thing on the Playbook: start today's training. One tap and the athlete is working
 // on what they need. The line under the heading is read from this device, and says nothing
@@ -20,6 +21,14 @@ export default function TrainToday() {
     const list = progressFromStore(parseStore(mastery), now);
     return { due: list.filter((p) => p.due).length, seen: list.length };
   }, [mastery, now]);
+  // Coach T, 2026-12-01: once an athlete has a nickname, the heading is theirs.
+  // "Player 1" is the name a player has before anyone names it, so that one is left off.
+  const who = useSyncExternalStore(onProfileChange, profilesRaw, () => "");
+  const nickname = useMemo(() => {
+    const reg = parseRegistry(who || null);
+    const me = reg.profiles.find((p) => p.id === reg.active) ?? reg.profiles[0];
+    return me && !/^Player \d+$/.test(me.name) ? me.name : "";
+  }, [who]);
   const status = !seen
     ? `New here? Start with Quick. ${SESSION_SIZES[0].about}.`
     : due
@@ -30,7 +39,7 @@ export default function TrainToday() {
     <section aria-labelledby="train-today" className="border-2 border-btc-orange bg-btc-black p-5 md:p-8">
       <div className="label text-btc-orange">Start here</div>
       <h2 id="train-today" className="display mt-1 text-4xl md:text-6xl">
-        Today&apos;s training.
+        Today&apos;s training{nickname ? <> for {nickname}</> : null}.
       </h2>
       <p className="mt-2 hidden max-w-2xl text-base leading-relaxed text-btc-white/85 sm:block md:text-lg">Terms, Film Room reads and pick and roll decisions in one session, built from what you need.</p>
       <p className="mt-1 text-base font-semibold text-btc-white" aria-live="polite">

@@ -2,6 +2,15 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: three small changes from Coach T's phone
+
+Not committed by Claude. Built on top of `a34392c`. Files: `src/components/ProgressBackup.tsx`, `src/components/InstallGuide.tsx`, `src/components/TrainToday.tsx`, `src/components/MakesToday.tsx`, `src/app/globals.css`, `e2e/player.e2e.ts`, `e2e/domains.e2e.ts`.
+
+- Install page, for someone who already has a player or training in the browser: the "Save your progress first" box is now one sentence and one Save button. The "Changing devices?" story, Load, and the private notes checkbox are gone from that box. Private notes stay out of the file. The full backup section is unchanged on My progress and inside the installed app.
+- Today: the heading reads "Today's training for (nickname)." once the athlete has a nickname. "Player 1" does not count as one.
+- Today: the shot tracker box pulses until the day's makes reach the goal. It pulses in the athlete's main jersey color (the nearest shade that reads on a dark page). An athlete still on the starting orange gets white. With reduced motion it is a still ring.
+- One new browser test, and the install test now checks the box has no Load and no private notes line.
+
 ## 2026-12-01: install first
 
 Not committed by Claude. Built on top of `5e0ca48`. Files: `src/lib/firstRun.ts` (new), `src/components/InstallFirst.tsx` (new), `tests/firstRun.test.ts` (new), `src/components/AppShell.tsx`, `src/components/FirstRun.tsx`, `src/components/PlayerHub.tsx`, `src/components/ShareApp.tsx`, `src/components/InstallGuide.tsx`, `e2e/helpers.ts`, `e2e/player.e2e.ts`, `e2e/domains.e2e.ts`, `e2e/site.e2e.ts`.

@@ -113,5 +113,9 @@ test.describe("two addresses, one site", () => {
     await page.goto(`${APP}/install`);
     await expect(page.getByRole("heading", { name: "Save your progress first." })).toBeVisible();
     await expect(page.getByRole("button", { name: "Save a backup file" })).toBeVisible();
+    // Coach T, 2026-12-01: one sentence and one button here. No Load, no private notes choice.
+    await expect(page.getByText(/How do I feel/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Load a backup file" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Changing devices?" })).toHaveCount(0);
   });
 });
