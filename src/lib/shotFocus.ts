@@ -35,13 +35,18 @@ const ONE: Record<ShotCat, string> = { rim: "a finish at the rim", floater: "a f
 const label = (cat: ShotCat) => SHOT_CATS.find((c) => c.id === cat)!.label.toLowerCase();
 
 // How many makes to ask for. Shorter for an athlete who is just starting.
-export const focusSize = (careerTotal: number) => (careerTotal < 500 ? 25 : careerTotal < 5000 ? 50 : 100);
+// Codex review, 2026-11-30: the focus is part of the daily goal, so it is never more than half
+// of the goal the athlete set, to the nearest 5, and never under 10.
+export const focusSize = (careerTotal: number, goal = Infinity) => {
+  const byCareer = careerTotal < 500 ? 25 : careerTotal < 5000 ? 50 : 100;
+  return Math.min(byCareer, Math.max(10, Math.round(goal / 2 / 5) * 5));
+};
 
 export type Focus = { cat: ShotCat; makes: number; why: string; from: "read" | "neglected" | "starter" };
 
 export function suggestFocus(shots: ShotStore, reads: ReadRecord[], today: string, now: number, labShots: LabShot[] = LAB_SHOTS): Focus {
   const all = career(shots);
-  const makes = focusSize(all.total);
+  const makes = focusSize(all.total, shots.goal);
   const open = (cat: ShotCat) => cat !== "three" || threesUnlocked(shots);
 
   // 1. A read they missed lately, whose best answer is a shot. The newest miss wins, unless

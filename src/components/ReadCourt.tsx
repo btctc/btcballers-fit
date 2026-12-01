@@ -157,8 +157,30 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
     const p0: Point = [from[0] + ux * 20, from[1] + uy * 20];
     const p2: Point = [target[0] - ux * (typeof opt.to === "string" ? 22 : 6), target[1] - uy * (typeof opt.to === "string" ? 22 : 6)];
     const c: Point = [(p0[0] + p2[0]) / 2 - uy * bend, (p0[1] + p2[1]) / 2 + ux * bend];
-    const badge: Point = [0.25 * p0[0] + 0.5 * c[0] + 0.25 * p2[0], 0.25 * p0[1] + 0.5 * c[1] + 0.25 * p2[1]];
+    // Coach T, 2026-11-30: a letter sits where its choice happens, so nobody has to guess which
+    // arrow it belongs to. A pass or a move wears its letter at the far end, next to the player
+    // or spot it goes to. A shot wears its letter on the shooter (placed below, once the other
+    // letters are known), because that is where the shot is taken.
+    const t = 0.92;
+    const badge: Point = [(1 - t) * (1 - t) * p0[0] + 2 * t * (1 - t) * c[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * t * (1 - t) * c[1] + t * t * p2[1]];
     return { d: `M${p0[0].toFixed(1)},${p0[1].toFixed(1)} Q${c[0].toFixed(1)},${c[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`, badge };
+  });
+
+  // A shot's letter goes right beside the shooter, on whichever side has the most room.
+  read.options.forEach((opt, i) => {
+    if (!opt.shot) return;
+    const taken = [...read.actors.filter((a) => a.id !== read.you).map((a) => ends[a.id]), ...arrows.filter((_, j) => j !== i).map((a) => a.badge)];
+    let best: Point = [from[0] + 34, from[1]];
+    let room = -1;
+    for (let deg = 0; deg < 360; deg += 30) {
+      const spot: Point = [from[0] + Math.cos((deg * Math.PI) / 180) * 34, from[1] + Math.sin((deg * Math.PI) / 180) * 34];
+      const near = Math.min(...taken.map((q) => Math.hypot(q[0] - spot[0], q[1] - spot[1])));
+      if (near > room) {
+        room = near;
+        best = spot;
+      }
+    }
+    arrows[i].badge = best;
   });
 
   // Name labels go wherever there is the most room: clear of players, and of the arrows while they show.

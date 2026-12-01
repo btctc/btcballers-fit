@@ -191,13 +191,13 @@ export const plays: Play[] = [
     category: "half",
     level: 2,
     goal: "A guard catching the ball on the run, going downhill.",
-    start: { "1": [165, 168], "2": [480, 420], "3": [20, 420], "4": [420, 270], "5": [300, 190] },
+    start: { "1": [165, 168], "2": [480, 420], "3": [20, 420], "4": [420, 270], "5": [258, 176] }, // 5 starts at the top so the dribble to 2 is a real one
     ball: "1",
     steps: [
       { say: "1 passes to 5 at the top.", pass: "5" },
       { say: "4 sets a pindown for 2 in the corner.", go: { "4": [436, 368] }, screen: ["4"] },
       { say: "2 sprints off the screen, and 5 dribbles over to meet 2.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238] } },
-      { say: "5 hands the ball to 2. A pindown into a handoff is Zoom. Some coaches call it Chicago.", pass: "2" },
+      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO. A pindown into a DHO is Zoom. Some coaches call it Chicago.", pass: "2" },
       { say: "2 turns the corner and attacks. 5 rolls to the rim.", go: { "2": [262, 232, 212, 342], "5": [300, 372], "x2": [262, 262] } },
     ],
     shot: "2",
@@ -667,8 +667,8 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "1 dribbles at 2 on the wing.", go: { "1": [400, 226] } },
-      { say: "1 hands the ball off to 2.", go: { "2": [432, 236, 386, 206] }, pass: "2" },
-      { say: "5 comes right behind and sets a ball screen for 2. Handoff, then ball screen. That is Miami.", go: { "5": [336, 196], "1": [480, 420] }, screen: ["5"] },
+      { say: "1 hands the ball off to 2. 1 dribbled at him first, so it is a dribble handoff, or DHO.", go: { "2": [432, 236, 386, 206] }, pass: "2" },
+      { say: "5 comes right behind and sets a ball screen for 2. A DHO, then a ball screen. That is Miami.", go: { "5": [336, 196], "1": [480, 420] }, screen: ["5"] },
       { say: "2 dribbles off the screen into the lane. 5 rolls.", go: { "x2": [350, 168, 292, 252], "2": [322, 160, 245, 292], "5": [332, 282, 302, 382] } },
     ],
     shot: "2",
@@ -796,8 +796,9 @@ export const plays: Play[] = [
       { say: "1 passes to 5 at the top.", pass: "5" },
       { say: "2, the shooter, sets a back screen at the elbow for 3.", go: { "2": [384, 270] }, screen: ["2"] },
       { say: "3 cuts off the screen to the rim and takes the help along.", go: { "3": [372, 318, 292, 394] } },
-      { say: "2 pops up, 5 dribbles over to meet 2, and 2 takes the handoff.", go: { "x2": [354, 264], "5": [284, 184], "2": [310, 202] }, pass: "2" },
-      { say: "The shooter was the screener, so nobody is ready to chase. 2 shoots.", go: { "2": [332, 172] } },
+      { say: "2 pops up and 5 dribbles over to meet him.", go: { "x2": [372, 268], "5": [318, 200], "2": [346, 218] } },
+      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO.", pass: "2" },
+      { say: "The shooter was the screener, so nobody is ready to chase. 2 steps behind 5 and shoots.", go: { "2": [346, 178], "x2": [384, 240] } },
     ],
     shot: "2",
     actions: ["Back screen", "Handoff"],
@@ -810,8 +811,8 @@ export const plays: Play[] = [
           see: "The defender on 5 steps out to take 2",
           open: "5 fakes the handoff, keeps it, and drives",
           steps: [
-            { say: "2 pops up to 5. This time the defender on 5 steps out to take 2.", go: { "5": [284, 184], "2": [310, 202], "x2": [354, 264], "x5": [312, 220] } },
-            { say: "5 fakes the handoff, keeps the ball, and drives for the layup.", go: { "5": [248, 280, 262, 384], "x5": [310, 218] } },
+            { say: "2 pops up and 5 dribbles over to meet him. This time the defender on 5 steps out to take 2.", go: { "5": [318, 200], "2": [346, 218], "x2": [372, 268], "x5": [344, 240] } },
+            { say: "5 fakes the handoff, keeps the ball, and drives for the layup.", go: { "5": [262, 280, 262, 384], "x5": [340, 236] } },
           ],
           shot: "5",
         },
@@ -819,8 +820,8 @@ export const plays: Play[] = [
           see: "The defender on 2 chases hard right behind 2",
           open: "Take the handoff and drive past",
           steps: [
-            { say: "2 pops up to 5 and takes the handoff. This time the defender on 2 is chasing hard, right behind.", go: { "5": [284, 184], "2": [310, 202], "x2": [342, 238, 324, 214] }, pass: "2" },
-            { say: "The defender is behind and moving fast. 2 does not shoot. 2 turns the corner and drives to the rim.", go: { "2": [262, 230, 244, 372], "x2": [300, 262] } },
+            { say: "2 pops up, 5 dribbles over to meet him, and 2 takes the handoff. This time the defender on 2 is chasing hard, right behind.", go: { "5": [318, 200], "2": [346, 218], "x2": [372, 256, 360, 234] }, pass: "2" },
+            { say: "The defender is behind and moving fast. 2 does not shoot. 2 turns the corner and drives to the rim.", go: { "2": [286, 236, 250, 372], "x2": [326, 262] } },
           ],
           shot: "2",
         },
@@ -2193,6 +2194,10 @@ const playForTerm: Record<string, string> = {
   Twist: "horns-twist",
   Oklahoma: "oklahoma",
 };
+// Plays whose reads Coach T has not looked at yet. An athlete can run them, but the answers
+// are practice only: they are saved as replays, which never count toward mastery, the title
+// or a badge. Take a play off this list once Coach T approves its reads.
+export const UNREVIEWED_PLAYS = new Set(["spread-pnr", "elbow-get", "hawk", "horns-flare", "inverted-pnr", "nash", "snug-pnr", "spain-leak", "flat-pnr", "chin-ballscreen", "dive-pnr", "roll-and-replace", "shake-pnr", "short-action", "wedge-roll", "seventy-seven-spain-veer"]);
 export const playIdFor = (term: string): string | null => playForTerm[term.replace(/\s*\(.*\)\s*$/, "")] ?? null;
 
 // Pass timing inside one step. The order is always: the defense shows what it is doing,
@@ -2242,6 +2247,9 @@ const SCREEN_BODY = 20; // a defender whose straight line passes this close to a
 const SCREEN_ROOM = 30; // how wide he swings to get around
 const OPEN_GAP = 64; // court units (6.4 ft): the least room an open shooter has from every defender
 const RIM_SPOT: [number, number] = [250, 413];
+const ARC_FROM = 80; // a straight run longer than this (8 feet) is drawn as an arc
+const ARC_MAX = 26; // the most an arc bows out, in court units
+const MID_FLOOR: [number, number] = [250, 300];
 const TRAIL = 28; // how far behind the ball handler a trailing defender stays
 
 export function toStage(play: Play, option = 0): StagePlay {
@@ -2282,6 +2290,25 @@ export function toStage(play: Play, option = 0): StagePlay {
       path.push([go[2], go[3], t0 + d * arrive]);
       pos[id] = [go[2], go[3]];
     } else {
+      // Coach T, 2026-11-30: players do not run in dead straight lines. A long run by an
+      // offensive player with no waypoint of its own is drawn as a gentle arc, bowed away from
+      // the middle of the floor. Short moves, and every defender, are left as they are.
+      const from = path[path.length - 1];
+      const dx = go[0] - from[0];
+      const dy = go[1] - from[1];
+      const dist = Math.hypot(dx, dy);
+      if (!id.startsWith("x") && dist > ARC_FROM) {
+        const bow = Math.min(ARC_MAX, dist * 0.13);
+        const mx = (from[0] + go[0]) / 2;
+        const my = (from[1] + go[1]) / 2;
+        const side = (mx - MID_FLOOR[0]) * (-dy / dist) + (my - MID_FLOOR[1]) * (dx / dist) >= 0 ? 1 : -1;
+        const cx = mx + (-dy / dist) * bow * side;
+        const cy = my + (dx / dist) * bow * side;
+        const t1 = t0 + d * arrive;
+        for (const s of [0.25, 0.5, 0.75]) {
+          path.push([Math.round((1 - s) * (1 - s) * from[0] + 2 * s * (1 - s) * cx + s * s * go[0]), Math.round((1 - s) * (1 - s) * from[1] + 2 * s * (1 - s) * cy + s * s * go[1]), from[2] + (t1 - from[2]) * s]);
+        }
+      }
       path.push([go[0], go[1], t0 + d * arrive]);
       pos[id] = [go[0], go[1]];
     }

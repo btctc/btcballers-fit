@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { Family, Icon, Tier } from "@/lib/achievements";
 
 // The BTC Ballers IQ badge renderer. One component draws every badge from five separate parts:
@@ -231,7 +232,8 @@ export default function BadgeIcon({
   const d = SHAPES[family];
   const on = state === "earned" || state === "featured";
   const done = Math.max(0, Math.min(1, share)) * 100;
-  const id = `bdg-${tier}`;
+  // Codex review, 2026-11-30: every badge on the page gets its own gradient and clip ids
+  const id = `bdg${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const line = on ? m.hi : "rgb(255 255 255 / 0.22)";
   return (
     <svg viewBox="0 0 120 120" className={className} aria-hidden="true">

@@ -8,7 +8,8 @@
 // is dropped. Nothing in a file is ever run or put on the page as HTML.
 
 import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
-import { cleanLogo, cleanLook, cleanName, cleanNumber, device, type Look } from "@/lib/device";
+import { cleanLogo, cleanLook, cleanName, cleanNumber, device, UID, type Look } from "@/lib/device";
+import { cleanFeatured } from "@/lib/featured";
 import { EMPTY_SHOTS, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
 import { CLOCK_MODES, MASTERY_KEY, MAX_READS, MODE_KEY, parseReads, READS_KEY, type ReadRecord } from "@/lib/training";
 
@@ -23,7 +24,8 @@ export type QuizSave = { stars: Record<string, number>; xp: number; bestStreak: 
 export type Progress = { mastery: MasteryStore; reads: ReadRecord[]; quiz: QuizSave; labs: Record<string, string[]>; clockMode: string | null; shots: ShotStore };
 // athlete: whose backup this is. A nickname and a jersey number the athlete typed, and the
 // permanent id of their profile. Older backups do not have it.
-export type BackupAthlete = { id: string; name: string; number: string; look?: Look; logo?: string };
+// uid: who the athlete is on every device (see device.ts). featured: the badges on their card.
+export type BackupAthlete = { id: string; name: string; number: string; look?: Look; logo?: string; uid?: string; featured?: string[] };
 export type Backup = Progress & { app: typeof BACKUP_APP; v: typeof BACKUP_VERSION; savedAt: number; athlete?: BackupAthlete };
 
 const whole = (n: unknown, max: number) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? Math.min(max, Math.floor(n)) : 0);
@@ -47,8 +49,23 @@ export const makeBackup = (p: Progress, now: number, athlete?: BackupAthlete): B
 const cleanAthlete = (raw: unknown): BackupAthlete | undefined => {
   if (!raw || typeof raw !== "object") return undefined;
   const a = raw as Record<string, unknown>;
-  return typeof a.id === "string" && /^[a-z0-9]{4,16}$/.test(a.id) ? { id: a.id, name: cleanName(a.name), number: cleanNumber(a.number), ...(cleanLook(a.look) ? { look: cleanLook(a.look) } : {}), ...(cleanLogo(a.logo) ? { logo: cleanLogo(a.logo) } : {}) } : undefined;
+  return typeof a.id === "string" && /^[a-z0-9]{4,16}$/.test(a.id) ? { id: a.id, name: cleanName(a.name), number: cleanNumber(a.number), ...(cleanLook(a.look) ? { look: cleanLook(a.look) } : {}), ...(cleanLogo(a.logo) ? { logo: cleanLogo(a.logo) } : {}), ...(typeof a.uid === "string" && UID.test(a.uid) ? { uid: a.uid } : {}), ...(cleanFeatured(a.featured).length ? { featured: cleanFeatured(a.featured) } : {}) } : undefined;
 };
+
+// Whose file is this, next to the athlete using the device now?
+//   same: theirs. Load it.
+//   new:  this player is brand new and empty, so the file sets them up. Load it.
+//   other: it belongs to someone else, or it does not say whose it is and this player already
+//          has work saved. Ask before anything is added.
+export type Owner = "same" | "new" | "other";
+export function whoseBackup(file: BackupAthlete | undefined, me: { uid?: string; name: string; number: string; untouched: boolean; hasProgress: boolean }): Owner {
+  if (file?.uid && me.uid && file.uid === me.uid) return "same";
+  if (me.untouched && !me.hasProgress) return "new";
+  if (file && !(file.uid && me.uid) && file.name && file.name.toLowerCase() === me.name.toLowerCase() && file.number === me.number) return "same";
+  return "other";
+}
+// The same progress with the "How do I feel?" notes left out, for a file that will be shared.
+export const withoutCheckins = (p: Progress): Progress => ({ ...p, shots: { ...p.shots, checkins: {} } });
 
 export type ReadResult = { ok: true; backup: Backup } | { ok: false; why: string };
 // Check a file's text. On success every part has been cleaned and is safe to merge.

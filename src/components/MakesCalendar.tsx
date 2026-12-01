@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- small faces that ship with the app */
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { device } from "@/lib/device";
 import { dayTotal, monthDays, monthOf, shiftMonth, totalsByDay, type ShotStore } from "@/lib/shots";
 
 // Coach T, 2026-11-30: a calendar on the shot tracker with the makes for every day of the month,
@@ -10,9 +11,18 @@ import { dayTotal, monthDays, monthOf, shiftMonth, totalsByDay, type ShotStore }
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const n = (v: number) => v.toLocaleString("en-US");
+// Codex review, 2026-11-30: the faces are private, so the athlete can hide them. The choice is
+// kept on the device. Faces are never on the player card or in anything shared.
+const FACES_KEY = "btc-calendar-faces-v1";
 
 export default function MakesCalendar({ store, today, day, onPick }: { store: ShotStore; today: string; day: string; onPick: (day: string) => void }) {
   const [month, setMonth] = useState(() => monthOf(day || today));
+  const [faces, setFaces] = useState(true);
+  useEffect(() => {
+    const id = window.setTimeout(() => setFaces(device.get(FACES_KEY) !== "off"), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+  const anyFace = Object.keys(store.checkins).length > 0;
   const byDay = useMemo(() => totalsByDay(store), [store]);
   const { blanks, days } = useMemo(() => monthDays(month), [month]);
   const sum = days.reduce((s, d) => s + dayTotal(byDay[d]), 0);
@@ -52,7 +62,7 @@ export default function MakesCalendar({ store, today, day, onPick }: { store: Sh
           const later = d > today;
           const date = Number(d.slice(8));
           // Coach T, 2026-11-30: the face from that day's last check-in rides on the day. Device only.
-          const felt = store.checkins[d]?.at(-1)?.f;
+          const felt = faces ? store.checkins[d]?.at(-1)?.f : undefined;
           const fill = hit ? "bg-[var(--accent)] text-[var(--accent-ink)]" : made > 0 ? "bg-[color-mix(in_srgb,var(--accent)_32%,#0A0A0A)] text-btc-white" : "bg-white/5 text-btc-white/65";
           return (
             <button
@@ -71,7 +81,20 @@ export default function MakesCalendar({ store, today, day, onPick }: { store: Sh
           );
         })}
       </div>
-      <p className="mt-3 text-sm text-btc-white/65">Full color means you made your daily goal of {n(store.goal)}. Tap a day to see it or fix it. A face is how you said you felt that day. It stays on this device.</p>
+      <p className="mt-3 text-sm text-btc-white/65">Full color means you made your daily goal of {n(store.goal)}. Tap a day to see it or fix it.{anyFace && faces ? " A face is how you said you felt that day. It stays on this device." : ""}</p>
+      {anyFace ? (
+        <button
+          type="button"
+          aria-pressed={!faces}
+          onClick={() => {
+            device.set(FACES_KEY, faces ? "off" : "on");
+            setFaces(!faces);
+          }}
+          className="mt-1 min-h-[2.75rem] text-sm font-semibold text-btc-white/80 underline underline-offset-4 hover:text-[var(--accent)]"
+        >
+          {faces ? "Hide the faces" : "Show the faces"}
+        </button>
+      ) : null}
     </section>
   );
 }

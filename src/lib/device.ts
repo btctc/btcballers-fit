@@ -36,7 +36,17 @@ export const MAX_LOGO_CHARS = 160_000; // about 120 KB of picture
 const LOGO = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
 export const cleanLogo = (raw: unknown): string => (typeof raw === "string" && raw.length <= MAX_LOGO_CHARS && LOGO.test(raw) ? raw : "");
 
-export type Profile = { id: string; name: string; number: string; createdAt: number; look?: Look };
+// id: where this athlete's records are kept on THIS device. The first athlete on every device is
+//     "main", so an id alone cannot tell two athletes on two devices apart.
+// uid: who the athlete is, everywhere. A long random string made once and carried in the backup
+//     file, so a backup can be matched to its owner on any device. Nothing personal is in it.
+export type Profile = { id: string; name: string; number: string; createdAt: number; look?: Look; uid?: string };
+export const UID = /^[a-z0-9]{12,24}$/;
+export const newUid = (): string => {
+  const bytes = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => (b % 36).toString(36)).join("") + Date.now().toString(36).slice(-4);
+};
 type Registry = { v: 1; active: string; profiles: Profile[] };
 
 const REGISTRY_KEY = "btc-profiles-v1";
@@ -71,7 +81,8 @@ export function parseRegistry(raw: string | null): Registry {
       if (!p || typeof p.id !== "string" || !ID.test(p.id) || seen.has(p.id)) continue;
       seen.add(p.id);
       const look = cleanLook(p.look);
-      profiles.push({ id: p.id, name: cleanName(p.name) || `Player ${profiles.length + 1}`, number: cleanNumber(p.number), createdAt: typeof p.createdAt === "number" && p.createdAt >= 0 ? p.createdAt : 0, ...(look ? { look } : {}) });
+      const uid = typeof p.uid === "string" && UID.test(p.uid) && !profiles.some((q) => q.uid === p.uid) ? p.uid : undefined;
+      profiles.push({ id: p.id, name: cleanName(p.name) || `Player ${profiles.length + 1}`, number: cleanNumber(p.number), createdAt: typeof p.createdAt === "number" && p.createdAt >= 0 ? p.createdAt : 0, ...(look ? { look } : {}), ...(uid ? { uid } : {}) });
     }
     if (!seen.has(FIRST_ID)) profiles.unshift(firstProfile());
     return { v: 1, active: seen.has(r.active) || r.active === FIRST_ID ? r.active : FIRST_ID, profiles: profiles.slice(0, MAX_PROFILES) };
@@ -176,6 +187,23 @@ export function updateProfile(id: string, name: string, number: string): boolean
   return writeRegistry({ ...r, profiles: r.profiles.map((p) => (p.id === id ? { ...p, name: cleanName(name) || p.name, number: cleanNumber(number) } : p)) });
 }
 // Has this athlete set anything up yet? A fresh profile is "Player 1" with no number and no card.
+// Give an athlete their permanent identity if they do not have one yet. Their records do not
+// move and nothing else about them changes.
+export function ensureUid(id: string): string {
+  const r = registry();
+  const p = r.profiles.find((q) => q.id === id);
+  if (!p) return "";
+  if (p.uid) return p.uid;
+  const uid = newUid();
+  return writeRegistry({ ...r, profiles: r.profiles.map((q) => (q.id === id ? { ...q, uid } : q)) }) ? uid : "";
+}
+// A brand new player on a new device takes the identity from their own backup file, so the two
+// devices are the same athlete. Refused if another athlete on this device already has it.
+export function adoptUid(id: string, uid: string): boolean {
+  const r = registry();
+  if (!UID.test(uid) || r.profiles.some((q) => q.uid === uid && q.id !== id) || !r.profiles.some((q) => q.id === id)) return false;
+  return writeRegistry({ ...r, profiles: r.profiles.map((q) => (q.id === id ? { ...q, uid } : q)) });
+}
 export const isUntouched = (p: Profile): boolean => !p.look && !p.number && /^Player \d+$/.test(p.name);
 // Is this the installed app, or a browser tab?
 export const inApp = (): boolean => {

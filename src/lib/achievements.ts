@@ -20,7 +20,7 @@
 import type { Progress } from "@/lib/backup";
 import { isLearned, MASTERED_BOX } from "@/lib/mastery";
 import { career, longestStreak, roadTo3, totalsByDay, dayTotal, UNLOCK_AT } from "@/lib/shots";
-import { succeeded } from "@/lib/training";
+import { counts, succeeded } from "@/lib/training";
 
 export type Group = "Shooting" | "Consistency" | "Knowledge" | "Reads";
 export const GROUPS: Group[] = ["Shooting", "Consistency", "Knowledge", "Reads"];
@@ -50,7 +50,7 @@ export function factsFrom(p: Progress): Facts {
   const c = career(p.shots);
   const days = Object.values(totalsByDay(p.shots)).map(dayTotal);
   const concepts = Object.values(p.mastery.concepts);
-  const right = p.reads.filter(succeeded);
+  const right = p.reads.filter((r) => counts(r) && succeeded(r)); // a replay or an unreviewed play never earns a badge
   return {
     total: c.total, ft: c.ft, mid: c.mid, finish: c.rim + c.floater, road: roadTo3(p.shots), floater: c.floater, three: c.three, streak: longestStreak(p.shots), days: days.filter((d) => d > 0).length,
     bigDays: days.filter((d) => d >= BIG_DAY).length, bestDay: Math.max(0, ...days),
@@ -83,13 +83,13 @@ export const DEFS: Def[] = [
   { id: "charity-stripe", name: "Charity Stripe", group: "Shooting", how: "Make 500 free throws.", target: 500, have: (f) => f.ft, tier: 1, icon: "line" },
   { id: "ft-2-5k", name: "2,500 Free Throws", group: "Shooting", how: "Make 2,500 free throws.", target: 2500, have: (f) => f.ft, tier: 2, icon: "line" },
   { id: "ft-10k", name: "10,000 Free Throws", group: "Shooting", how: "Make 10,000 free throws.", target: 10_000, have: (f) => f.ft, tier: 4, icon: "line" },
-  { id: "mid-range-1k", name: "Mid-Range Game", group: "Shooting", how: "Make 1,000 mid-range shots.", target: 1000, have: (f) => f.mid, tier: 1, icon: "midrange" },
+  { id: "mid-range-1k", name: "1,000 Mid-Range", group: "Shooting", how: "Make 1,000 mid-range shots.", target: 1000, have: (f) => f.mid, tier: 1, icon: "midrange" },
   { id: "mid-5k", name: "5,000 Mid-Range", group: "Shooting", how: "Make 5,000 mid-range shots.", target: 5000, have: (f) => f.mid, tier: 3, icon: "midrange" },
   { id: "mid-10k", name: "10,000 Mid-Range", group: "Shooting", how: "Make 10,000 mid-range shots.", target: 10_000, have: (f) => f.mid, tier: 4, icon: "midrange" },
-  { id: "finisher", name: "Finisher", group: "Shooting", how: "Make 500 layups, rim finishes and floaters.", target: 500, have: (f) => f.finish, tier: 1, icon: "rim" },
+  { id: "finisher", name: "500 Finishes", group: "Shooting", how: "Make 500 layups, rim finishes and floaters.", target: 500, have: (f) => f.finish, tier: 1, icon: "rim" },
   { id: "finish-2-5k", name: "2,500 Finishes", group: "Shooting", how: "Make 2,500 layups, rim finishes and floaters.", target: 2500, have: (f) => f.finish, tier: 2, icon: "rim" },
   { id: "finish-10k", name: "10,000 Finishes", group: "Shooting", how: "Make 10,000 layups, rim finishes and floaters.", target: 10_000, have: (f) => f.finish, tier: 4, icon: "rim" },
-  { id: "floater-500", name: "Soft Touch", group: "Shooting", how: "Make 500 floaters.", target: 500, have: (f) => f.floater, tier: 2, icon: "floater" },
+  { id: "floater-500", name: "500 Floaters", group: "Shooting", how: "Make 500 floaters.", target: 500, have: (f) => f.floater, tier: 2, icon: "floater" },
   { id: "earned-the-line", name: "Earned the Line", group: "Shooting", how: `Make ${n(UNLOCK_AT)} mid-range shots and free throws to unlock threes.`, target: UNLOCK_AT, have: (f) => f.road, tier: 3, icon: "arc" },
   // threes only count once the line is earned, because they cannot be logged before that
   { id: "three-500", name: "500 Threes", group: "Shooting", how: "Make 500 three-pointers.", target: 500, have: (f) => f.three, tier: 2, icon: "arc" },

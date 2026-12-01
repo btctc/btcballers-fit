@@ -10,6 +10,7 @@ export type ReadOption = {
   label: string;
   to: Point | string; // where the arrow points: a spot on the court or a player id
   bend?: number; // how much the arrow curves, and which way
+  shot?: boolean; // a shot by the deciding player: the letter sits at the shooter, not at the rim
   outcome: {
     moves?: { actor: string; to: Point }[]; // players who move after the choice
     ballTo?: Point[]; // where the ball goes. Leave out and it stays with whoever has it.
@@ -69,6 +70,7 @@ const ballScreenDrop: Read = {
     {
       label: "Pull-up jumper",
       to: RIM,
+      shot: true,
       bend: 46,
       outcome: { ballTo: [RIM], text: "Bucket.", at: [250, 384] },
     },
@@ -110,6 +112,7 @@ const ballScreenUp: Read = {
     {
       label: "Pull-up jumper",
       to: RIM,
+      shot: true,
       bend: 46,
       outcome: { ballTo: [[306, 318]], text: "Contested. Miss.", at: [330, 290] },
     },

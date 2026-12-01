@@ -59,7 +59,12 @@ describe("today's focus", () => {
     expect(suggestFocus(unlocked, [], TODAY, NOW)).toMatchObject({ cat: "three" }); // never logged, and now allowed
   });
   it("asks for less from a beginner and more from a veteran", () => {
-    expect([0, 499, 500, 4999, 5000, 90000].map(focusSize)).toEqual([25, 25, 50, 50, 100, 100]);
+    expect([0, 499, 500, 4999, 5000, 90000].map((t) => focusSize(t))).toEqual([25, 25, 50, 50, 100, 100]);
+    // never more than half of the goal the athlete set
+    expect(focusSize(90000, 150)).toBe(75);
+    expect(focusSize(90000, 60)).toBe(30);
+    expect(focusSize(0, 150)).toBe(25);
+    expect(focusSize(90000, 10)).toBe(10);
   });
 });
 

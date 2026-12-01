@@ -279,4 +279,48 @@ test.describe("My Player", () => {
     await page.getByRole("button", { name: "Take Charity Stripe off my card" }).click();
     await expect(page.getByTestId("featured-note")).toContainText("2 of 3 picked");
   });
+
+  test("another athlete's backup is never added without a clear yes", async ({ page }) => {
+    const mine = { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "m1", day: "2026-01-05", cat: "ft", n: 100, at: 1 }] } };
+    await fresh(page, "/progress", { ...firstAthlete, ...mine });
+    const theirs = { app: "btc-ballers-playbook", v: 1, savedAt: 5, athlete: { id: "main", name: "Mia", number: "3", uid: "bbbbbbbbbbbbbbbb" }, mastery: null, reads: [], quiz: { stars: {}, xp: 0, bestStreak: 0 }, labs: {}, clockMode: null, shots: { v: 2, goal: 150, checkins: {}, entries: [{ id: "t1", day: "2026-01-06", cat: "mid", n: 900, at: 2 }] } };
+    const file = { name: "mia.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(theirs)) };
+    const total = () => page.evaluate(() => (JSON.parse(window.localStorage.getItem("btc-shots-v1")!).entries as { n: number }[]).reduce((s, e) => s + e.n, 0));
+    await page.getByLabel("Choose a backup file to load").setInputFiles(file);
+    await expect(page.getByTestId("backup-ask")).toContainText("This backup is from Mia #3.");
+    expect(await total()).toBe(100); // nothing was added while it waits
+    await page.getByRole("button", { name: "Do not load it" }).click();
+    await expect(page.getByTestId("backup-ask")).toHaveCount(0);
+    expect(await total()).toBe(100);
+    await page.getByLabel("Choose a backup file to load").setInputFiles(file);
+    await page.getByRole("button", { name: /^It is mine\. Add it to/ }).click();
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    expect(await total()).toBe(1000);
+  });
+
+  test("a backup carries who the athlete is and their featured badges, and can leave the private notes out", async ({ page }) => {
+    await fresh(page, "/progress", { ...firstAthlete, "btc-featured-v1": ["first-bucket"], "btc-shots-v1": { v: 2, goal: 150, checkins: { "2026-01-05": [{ f: "happy", why: "felt great today", at: 3, makes: 100 }] }, entries: [{ id: "m1", day: "2026-01-05", cat: "ft", n: 100, at: 1 }] } });
+    const grab = async () => {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup file" }).click()]);
+      const stream = await download.createReadStream();
+      const parts: Buffer[] = [];
+      for await (const c of stream) parts.push(c as Buffer);
+      return Buffer.concat(parts).toString("utf8");
+    };
+    const full = await grab();
+    expect(full).toContain("felt great today");
+    expect(JSON.parse(full).athlete.uid).toMatch(/^[a-z0-9]{12,24}$/);
+    expect(JSON.parse(full).athlete.featured).toEqual(["first-bucket"]);
+    await page.getByLabel(/Put my How do I feel\? notes in the file/).uncheck();
+    const slim = await grab();
+    expect(slim).not.toContain("felt great today");
+    expect(JSON.parse(slim).athlete.uid).toBe(JSON.parse(full).athlete.uid); // the same athlete every time
+    // the same file on a brand new device sets that device up as the same athlete, with no question asked
+    await fresh(page, "/progress");
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(full) });
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    await expect(page.getByTestId("backup-ask")).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0].uid)).toBe(JSON.parse(full).athlete.uid);
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-featured-v1"))).toBe(JSON.stringify(["first-bucket"]));
+  });
 });

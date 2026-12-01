@@ -265,6 +265,12 @@ test.describe("Shot tracker", () => {
     await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: { [first]: [{ f: "confident", why: "hit my goal", at: 5, makes: 160 }] }, entries } });
     const cal = page.getByTestId("makes-calendar");
     await expect(cal.locator('[data-feel="confident"]')).toHaveCount(1); // the day wears the face from its check-in
+    await cal.getByRole("button", { name: "Hide the faces" }).click(); // the faces are private, so they can be hidden
+    await expect(cal.locator("[data-feel]")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("makes-calendar").locator("[data-feel]")).toHaveCount(0); // and it stays hidden
+    await page.getByTestId("makes-calendar").getByRole("button", { name: "Show the faces" }).click();
+    await expect(page.getByTestId("makes-calendar").locator('[data-feel="confident"]')).toHaveCount(1);
     await expect(cal.getByTestId("month-total")).toHaveText(now.getDate() > 1 ? "200" : "160");
     const day1 = cal.getByRole("button", { name: /1: 160 makes, goal met, felt confident$/ }).first();
     await expect(day1).toBeVisible();
