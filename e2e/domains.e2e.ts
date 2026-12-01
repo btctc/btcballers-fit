@@ -28,8 +28,8 @@ test.describe("two addresses, one site", () => {
   test("the app's address opens on Today's training, with the app's own frame", async ({ page }) => {
     await page.goto(`${APP}/`);
     await expect(page).toHaveURL(`${APP}/playbook`);
-    // a brand new athlete is welcomed first, and one tap gets to training
-    await page.getByTestId("welcome").getByRole("button", { name: "Just let me play" }).click();
+    // a brand new person in a browser is told to install first, and one tap lets them try it here
+    await page.getByTestId("install-first").getByRole("button", { name: "Try it in this browser first" }).click();
     await expect(page.getByRole("heading", { name: /Today.s training/ })).toBeVisible();
     await expect(page.locator("header").getByRole("link", { name: "Programs" })).toHaveCount(0);
   });
@@ -84,13 +84,13 @@ test.describe("two addresses, one site", () => {
       await expect(page).toHaveURL(`${APP}${path}`);
     }
     await expect(page.getByText(/has a new home/)).toHaveCount(0);
-    await expect(page.getByTestId("welcome")).toBeVisible(); // a clean start on the new address
+    await expect(page.getByTestId("install-first")).toBeVisible(); // a clean start on the new address
   });
 
   test("nothing in a link can change what is saved", async ({ page }) => {
     // the old one-tap move read progress from the link. That door is closed.
     await page.goto(`${APP}/playbook#move=${Buffer.from(JSON.stringify({ app: "btc-ballers-iq", v: 1, mastery: { v: 1, concepts: { drop: record } } })).toString("base64url")}`);
-    await expect(page.getByTestId("welcome")).toBeVisible(); // still a brand new athlete
+    await expect(page.getByTestId("install-first")).toBeVisible(); // still a brand new athlete
     expect(await page.evaluate(() => Object.keys(JSON.parse(window.localStorage.getItem("btc-mastery-v1") ?? '{"concepts":{}}').concepts).length)).toBe(0);
   });
 

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fresh } from "./helpers";
+import { asInstalledApp, fresh } from "./helpers";
 
 // Two athletes on one device. Each has their own progress and neither can see the other's.
 const now = Date.now();
@@ -210,41 +210,72 @@ test.describe("My Player", () => {
     await expect(page.getByTestId("player-card").getByAltText("Team logo")).toHaveCount(0);
   });
 
-  test("sharing the app sends the plain address and nothing about the athlete", async ({ page, context }) => {
+  test("sharing the app sends the install page and nothing about the athlete", async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await fresh(page, "/player", firstAthlete);
     await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined })); // no share sheet in the test browser
     await page.reload();
     // it sits at the bottom of every training page, next to Install and the website link
     await page.goto("/shots");
-    await expect(page.locator("footer").getByText("Your friend gets the app and starts their own player. Yours stays on your device.")).toBeVisible();
+    await expect(page.locator("footer").getByText("Your friend gets the install steps and starts their own player. Yours stays on your device.")).toBeVisible();
     await page.locator("footer").getByRole("button", { name: "Share the app" }).click();
-    await expect(page.getByText("Link copied. Paste it in a text or message.")).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training");
+    await expect(page.getByText("Link copied. Paste it in a text or message. Tell them to install it first.")).toBeVisible();
+    // Coach T, 2026-12-01: the link opens the install steps, so a friend installs before making a player
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training/install");
   });
 
-  test("a brand new athlete is told to install first, then make a player, and can skip both", async ({ page }) => {
+  test("in a browser, a brand new person is told to install first on whatever page they land", async ({ page }) => {
     await fresh(page, "/playbook", {}, { welcome: true });
+    const panel = page.getByTestId("install-first");
+    await expect(panel.getByRole("heading", { name: "Install the app first." })).toBeVisible();
+    await expect(panel.getByText(/A player made here in the browser does not move into the app by itself\./)).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Show me how to install" })).toHaveAttribute("href", "/install");
+    // it is the first thing on the screen, with its way past it in reach
+    await expect(panel.getByRole("link", { name: "Show me how to install" })).toBeInViewport();
+    await expect(panel.getByRole("button", { name: "Try it in this browser first" })).toBeInViewport();
+    // it is a panel, not a wall: the page is still there underneath
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    // the same panel on every app page a shared link could open
+    for (const path of ["/shots", "/chalkboard", "/lab", "/iq", "/study", "/progress", "/player"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("install-first"), path).toBeVisible();
+    }
+    // the install page is the install steps themselves, so the panel is not repeated there
+    await page.goto("/install");
+    await expect(page.getByTestId("install-first")).toHaveCount(0);
+    await expect(page.getByTestId("then-make-player")).toContainText("Then open the app and make your player there.");
+  });
+
+  test("in a browser, a brand new person cannot start a player by accident", async ({ page }) => {
+    await fresh(page, "/player", {}, { welcome: true });
+    await expect(page.getByTestId("install-first")).toBeVisible();
+    // the nickname and design buttons are not offered yet
+    await expect(page.getByTestId("player-waits")).toContainText("Make your player inside the app.");
+    await expect(page.getByRole("button", { name: "Change nickname or number" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Design my player" })).toBeHidden();
+    // a link that used to open the setup form does not open it either
+    await page.goto("/player?setup=1");
+    await expect(page.getByLabel("Nickname")).toHaveCount(0);
+    // they can still choose the browser on purpose. One tap, and it stays chosen.
+    await page.getByTestId("install-first").getByRole("button", { name: "Try it in this browser first" }).click();
+    await expect(page.getByTestId("install-first")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Change nickname or number" })).toBeVisible();
+    await expect(page.getByText(/Not in the app yet\?/)).toBeVisible(); // the quiet reminder stays
+    await page.goto("/playbook");
+    await expect(page.getByTestId("install-first")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+  });
+
+  test("inside the installed app nobody is told to install, and a new athlete makes a player: one Save that stays in reach", async ({ page }) => {
+    await asInstalledApp(page);
+    await fresh(page, "/playbook", {}, { welcome: true });
+    await expect(page.getByTestId("install-first")).toHaveCount(0);
     const welcome = page.getByTestId("welcome");
-    await expect(welcome.getByRole("heading", { name: "Set up in two steps." })).toBeVisible();
-    await expect(welcome.getByText("Put the app on your phone or computer")).toBeVisible();
-    await expect(welcome.getByText(/A player made here in the browser does not move into the app by itself\./)).toBeVisible();
+    await expect(welcome.getByRole("heading", { name: "Make your player." })).toBeVisible();
     await expect(welcome.getByRole("button", { name: "Just let me play" })).toBeInViewport(); // the way out is on the first screen
-    await expect(welcome.getByRole("link", { name: "Show me how to install" })).toHaveAttribute("href", "/install");
-    await expect(page.getByRole("link", { name: /Quick/ })).toHaveCount(0); // setup comes first
-    // opting out goes straight to training, and stays out
-    await welcome.getByRole("button", { name: "Just let me play" }).click();
-    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
-    await page.reload();
-    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
-    await expect(page.getByTestId("welcome")).toHaveCount(0);
-  });
-
-  test("making a player from the welcome: one Save that stays in reach, then Today as usual", async ({ page }) => {
-    await fresh(page, "/playbook", {}, { welcome: true });
-    await page.getByTestId("welcome").getByRole("link", { name: "Make my player" }).click();
+    await welcome.getByRole("link", { name: "Make my player" }).click();
     await expect(page).toHaveURL(/\/player\?setup=1$/);
-    await expect(page.getByText(/Not in the app yet\?/)).toBeVisible(); // a browser tab is told to install first
+    await expect(page.getByText(/Not in the app yet\?/)).toHaveCount(0);
     await page.getByLabel("Nickname").fill("Fuego");
     await page.getByLabel("Jersey number").fill("10");
     await page.getByRole("button", { name: "Curls" }).click();
@@ -261,9 +292,21 @@ test.describe("My Player", () => {
     await expect(page.getByTestId("welcome")).toHaveCount(0); // they have a player now
   });
 
+  test("inside the installed app, Just let me play goes straight to training and stays out", async ({ page }) => {
+    await asInstalledApp(page);
+    await fresh(page, "/playbook", {}, { welcome: true });
+    await expect(page.getByRole("link", { name: /Quick/ })).toHaveCount(0); // making a player comes first in the app
+    await page.getByTestId("welcome").getByRole("button", { name: "Just let me play" }).click();
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    await expect(page.getByTestId("welcome")).toHaveCount(0);
+  });
+
   test("an athlete who already trained gets a small reminder, not the welcome", async ({ page }) => {
     await fresh(page, "/playbook", firstAthlete, { welcome: true });
     await expect(page.getByTestId("welcome")).toHaveCount(0);
+    await expect(page.getByTestId("install-first")).toHaveCount(0); // someone already training here is not sent away to install
     await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
     await page.getByTestId("make-player").getByRole("button", { name: "Later" }).click();
     await expect(page.getByTestId("make-player")).toHaveCount(0);

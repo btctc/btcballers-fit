@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import InstallFirst from "@/components/InstallFirst";
 import PlayerChip from "@/components/PlayerChip";
 import ShareApp from "@/components/ShareApp";
 import { APP_STOPS, stopFor, type AppStop } from "@/lib/appRoutes";
@@ -156,6 +157,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div id="app-main" className="app-main">
         <main className="min-h-screen">
+          {/* a brand new person in a browser tab is told to install first, on whatever page they land */}
+          {path.startsWith("/install") ? null : <InstallFirst />}
           {children}
         </main>
         <footer className="mx-auto mt-16 max-w-6xl border-t border-white/5 px-5 py-6 text-center text-sm leading-relaxed text-btc-white/60">

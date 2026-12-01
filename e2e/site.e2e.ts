@@ -238,3 +238,22 @@ test.describe("type and tap sizes", () => {
     expect(short).toEqual([]);
   });
 });
+
+// Coach T shares the app by link. A link tapped inside Instagram and the like opens in that app's
+// own browser, which cannot install anything. The install page says so. The browser name here is
+// an example of what such an app sends. This was not checked on a real phone.
+test.describe("the install page, opened inside another app", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 330.0.0.0" });
+  test("says to open it in Safari or Chrome first", async ({ page }) => {
+    await page.goto("/install");
+    await expect(page.getByTestId("open-in-browser")).toContainText("Open this in your real browser.");
+    await expect(page.getByTestId("open-in-browser")).toBeInViewport();
+  });
+});
+
+test("the install page in a normal browser does not ask to switch browsers", async ({ page }) => {
+  await page.goto("/install");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("open-in-browser")).toHaveCount(0);
+});
+

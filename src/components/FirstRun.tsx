@@ -4,41 +4,36 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/Avatar";
 import { hasProgress, loadProgress } from "@/lib/backup";
-import { device, inApp, isUntouched, listProfiles } from "@/lib/device";
+import { inApp } from "@/lib/device";
+import { isNewHere, skipSetup } from "@/lib/firstRun";
 import { loadMastery } from "@/lib/training";
 
-// The first thing a new athlete sees on Today.
+// The first thing a new athlete sees on Today, inside the installed app: make your player.
 //
-// Coach T, 2026-11-30: someone made a player in the browser, then installed the app, and the
-// app started empty. So a new athlete is told up front: put the app on your device first, then
-// make your player there. "Just let me play" skips it for anyone who only wants to try it.
+// In a browser tab a new athlete is told to install first instead. That is the panel at the top
+// of every page (InstallFirst), so it is not repeated here.
 //
-//   brand new, in a browser:   Step 1 install, Step 2 make your player, or just play
 //   brand new, in the app:     make your player, or just play
+//   brand new, in a browser:   nothing here. The install panel is above, and Today is underneath.
 //   already has progress:      a small "Make your player" line above training, nothing more
 //   has a player, or said no:  nothing. Today as usual.
-const SKIP_KEY = "btc-make-player-later-v1"; // kept per athlete, like every other record
 
 type Mode = "checking" | "welcome" | "nudge" | "none";
 
 export default function FirstRun({ children }: { children: React.ReactNode }) {
   const [mode, setMode] = useState<Mode>("checking");
-  const [app, setApp] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(() => {
-      const fresh = isUntouched(listProfiles().active) && !device.get(SKIP_KEY);
       loadMastery();
-      setApp(inApp());
-      setMode(!fresh ? "none" : hasProgress(loadProgress()) ? "nudge" : "welcome");
+      setMode(!isNewHere() ? "none" : hasProgress(loadProgress()) ? "nudge" : inApp() ? "welcome" : "none");
     }, 0);
     return () => window.clearTimeout(id);
   }, []);
   const skip = () => {
-    device.set(SKIP_KEY, "1");
+    skipSetup();
     setMode("none");
   };
   const main = "inline-flex min-h-[3rem] items-center justify-center bg-btc-orange px-5 text-base font-semibold text-btc-black transition-colors duration-150 hover:bg-btc-white";
-  const plain = "inline-flex min-h-[3rem] items-center justify-center border border-white/25 px-5 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange";
 
   if (mode === "welcome") {
     return (
@@ -50,36 +45,19 @@ export default function FirstRun({ children }: { children: React.ReactNode }) {
             Just let me play
           </button>
         </div>
-        <h2 className="display text-3xl md:text-5xl">{app ? "Make your player." : "Set up in two steps."}</h2>
-        <ol className="mt-3 space-y-3">
-          {app ? null : (
-            <li className="border border-white/15 p-3">
-              <div className="flex items-baseline gap-2">
-                <span className="mono text-lg font-bold text-btc-orange">1</span>
-                <span className="text-lg font-semibold">Put the app on your phone or computer</span>
-              </div>
-              <p className="mt-1 text-sm leading-relaxed text-btc-white/80">Do this first. It is free, with no app store. Then make your player inside the app. A player made here in the browser does not move into the app by itself.</p>
-              <Link href="/install" className={`mt-2 ${main}`}>
-                Show me how to install
-              </Link>
-            </li>
-          )}
-          <li className="border border-white/15 p-3">
-            <div className="flex items-center gap-3">
-              <Avatar number="" face className="h-11 w-11 shrink-0 rounded-full bg-white" />
-              <div>
-                <div className="flex items-baseline gap-2">
-                  {app ? null : <span className="mono text-lg font-bold text-btc-orange">2</span>}
-                  <span className="text-lg font-semibold">Make your player</span>
-                </div>
-                <p className="text-sm text-btc-white/80">Nickname, jersey number and your own avatar.{app ? "" : " Best done inside the app."}</p>
-              </div>
+        <h2 className="display text-3xl md:text-5xl">Make your player.</h2>
+        <div className="mt-3 border border-white/15 p-3">
+          <div className="flex items-center gap-3">
+            <Avatar number="" face className="h-11 w-11 shrink-0 rounded-full bg-white" />
+            <div>
+              <div className="text-lg font-semibold">Make your player</div>
+              <p className="text-sm text-btc-white/80">Nickname, jersey number and your own avatar.</p>
             </div>
-            <Link href="/player?setup=1" className={`mt-2 ${app ? main : plain}`}>
-              Make my player
-            </Link>
-          </li>
-        </ol>
+          </div>
+          <Link href="/player?setup=1" className={`mt-2 ${main}`}>
+            Make my player
+          </Link>
+        </div>
       </section>
     );
   }

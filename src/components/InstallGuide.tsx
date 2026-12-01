@@ -6,6 +6,7 @@ import ProgressBackup from "@/components/ProgressBackup";
 import { hasProgress, loadProgress } from "@/lib/backup";
 import { isUntouched, listProfiles } from "@/lib/device";
 import { APP_NAME } from "@/lib/domains";
+import { insideAnotherApp } from "@/lib/firstRun";
 
 // How to put BTC Ballers IQ on a phone, tablet or computer. The steps for the device in hand
 // are shown first. Where the browser offers its own install button, that button is used.
@@ -106,6 +107,7 @@ export default function InstallGuide() {
   const [offer, setOffer] = useState<InstallEvent | null>(null);
   const [has, setHas] = useState(false);
   const [note, setNote] = useState("");
+  const [walled, setWalled] = useState(false); // opened inside another app's browser
 
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -121,6 +123,7 @@ export default function InstallGuide() {
     window.addEventListener("appinstalled", onDone);
     const id = window.setTimeout(() => {
       setDevice(detect());
+      setWalled(insideAnotherApp(navigator.userAgent));
       setInstalled(standalone);
       setHas(hasProgress(loadProgress()) || !isUntouched(listProfiles().active)); // a player counts, not only training
     }, 0);
@@ -171,6 +174,16 @@ export default function InstallGuide() {
         </section>
       ) : null}
 
+      {walled ? (
+        <section className="mt-6 border-2 border-btc-orange bg-btc-black p-5" data-testid="open-in-browser">
+          <div className="label text-btc-orange">One thing first</div>
+          <h2 className="display mt-1 text-3xl">Open this in your real browser.</h2>
+          <p className="mt-2 text-base leading-relaxed text-btc-white/85">
+            You opened this link inside another app, like Instagram, Facebook, TikTok or Snapchat. That app cannot install {APP_NAME}. Tap the menu, usually three dots, and choose Open in Safari on an iPhone or Open in Chrome on Android. Then follow the steps below.
+          </p>
+        </section>
+      ) : null}
+
       <section className="mt-6 border border-white/15 bg-btc-black p-5">
         {offer ? (
           <>
@@ -195,6 +208,9 @@ export default function InstallGuide() {
         )}
         <p className="mt-3 min-h-[1.5rem] text-base font-semibold text-emerald-300" role="status">
           {note}
+        </p>
+        <p className="border-t border-white/10 pt-3 text-base leading-relaxed text-btc-white/85" data-testid="then-make-player">
+          <span className="font-semibold text-btc-white">Then open the app and make your player there.</span> Not here in the browser. The app keeps its own storage, so a player made here does not move into it by itself.
         </p>
       </section>
 

@@ -25,8 +25,9 @@ export async function expectOnScreen(page: Page, items: Locator, what: string) {
 }
 
 // Start from a clean device, with anything a test needs already saved.
-// A brand new athlete sees the welcome on Today first. Most tests are about what comes after,
-// so they start past it. Pass { welcome: true } to start as a truly new athlete.
+// A brand new athlete is met first: "Install the app first" in a browser tab, "Make your player"
+// inside the installed app. Most tests are about what comes after, so they start past it.
+// Pass { welcome: true } to start as a truly new athlete.
 export async function fresh(page: Page, path: string, saved: Record<string, unknown> = {}, opts: { welcome?: boolean } = {}) {
   await page.goto(path);
   await page.evaluate((s) => {
@@ -38,3 +39,17 @@ export async function fresh(page: Page, path: string, saved: Record<string, unkn
 
 export const reads = (page: Page) => page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-reads-v1") ?? "[]") as Record<string, unknown>[]);
 export const allStars = { "btc-playbook-quiz-v1": { stars: Object.fromEntries(LEVELS.map((id) => [id, 3])), xp: 500, bestStreak: 5, terms: {} } };
+
+// Make the page believe it is the installed app, not a browser tab. The app asks the browser
+// "are you standalone?", so that one answer is changed. Call it before the page loads.
+export async function asInstalledApp(page: Page) {
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (query: string) => {
+      const got = real(query);
+      if (!query.includes("display-mode: standalone")) return got;
+      return new Proxy(got, { get: (target, key) => (key === "matches" ? true : Reflect.get(target, key)) });
+    };
+  });
+}
+

@@ -2,6 +2,20 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: install first
+
+Not committed by Claude. Built on top of `5e0ca48`. Files: `src/lib/firstRun.ts` (new), `src/components/InstallFirst.tsx` (new), `tests/firstRun.test.ts` (new), `src/components/AppShell.tsx`, `src/components/FirstRun.tsx`, `src/components/PlayerHub.tsx`, `src/components/ShareApp.tsx`, `src/components/InstallGuide.tsx`, `e2e/helpers.ts`, `e2e/player.e2e.ts`, `e2e/domains.e2e.ts`, `e2e/site.e2e.ts`.
+
+Coach T, 2026-12-01: when the app is shared, it did not say clearly to install first, and people started making a player on the website. He asked for clear and easy, and not a full screen.
+
+- A panel, "Install the app first.", is now the first thing on every app page for a brand new person in a browser tab. It has one button to the install steps and one link, "Try it in this browser first". The page is still there underneath. Before, only Today said it, in a box that put "Make my player" beside it.
+- My Player: in a browser, a brand new person is not offered the nickname and design buttons until they install or tap "Try it in this browser first". A `?setup=1` link does not open the form either.
+- Sharing: the link now opens the install page (`btcballers.training/install`), and the message says "Install it first, then make your player."
+- Install page: says "Then open the app and make your player there." under the steps. If the link was opened inside Instagram, Facebook, TikTok, Snapchat and the like, it says to open it in Safari or Chrome first. That check goes by the browser's name and was NOT tested on a real phone.
+- Never shown: inside the installed app, to anyone with a player or progress, or on the install page itself.
+- Today inside the installed app is unchanged: "Make your player." comes first, with "Just let me play".
+- Tests changed in the open, because the screen changed: the old "Set up in two steps" test is now three tests (the panel on every page, no player by accident, the installed app). The share test now expects the install address. Two unit tests and three browser tests are new.
+
 ## 2026-12-01: type and tap sizes (UI audit findings 5 and 7)
 
 Not committed by Claude. Built on top of `059408f`. Files: `src/app/globals.css`, `src/components/StudyHall.tsx`, `src/components/GlossaryDiagram.tsx`, `src/app/study/[id]/page.tsx`, `src/components/PlayBoard.tsx`, `src/components/PlaybookQuiz.tsx`, `src/components/MakesCalendar.tsx`, `src/components/MakesChart.tsx`, `src/components/LabHub.tsx`, `src/components/TrophyCase.tsx`, `src/components/ShotTracker.tsx`, `e2e/site.e2e.ts`, `docs/UI_UX_AUDIT.md`.

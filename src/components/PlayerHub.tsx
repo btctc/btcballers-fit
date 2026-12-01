@@ -10,6 +10,7 @@ import { addProfile, DEFAULT_LOOK, HAIRS, inApp, loadLogo, MAX_NAME, MAX_PROFILE
 import { shrinkLogo } from "@/lib/logo";
 import { featuredRaw, parseFeatured } from "@/lib/featured";
 import { loadMastery } from "@/lib/training";
+import { onFirstRunChange, shouldInstallFirst } from "@/lib/firstRun";
 
 const HAIR_NAMES: Record<(typeof HAIRS)[number], string> = { fade: "Fade", short: "Short", curls: "Curls", afro: "Afro", braids: "Braids", locs: "Locs", bun: "Bun", ponytail: "Ponytail", long: "Long", bald: "Bald" };
 // Coach T, 2026-11-30: black curly and brown curly hair have to be easy to pick. These are one
@@ -28,10 +29,25 @@ export default function PlayerHub() {
   const [adding, setAdding] = useState<{ name: string; number: string } | null>(null);
   const [note, setNote] = useState("");
   const [styling, setStyling] = useState(false);
+  // A brand new person in a browser tab is told to install first (the panel at the top of the
+  // page). Until they install, or tap "Try it in this browser first", the nickname and design
+  // buttons are not offered here, so nobody sets up a player on the website by accident and then
+  // finds the app empty (Coach T, 2026-12-01).
+  const [installFirst, setInstallFirst] = useState(false);
+  useEffect(() => {
+    const check = () => setInstallFirst(shouldInstallFirst());
+    const id = window.setTimeout(check, 0);
+    const off = onFirstRunChange(check);
+    return () => {
+      window.clearTimeout(id);
+      off();
+    };
+  }, []);
   // arriving from "Make your player" on Today: open the nickname box and the design choices
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("setup") !== "1") return;
     const id = window.setTimeout(() => {
+      if (shouldInstallFirst()) return; // not in a browser tab, for someone brand new
       const first = parseRegistry(profilesRaw() || null);
       const who = first.profiles.find((p) => p.id === first.active) ?? first.profiles[0];
       setEdit({ name: /^Player \d+$/.test(who.name) ? "" : who.name, number: who.number });
@@ -113,7 +129,11 @@ export default function PlayerHub() {
           </button>
         ) : null}
       </div>
-      {browser ? (
+      {installFirst ? (
+        <p className="mt-3 border border-white/15 bg-btc-black p-3 text-base leading-relaxed text-btc-white/85" data-testid="player-waits">
+          <span className="font-semibold text-btc-white">Make your player inside the app.</span> Install it first. The steps are one tap away, at the top of this page.
+        </p>
+      ) : browser ? (
         <p className="mt-3 border border-white/15 bg-btc-black p-3 text-sm leading-relaxed text-btc-white/80">
           <span className="font-semibold text-btc-white">Not in the app yet?</span> Put BTC Ballers IQ on your phone or computer first, then make your player there. A player made in the browser does not move into the app by itself.{" "}
           <a href="/install" className="font-semibold text-btc-orange underline underline-offset-4">
@@ -122,7 +142,7 @@ export default function PlayerHub() {
         </p>
       ) : null}
 
-      <section className="mt-3 border border-white/15 bg-btc-black p-4">
+      <section className={`mt-3 border border-white/15 bg-btc-black p-4 ${installFirst ? "hidden" : ""}`} data-testid="player-setup">
         <p className="text-sm text-btc-white/70">Everything you do is saved to this player, on this device only.</p>
         {edit ? (
           <form
