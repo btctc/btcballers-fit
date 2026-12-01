@@ -80,4 +80,10 @@ Second slice, same night:
 - The shot clock is in the game bar in the Lab and in the 5 on 5 test. One component, `src/components/ShotClock.tsx`. Inside Today's Training the Lab round keeps its clock in the question box, because the session has its own bar.
 - The Lab's bar shows the lab's name, never the coverage. Naming the coverage would give away the read.
 
-Still open in finding 10: the IQ Game's own questions have no clock in the bar, and Today's Training still has its own bar. Findings 5 and 7 are untouched.
+Third slice, 2026-12-01:
+- Inside Today's Training a lab round now shows its shot clock in the session's bar, the same place as every other game. It is no longer in the question box.
+- The bar is the same height with the clock and without it (53px on a laptop and 41px on a phone in the IQ Game, 28px in the Lab and 5 on 5). Before, the clock made the bar 6px taller when it came on, so the court moved.
+- The Lab's bar now lands 6px under the menu like the others. It used to land 2px under the menu's edge, with the top of the clock hidden.
+- On a phone, when the clock leaves too little room to read the game's name, the name steps aside whole. It used to be cut to "P..." or "TODA...".
+
+Still open in finding 10: the IQ Game's own vocabulary questions have no clock. They never had one (they are saved as Study). Putting one on is a product decision, not a layout one, and it is waiting on Coach T. Claude's recommendation is to leave vocabulary untimed. Findings 5 and 7 are untouched.

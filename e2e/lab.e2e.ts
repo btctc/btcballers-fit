@@ -5,8 +5,16 @@ test.describe("Pick and Roll Lab", () => {
   test("the freeze shows the court, the shot clock and all eight written choices on one screen", async ({ page }) => {
     await fresh(page, "/lab");
     await page.getByRole("button", { name: /Start the lab/ }).click();
+    const bar = page.getByTestId("game-bar");
+    await expect(bar).toBeVisible();
+    await page.waitForTimeout(1200); // the page has settled under the menu
+    const before = (await bar.boundingBox())!.height;
     await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(600);
+    // the shot clock comes on in the bar, the bar does not change height, and both are clear of the menu
+    expect((await bar.boundingBox())!.height).toBe(before);
+    await expectOnScreen(page, bar, "game bar");
+    await expectOnScreen(page, bar.getByRole("timer"), "shot clock");
     const choices = page.locator(".answer-pulse .grid button");
     await expect(choices).toHaveCount(8); // Rescreen was added 2026-11-30
     await expectOnScreen(page, choices, "choice");

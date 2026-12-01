@@ -2,6 +2,17 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: shared game bar, third slice
+
+Not committed by Claude. Built on top of `a7c5407`. Files: `src/components/GameBar.tsx`, `src/components/ShotClock.tsx`, `src/components/PnrLab.tsx`, `src/components/PlaybookQuiz.tsx`, `src/app/globals.css`, `e2e/lab.e2e.ts`, `e2e/iq.e2e.ts`, `docs/UI_UX_AUDIT.md`.
+
+- Today's Training: a lab round's shot clock is in the session bar now, not in the question box.
+- The bar no longer changes height when the clock comes on, in any game.
+- The Lab scrolls to its bar after the new screen is drawn, so the bar and clock sit clear of the menu.
+- On a phone the game's name hides whole when there is no room to read it.
+- Not done, waiting on Coach T: a clock on the IQ Game's vocabulary questions. They have never been timed. Claude recommends leaving them untimed. See `docs/UI_UX_AUDIT.md`.
+- Two browser tests were tightened to cover this: the Lab test checks the bar keeps its height and the clock is clear of the menu, and the Today's Training test checks the clock is in the bar and nowhere else.
+
 ## 2026-12-01: court feedback in Film Room and 5 on 5
 
 Not committed by Claude. Built on top of `30a9452`. Files: `src/components/ReadCourt.tsx`, `src/components/PlayBoard.tsx`, `src/components/PlaybookQuiz.tsx`, `src/components/PnrLab.tsx`, `src/components/OpenMark.tsx` (new), `src/lib/scrollIntoPlace.ts` (new), `e2e/chalkboard.e2e.ts`, `e2e/iq.e2e.ts`.

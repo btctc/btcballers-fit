@@ -538,6 +538,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   // On a short screen Next can land below the bottom edge once the result shows. Slide the page
   // just far enough to show it. The court and the look-back buttons stay in view; only the
   // question at the top, which has been answered, moves off. On a tall screen nothing moves.
+  const [clockSlot, setClockSlot] = useState<HTMLElement | null>(null);
   const readNext = useRef<HTMLButtonElement>(null);
   const nextSettle = useRef(0);
   useEffect(() => {
@@ -928,6 +929,8 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         }
         right={
           <>
+            {/* a lab round puts its shot clock here, the same place the clock sits in every game */}
+            <span ref={setClockSlot} className="contents" data-testid="clock-slot" />
             <span className={tally.streak >= 3 ? "text-btc-orange" : "text-btc-white/60"}>
               <span key={tally.streak} className={tally.streak >= 3 ? "quiz-pop inline-block" : "inline-block"}>
                 {tally.streak}
@@ -968,7 +971,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         {round.kind === "lab" ? (
           <div className="mx-auto max-w-2xl lg:max-w-6xl">
             <div className="label mb-2 hidden text-btc-orange sm:block">You have the ball &middot; {round.lab.title}</div>
-            <PnrLab lab={round.lab} session={{ coverageId: round.coverageId, last: step + 1 >= rounds.length, onResult: labDone, onNext: () => advance(tally) }} />
+            <PnrLab lab={round.lab} session={{ coverageId: round.coverageId, last: step + 1 >= rounds.length, onResult: labDone, onNext: () => advance(tally), clockSlot }} />
           </div>
         ) : round.kind === "read" ? (
           <div className="mx-auto max-w-2xl lg:max-w-5xl">

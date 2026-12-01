@@ -13,7 +13,11 @@ export default function GameBar({ exit, onExit, title, right, className = "" }: 
       <button type="button" onClick={onExit} className="label relative shrink-0 whitespace-nowrap text-btc-white/85 transition-colors duration-150 before:absolute before:-inset-x-3 before:-inset-y-4 before:content-[''] hover:text-btc-orange" data-testid="game-exit">
         &larr; {exit}
       </button>
-      <div className="label min-w-0 truncate text-center text-btc-orange">{title}</div>
+      {/* The name is the first thing to give up room. When there is not enough left to read it
+          (a phone, with the shot clock showing) it steps aside whole instead of showing one letter. */}
+      <div className="game-bar-name min-w-0 flex-1">
+        <div className="label truncate text-center text-btc-orange">{title}</div>
+      </div>
       <div className="mono flex shrink-0 items-center gap-3 whitespace-nowrap text-sm text-btc-white/80">{right}</div>
     </div>
   );

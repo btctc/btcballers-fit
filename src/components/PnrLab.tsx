@@ -5,6 +5,7 @@ import OpenMark from "@/components/OpenMark";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
 import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
@@ -14,6 +15,7 @@ import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type 
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
+import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 
 // The 3D court is the advanced view. Its code only downloads when an athlete turns it on.
 const Court3D = dynamic(() => import("@/components/Court3D"), {
@@ -127,7 +129,9 @@ function Target({ at, label, on, active, tag }: { at: [number, number]; label: s
 
 // session: one coverage, shown as a round inside Today's Training. The lab starts by itself,
 // reports the first answer once, and hands "Next" back to the session.
-export type LabSession = { coverageId: string; last: boolean; onResult: (right: boolean) => void; onNext: () => void };
+// clockSlot: the place in the session's own bar where the shot clock goes, so the clock sits in the
+// same spot in every game. Until the bar has drawn it, the clock stays in the question box.
+export type LabSession = { coverageId: string; last: boolean; onResult: (right: boolean) => void; onNext: () => void; clockSlot?: HTMLElement | null };
 
 export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?: LabSession }) {
   const { coverages, choices } = lab;
@@ -244,7 +248,18 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     return () => cancelAnimationFrame(frame);
   }, [playing, phase, rerun, n, paint, FREEZE_AFTER]);
 
-  const toTop = () => top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  // Starting the lab swaps the how-to box for the game bar, which changes how tall the page is.
+  // So the tap only asks for the scroll, and it happens once the new screen is drawn. It goes to
+  // the bar, so the bar and its shot clock sit clear of the menu. Before this the page scrolled
+  // to the court a moment too early and the bar landed two pixels under the menu.
+  const bar = useRef<HTMLDivElement>(null);
+  const settle = useRef(0);
+  const [scrollAsk, setScrollAsk] = useState(0);
+  const toTop = () => setScrollAsk((k) => k + 1);
+  useEffect(() => {
+    if (scrollAsk) scrollIntoPlace(() => bar.current ?? top.current, "start", settle);
+  }, [scrollAsk]);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
 
   const clearLook = () => {
     setShown(null);
@@ -404,8 +419,8 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
 
       {/* the same bar as every other game, while a coverage is being played */}
       {!session && phase !== "ready" ? (
+        <div ref={bar} className="game-top mt-4">
         <GameBar
-          className="mt-4"
           exit="Coverages"
           onExit={() => window.location.assign(window.location.pathname)}
           title={lab.title.replace(/\.$/, "")} // never the coverage name: naming it would give away the read
@@ -419,6 +434,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
             </>
           }
         />
+        </div>
       ) : null}
       <div ref={top} className={`${session ? "" : phase === "ready" ? "mt-6 " : "mt-2 "}game-top grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
         <div className={`board-col min-w-0 ${phase === "ready" ? "" : session ? "is-lab is-session" : "is-lab"}`}>
@@ -492,7 +508,11 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
                   <button type="button" onClick={rewatch} className="border border-white/30 px-2.5 py-1 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange">
                     Watch again
                   </button>
-                  {session && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} from={frozeAt} /> : null}
+                  {session && seconds !== null
+                    ? session.clockSlot
+                      ? createPortal(<ShotClock key={`${coverage.id}-${at}`} seconds={seconds} from={frozeAt} />, session.clockSlot)
+                      : <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} from={frozeAt} />
+                    : null}
                 </div>
               </div>
               {seconds !== null ? (

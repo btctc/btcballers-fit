@@ -585,3 +585,10 @@ body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
 /* Every game lands in the same place when it scrolls into view: just under the app's top bar,
    with no empty band above it. (The games used to leave room for the taller website menu.) */
 .game-top { scroll-margin-top: calc(3.0625rem + env(safe-area-inset-top, 0px) + 0.375rem); }
+
+/* The game bar's name hides when it has too little room to be read, rather than being cut to a
+   letter or two. Browsers that do not know container queries just cut it short, as before. */
+.game-bar-name { container-type: inline-size; }
+@container (max-width: 5.5rem) {
+  .game-bar-name > * { visibility: hidden; }
+}

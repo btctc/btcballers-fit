@@ -109,6 +109,9 @@ test.describe("Today's Training on the court", () => {
       await page.waitForTimeout(900);
       if (await quiz.getByText("Watch the defense").or(quiz.getByText(/Read the floor/)).or(quiz.getByText("Your decision")).count()) {
         await expect(quiz.getByText("Your decision")).toBeVisible({ timeout: 20_000 });
+        // the lab's shot clock sits in the session's bar, the same place as in every other game, and nowhere else
+        await expect(quiz.getByTestId("game-bar").getByRole("timer")).toBeVisible();
+        await expect(quiz.getByRole("timer")).toHaveCount(1);
         const choices = quiz.locator(".answer-pulse .grid button");
         expect([7, 8]).toContain(await choices.count()); // the side lab has seven choices, the high lab has eight
         if (page.viewportSize()!.height >= 660) await expectOnScreen(page, choices, "lab choice");
