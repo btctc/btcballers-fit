@@ -7,7 +7,9 @@ html { scroll-behavior: smooth; }
 ::selection { background: #F4942A; color: #0A0A0A; }
 
 .display { font-family: var(--font-display); letter-spacing: 0.015em; line-height: 0.98; }
-.label   { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.2em; font-size: 0.7rem; color: #9CA3AF; }
+/* 12px is the smallest text in the app (UI audit finding 5: labels were 11.2px). The spacing came
+   in from 0.2em to 0.14em so a label is exactly as wide as it was and nothing moves sideways. */
+.label   { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; color: #9CA3AF; }
 .mono    { font-family: var(--font-mono); font-feature-settings: 'tnum'; }
 
 .scanline {

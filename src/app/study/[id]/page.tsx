@@ -28,10 +28,10 @@ export async function generateMetadata({ params }: Props) {
 export default async function Page({ params }: Props) {
   const t = termPageFor((await params).id);
   if (!t) notFound();
-  const chip = "border border-white/25 px-3 py-2 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
+  const chip = "inline-flex min-h-[2.75rem] items-center justify-center border border-white/25 px-3 py-2 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
   return (
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-6 md:pt-8">
-      <Link href={`/study#${termAnchor(t.id)}`} className="label mb-4 inline-flex items-center gap-2 text-btc-white/75 transition hover:text-btc-orange">
+      <Link href={`/study#${termAnchor(t.id)}`} className="label relative mb-4 inline-flex items-center gap-2 text-btc-white/75 transition before:absolute before:-inset-x-3 before:-inset-y-4 before:content-[''] hover:text-btc-orange">
         <span aria-hidden="true">←</span> Study hall
       </Link>
 

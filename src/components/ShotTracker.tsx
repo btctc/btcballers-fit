@@ -519,7 +519,7 @@ export default function ShotTracker() {
 
       <section className="mt-4 text-sm text-btc-white/65">
         <p>Makes are saved on this device and are part of your backup file on My progress.</p>
-        <button type="button" onClick={() => picker.current?.click()} className="mt-1 underline underline-offset-4 hover:text-[var(--accent)]">
+        <button type="button" onClick={() => picker.current?.click()} className="relative mt-1 underline underline-offset-4 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:text-[var(--accent)]">
           Bring in makes from the old shot tracker
         </button>
         <input

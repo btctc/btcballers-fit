@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: type and tap sizes (UI audit findings 5 and 7)
+
+Not committed by Claude. Built on top of `059408f`. Files: `src/app/globals.css`, `src/components/StudyHall.tsx`, `src/components/GlossaryDiagram.tsx`, `src/app/study/[id]/page.tsx`, `src/components/PlayBoard.tsx`, `src/components/PlaybookQuiz.tsx`, `src/components/MakesCalendar.tsx`, `src/components/MakesChart.tsx`, `src/components/LabHub.tsx`, `src/components/TrophyCase.tsx`, `src/components/ShotTracker.tsx`, `e2e/site.e2e.ts`, `docs/UI_UX_AUDIT.md`.
+
+- No app text under 12px as each page opens (was up to 243 pieces on one page). Labels went 11.2px to 12px at the same width.
+- No glossary tap target under 44px (was 311).
+- Left alone on purpose: the words under the check-in faces, the business website's menu and quote bar, links inside sentences. Reasons are in `docs/UI_UX_AUDIT.md`.
+- Found, not changed: about 79 labels written to be orange show gray. Waiting on Coach T.
+- Two new browser tests hold both findings closed.
+- Term page: the "You" label now sits on its own line above the sentence. Beside it, the sentence wrapped back under the label (Coach T, 2026-12-01).
+- CI run 125 on `main` was red on `059408f`, in the browser job. The cause was the new end-of-training test, not the app. When the last answer moved on by itself while the test was waiting, the test tapped Train again and started a second session, then ran out of tries. The test now runs on a time limit, stops when the end screen is up, only taps answers, and checks that exactly ten answers were saved. Run 10 times at each size: 20 of 20 passed. Before the fix it failed about 3 times in 12.
+
 ## 2026-12-01: session completion screen
 
 Not committed by Claude. Built on top of `b4a4be0`. Files: `src/components/SessionDone.tsx` (new), `src/lib/labPass.ts` (new), `tests/labPass.test.ts` (new), `src/components/PlaybookQuiz.tsx`, `src/components/PnrLab.tsx`, `e2e/iq.e2e.ts`, `e2e/lab.e2e.ts`.

@@ -336,7 +336,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const lookBtn = (on: boolean) => `min-h-[2.5rem] border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-emerald-400 text-emerald-300" : "border-white/30 hover:border-btc-orange hover:text-btc-orange"}`;
   const hidden = (i: number) => testing && !!reads && i > reads.from;
   const ids = Object.keys(play.start).sort();
-  const button = "border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange disabled:opacity-30 disabled:hover:border-white/20 disabled:hover:text-inherit";
+  const button = "min-h-[2.75rem] border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange disabled:opacity-30 disabled:hover:border-white/20 disabled:hover:text-inherit";
   const main = "bg-btc-orange px-5 py-2.5 text-sm font-semibold text-btc-black transition hover:bg-btc-white disabled:opacity-40 disabled:hover:bg-btc-orange";
 
   return (
@@ -373,7 +373,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                 className={`w-full border-2 border-btc-orange bg-btc-orange/10 px-3 py-1.5 text-left transition hover:bg-btc-orange hover:text-btc-black ${done ? "answer-pulse" : ""}`}
               >
                 <span className="block text-sm font-semibold leading-tight sm:text-base">Step 2: Test me →</span>
-                <span className="block text-[0.7rem] leading-tight opacity-75">It freezes. You pick what is open.</span>
+                <span className="block text-xs leading-tight opacity-75">It freezes. You pick what is open.</span>
               </button>
             ) : null}
           </div>
@@ -400,7 +400,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
             type="button"
             onClick={() => changeSpeed(speed === "teach" ? "game" : "teach")}
             aria-pressed={speed === "game"}
-            className="ml-auto mono border border-white/15 px-3 py-2.5 text-xs text-btc-white/75 transition hover:border-btc-orange hover:text-btc-orange"
+            className="ml-auto mono min-h-[2.75rem] border border-white/15 px-3 py-2.5 text-xs text-btc-white/75 transition hover:border-btc-orange hover:text-btc-orange"
           >
             {SPEEDS[speed].name}
           </button>
@@ -608,9 +608,9 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                     onClick={() => show(i)}
                     className={`border px-3 py-2.5 text-left transition ${on ? "border-btc-orange bg-btc-orange/10" : "border-white/15 hover:border-white/40"}`}
                   >
-                    <span className="mono block text-[0.7rem] text-btc-white/50">If</span>
+                    <span className="mono block text-xs text-btc-white/50">If</span>
                     <span className="block text-sm text-btc-white">{r.see}</span>
-                    <span className="mono mt-1 block text-[0.7rem] text-btc-white/50">Then</span>
+                    <span className="mono mt-1 block text-xs text-btc-white/50">Then</span>
                     <span className="block text-sm text-btc-orange">{r.open}</span>
                   </button>
                 );
@@ -776,7 +776,7 @@ export default function PlayBoard({ studyLinks = {} }: { studyLinks?: Record<str
                 on ? "border-btc-orange bg-btc-orange/10" : "border-white/15 bg-btc-black hover:border-white/40"
               }`}
             >
-              <span className="mono block text-[0.7rem] text-btc-white/50">
+              <span className="mono block text-xs text-btc-white/50">
                 {LEVEL[p.level]}
                 {p.reads ? " · reads" : ""}
                 {solved.includes(p.id) ? <span className="text-emerald-300"> · done</span> : null}

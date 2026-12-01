@@ -194,3 +194,47 @@ test.describe("one bar for every game", () => {
   });
 });
 });
+
+// UI audit findings 5 and 7, closed 2026-12-01. These keep them closed.
+test.describe("type and tap sizes", () => {
+  const APP = ["/shots", "/study", "/study/drop", "/play", "/iq", "/chalkboard", "/lab", "/progress", "/player", "/install"];
+
+  test("no text in the app is smaller than 12px", async ({ page }) => {
+    await fresh(page, "/play");
+    for (const route of APP) {
+      await page.goto(route);
+      await page.waitForTimeout(300);
+      const small = await page.evaluate(() => {
+        const found: string[] = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const el = walker.currentNode.parentElement!;
+          if (!walker.currentNode.textContent!.trim() || el.closest("svg")) continue;
+          const box = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          if (!box.width || !box.height || style.visibility === "hidden") continue;
+          if (parseFloat(style.fontSize) < 12) found.push(`${style.fontSize} "${walker.currentNode.textContent!.trim().slice(0, 30)}"`);
+        }
+        return found;
+      });
+      expect(small, `small text on ${route}`).toEqual([]);
+    }
+  });
+
+  test("Study hall: every letter, term name and Watch it button has a 44px tap area", async ({ page }) => {
+    await fresh(page, "/study");
+    const short = await page.evaluate(() => {
+      const found: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>("#glossary a, #glossary button")) {
+        const box = el.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        // a tap area can reach past the edges of what you see
+        const reach = getComputedStyle(el, "::before");
+        const extra = reach.content !== "none" && reach.position === "absolute" ? -(parseFloat(reach.top) || 0) - (parseFloat(reach.bottom) || 0) : 0;
+        if (box.height + extra < 44) found.push(`${Math.round(box.height + extra)}px "${el.textContent!.trim().slice(0, 24)}"`);
+      }
+      return found;
+    });
+    expect(short).toEqual([]);
+  });
+});

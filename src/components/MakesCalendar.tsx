@@ -75,7 +75,7 @@ export default function MakesCalendar({ store, today, day, onPick }: { store: Sh
               className={`relative flex aspect-square min-h-[2.75rem] min-w-0 flex-col items-center justify-center leading-none transition-opacity duration-150 hover:opacity-80 disabled:opacity-30 ${fill} ${d === day ? "outline outline-2 outline-offset-1 outline-btc-white" : d === today ? "outline outline-1 outline-white/60" : ""}`}
             >
               {felt ? <img src={`/faces/${felt}.png`} alt="" className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white sm:h-6 sm:w-6" data-feel={felt} /> : null}
-              <span className="mono text-[0.7rem] font-semibold sm:text-xs">{date}</span>
+              <span className="mono text-xs font-semibold">{date}</span>
               {made > 0 ? <span className="display mt-0.5 text-sm sm:text-xl">{made >= 10000 ? `${Math.round(made / 1000)}K` : made}</span> : null}
             </button>
           );

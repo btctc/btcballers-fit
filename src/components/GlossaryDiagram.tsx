@@ -13,7 +13,7 @@ export default function GlossaryDiagram({ name, playId }: { name?: DiagramKey; p
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="label inline-flex items-center gap-2 border border-btc-orange/50 px-3 py-2 text-btc-orange transition hover:bg-btc-orange hover:text-btc-black"
+        className="label relative inline-flex items-center gap-2 border border-btc-orange/50 px-3 py-2 text-btc-orange transition before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] hover:bg-btc-orange hover:text-btc-black"
       >
         <span aria-hidden="true">{open ? "✕" : "▶"}</span>
         {open ? "Hide the play" : "Watch it"}

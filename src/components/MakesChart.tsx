@@ -94,7 +94,7 @@ export default function MakesChart() {
               </span>
             </div>
           </div>
-          <div className="mt-1 flex justify-between text-[0.7rem] text-btc-white/60" aria-hidden="true">
+          <div className="mt-1 flex justify-between text-xs text-btc-white/60" aria-hidden="true">
             <span>{days[0] ? nice(days[0]) : ""}</span>
             <span>Today</span>
           </div>

@@ -28,7 +28,7 @@ export default function LabHub() {
           >
             <span className="block text-base font-semibold">
               {l.name}
-              {l.draft ? <span className="mono ml-2 border border-white/30 px-1 py-0.5 text-[0.65rem] uppercase tracking-wider text-btc-white/70">New</span> : null}
+              {l.draft ? <span className="mono ml-2 border border-white/30 px-1 py-0.5 text-xs uppercase tracking-normal text-btc-white/70">New</span> : null}
             </span>
             <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">{l.about}</span>
           </button>

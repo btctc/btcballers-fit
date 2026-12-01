@@ -87,3 +87,29 @@ Third slice, 2026-12-01:
 - On a phone, when the clock leaves too little room to read the game's name, the name steps aside whole. It used to be cut to "P..." or "TODA...".
 
 Closed in finding 10: the IQ Game's vocabulary questions stay untimed. Coach T ruled on 2026-12-01. The clock is for decisions, in the labs and 5 on 5. Findings 5 and 7 are untouched.
+
+## Type and tap sizes, 2026-12-01
+
+Findings 5 and 7. Measured the same way as the first audit: a production build in the build container, a scripted Chrome browser, every app page at 393x852 and 1280x800. Not a real device.
+
+| # | Finding | Before | After |
+| --- | --- | --- | --- |
+| 5 | Small label text | 3 to 243 pieces of text per page under 12px. Most were the uppercase labels at 11.2px. | None under 12px on any app page as it opens |
+| 7 | Short Study hall links | 311 tap targets under 44px: term names 21px, letters 38px, Watch it buttons 34px | None under 44px in the glossary |
+
+How:
+- The label style went from 11.2px to 12px. Its letter spacing came in from 0.2em to 0.14em, so a label is exactly as wide as before. The style is shared, so labels on the business website changed the same way.
+- Seven other spots under 12px went to 12px: the If and Then tags and the Test me line in 5 on 5, the day numbers on the makes calendar, the axis on the makes chart, the New tag on the Lab page, and the "Same play. New player." tag in the Film Room.
+- Study hall letters are 44px boxes. Term names and Watch it buttons kept their size and reach past their own edges, so the page is not longer.
+- Also raised to 44px: Back a step, Next step and the speed button in 5 on 5, "Study hall" at the top of a term page, the two buttons at the bottom of a term page, "What is a badge?", and the old shot tracker link.
+
+Left as they are, on purpose:
+- The words under the 30 check-in faces are 9.3px to 10.9px. Coach T's rule is all 30 faces on one phone screen with the whole word showing, and a browser test holds that. At 12px the long words do not fit five across. Changing it means fewer faces per row and a taller screen, which is his call.
+- The business website's top menu (11px on small phones) and the name under a quote in the quote bar (10.4px). Both were tuned to fit small phones and are not part of the app.
+- The three links in the app's footer sentence (17px tall) and links inside sentences. Stretching them makes them overlap when the line wraps.
+- The daily goal box is 36px tall. It sits inside its own label, so the whole row is the tap area.
+
+Found while measuring, not changed: about 79 labels are written to be orange (`label text-btc-orange`) but show gray. The label style sets its own gray after the color is applied, so the gray wins. That is how the app has looked all along, so it was left alone. The label on the white player card is the same gray on white, which is low contrast. Coach T decides whether labels should be orange, gray, or a mix.
+
+Two browser tests keep this closed: no text under 12px on any app page as it opens, and no glossary tap target under 44px.
+

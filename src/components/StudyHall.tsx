@@ -20,7 +20,9 @@ export default function StudyHall() {
         </p>
       </div>
 
-      <section id="glossary" className="mt-12 scroll-mt-28 grid min-w-0 lg:grid-cols-[12rem_1fr] gap-8 items-start">
+      {/* Tap targets are 44px (UI audit finding 7). The letters are 44px boxes. A term name and its
+          "Watch it" button keep their size and reach past their edges instead, so the page is no longer. */}
+      <section id="glossary" className="mt-12 scroll-mt-28 grid min-w-0 lg:grid-cols-[12.5rem_1fr] gap-8 items-start">
         <aside className="min-w-0 lg:sticky lg:top-28">
           <div className="label text-btc-orange mb-4">Glossary index</div>
           <nav aria-label="Playbook glossary letters" className="flex w-full max-w-full min-w-0 lg:grid lg:grid-cols-4 gap-2 overflow-x-auto pb-2">
@@ -28,7 +30,7 @@ export default function StudyHall() {
               <a
                 key={section.letter}
                 href={`#letter-${section.letter.toLowerCase()}`}
-                className="mono shrink-0 border border-white/15 px-3 py-2 text-sm text-btc-white/80 hover:border-btc-orange hover:text-btc-orange transition"
+                className="mono inline-flex min-h-[2.75rem] min-w-[2.75rem] shrink-0 items-center justify-center border border-white/15 px-3 text-sm text-btc-white/80 hover:border-btc-orange hover:text-btc-orange transition"
               >
                 {section.letter}
               </a>
@@ -65,7 +67,7 @@ export default function StudyHall() {
                     >
                       <h3 className="mono text-base text-btc-white">
                         {concept ? (
-                          <Link href={termHref(concept.id)} className="underline decoration-white/25 underline-offset-4 transition hover:text-btc-orange hover:decoration-btc-orange">
+                          <Link href={termHref(concept.id)} className="relative inline-block underline decoration-white/25 underline-offset-4 transition before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:text-btc-orange hover:decoration-btc-orange">
                             {entry.term}
                           </Link>
                         ) : (

@@ -152,15 +152,25 @@ test.describe("the end of Today's Training", () => {
     const quiz = page.locator("#quiz");
     const done = quiz.getByTestId("session-done");
     await expect(quiz.getByText(/streak/)).toBeVisible();
-    for (let i = 0; i < 40 && !(await done.count()); i++) {
+    // Play to the end by the clock, not by a count of tries. Two things made this test fail now and
+    // then (CI run 125 on main, 2026-12-01), and both were the test, not the app:
+    //   - a right answer moves on by itself after a few seconds, so a session with many right
+    //     answers needs more passes through this loop than a fixed 40;
+    //   - if the last answer moved on while the loop was waiting, "the first button on the screen"
+    //     was Train again, and the test started a second session.
+    // So it runs on a time limit, stops the moment the end screen is up, and only ever taps an answer.
+    const notAnAnswer = /Levels|Next|See results|Train again|Play again|Try again|Try a different choice|defense showed|Replay|best play|Best play/i;
+    const giveUp = Date.now() + 150_000;
+    while (Date.now() < giveUp && !(await done.count())) {
       await page.waitForTimeout(500);
+      if (await done.count()) break;
       if (await quiz.getByText("Your decision").count()) {
         await quiz.locator(".answer-pulse .grid button").first().click();
       } else if (await quiz.locator(".read-fit").count()) {
         const choice = quiz.locator("div.grid-cols-3 > button").first();
         if (await choice.isEnabled().catch(() => false)) await choice.click();
       } else {
-        const answer = quiz.locator("button:not([disabled])").filter({ hasNotText: /Levels|Next|See results/i }).first();
+        const answer = quiz.locator("button:not([disabled])").filter({ hasNotText: notAnAnswer }).first();
         if (await answer.count()) await answer.click().catch(() => {});
       }
       await page.waitForTimeout(400);
@@ -168,6 +178,8 @@ test.describe("the end of Today's Training", () => {
       if (await next.count()) await next.click().catch(() => {});
     }
     await expect(done).toBeVisible({ timeout: 15_000 });
+    // one session was played, and only one: ten questions, ten saved answers
+    expect((await reads(page)).filter((r) => r.kind !== "replay")).toHaveLength(10);
     await expect(done).toContainText("Session done.");
     // a training session earns no stars and unlocks nothing, so the screen never says it did
     await expect(done.locator("[aria-label$='of 3 stars']")).toHaveCount(0);

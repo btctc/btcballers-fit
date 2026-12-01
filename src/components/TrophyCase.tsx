@@ -167,7 +167,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
       })}
 
       <details className="mt-5 border border-white/15 bg-btc-black p-4">
-        <summary className="cursor-pointer text-lg font-semibold">What is a badge?</summary>
+        <summary className="cursor-pointer py-2 text-lg font-semibold">What is a badge?</summary>
         <p className="mt-2 text-base leading-relaxed text-btc-white/85">A badge is an award for real work. You earn one when you reach a number, like 500 free throws made or 25 terms learned.</p>
         <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-btc-white/85">
           <li>

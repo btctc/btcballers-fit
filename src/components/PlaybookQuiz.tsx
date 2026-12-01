@@ -952,7 +952,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span className="label text-btc-orange">Film Room &middot; {round.read.action}</span>
               {round.second ? (
-                <span className="quiz-pop bg-white px-2 py-1 text-[0.65rem] font-extrabold uppercase tracking-[0.14em] text-btc-black">
+                <span className="quiz-pop bg-white px-2 py-1 text-xs font-extrabold uppercase tracking-[0.06em] text-btc-black">
                   Same play. New player.
                 </span>
               ) : null}
