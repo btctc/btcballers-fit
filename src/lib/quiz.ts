@@ -94,7 +94,9 @@ export const levels: Level[] = [
       { term: "UCLA Cut", meaning: "A cut to the basket off a backscreen, right after passing to the wing.", pillar: "offense" },
       { term: "Iverson Cut", meaning: "A cut from one wing to the other across the elbows.", pillar: "offense" },
       { term: "Pocket Pass", meaning: "A tight bounce pass to the roller through the gap between two defenders.", pillar: "offense" },
-      { term: "Jail", meaning: "Off a ball screen, get your defender behind you and keep him on your back so he cannot get in front again.", pillar: "offense" },
+      { term: "Snake", meaning: "Come off the ball screen, then cut back the other way in front of the big so your defender stays behind you.", pillar: "offense" },
+      { term: "Rescreen", meaning: "The same screener turns and sets a second ball screen going back the other way.", pillar: "offense" },
+      { term: "Jail", meaning: "Off a ball screen, slow down and keep your defender on your back so he cannot get in front again.", pillar: "offense" },
     ],
   },
   {

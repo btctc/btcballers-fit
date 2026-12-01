@@ -13,7 +13,7 @@ test.describe("IQ Game", () => {
 
   test("starting from the bottom of the level list still lands on the question", async ({ page }) => {
     await fresh(page, "/iq", allStars);
-    const last = page.locator("#quiz button").filter({ hasText: "Hall of Fame" });
+    const last = page.locator("#quiz button").filter({ hasText: "Hall of Fame" }).first();
     await last.scrollIntoViewIfNeeded();
     await last.click();
     await page.waitForTimeout(900);

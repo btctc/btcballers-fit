@@ -47,6 +47,7 @@ export type TermPage = {
   name: string;
   also: string[];
   definition: string;
+  cues: string[]; // coaching points, when the registry has them
   letter: string;
   side?: "offense" | "defense";
   diagram?: string;
@@ -69,6 +70,7 @@ export const termPages: TermPage[] = entries.map((e, i) => {
     name: c.name,
     also: c.aliases,
     definition: e.definition,
+    cues: c.cues ?? [],
     letter: e.letter,
     side: c.side,
     diagram: c.diagram ?? studyDiagramFor(e.term) ?? undefined,

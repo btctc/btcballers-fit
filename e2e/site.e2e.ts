@@ -142,6 +142,17 @@ test.describe("a page per term", () => {
     await expect(page.getByText(/2 of 3 right\. Learned\./)).toBeVisible();
     await expect(page.getByText("Also called Deep Drop")).toBeVisible();
   });
+  test("Jail has its own page with the animation and the pace it is played at", async ({ page }) => {
+    await page.goto("/study/jail");
+    await expect(page.getByRole("heading", { level: 1, name: "Jail" })).toBeVisible();
+    await expect(page.getByText("Also called Hostage Dribble")).toBeVisible();
+    await expect(page.getByText("Slow down. This is a patient move, not a fast one.")).toBeVisible();
+    await expect(page.getByText("Watch it")).toBeVisible();
+    for (const id of ["snake", "rescreen", "spread-pick-and-roll", "flip", "empty", "step-up", "under", "over", "rejection", "drag"]) {
+      await page.goto(`/study/${id}`);
+      await expect(page.getByText("Watch it"), id).toBeVisible(); // each one is animated
+    }
+  });
   test("an address that is not a term is not found", async ({ page }) => {
     const res = await page.goto("/study/not-a-real-term");
     expect(res?.status()).toBe(404);

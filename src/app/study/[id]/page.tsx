@@ -41,6 +41,17 @@ export default async function Page({ params }: Props) {
         {t.also.length ? <p className="mt-2 text-base text-btc-white/65">Also called {t.also.join(", ")}</p> : null}
         <p className="mt-5 text-xl leading-relaxed text-btc-white md:text-2xl">{t.definition}</p>
 
+        {t.cues.length ? (
+          <section className="mt-5 border-l-4 border-btc-orange bg-btc-black p-4">
+            <h2 className="label text-btc-orange">Coaching points</h2>
+            <ul className="mt-2 space-y-1.5 text-lg leading-relaxed text-btc-white/90">
+              {t.cues.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {t.playId || t.diagram ? (
           <div className="mt-6 max-w-md">
             <div className="label mb-2 text-btc-orange">Watch it</div>

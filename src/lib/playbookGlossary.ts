@@ -84,6 +84,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Early", definition: "Actions run before the offense settles into a full half-court set." },
       { term: "Elbow", definition: "The area where the free-throw line meets the lane line." },
+      { term: "Elbow Get", definition: "A big has the ball at one elbow and the other big comes over to set a ball screen for them." },
       { term: "Elevator (Gate)", definition: "Two screeners open like doors for a cutter, then close the gap behind the cutter." },
       { term: "Empty", definition: "No offensive player is in the corner nearest the ball screen." },
       { term: "Even Front", definition: "A zone defense with two defenders across the top, usually a 2-3." },
@@ -101,6 +102,7 @@ export const glossarySections: GlossarySection[] = [
       { term: "Flare (Fade)", definition: "An off-ball screen that sends a shooter away from the ball along the 3-point arc." },
       { term: "Flash", definition: "A quick cut to an open area, often the high post, to receive a pass." },
       { term: "Flex", definition: "A baseline screen for a cutter going from the weakside corner to the ball-side block, followed by a down screen for the screener." },
+      { term: "Flip", definition: "The screener moves to the other side of the on-ball defender at the last second, so the ball screen comes from the side the defender is not ready for." },
       { term: "Float", definition: "Move into open space on the perimeter, away from the help, so the passer can find you." },
       { term: "Flow", definition: "Continuous read-based movement that keeps the offense connected." },
       { term: "Forty-Five Cut (45 Cut)", definition: "A cut from the wing to the basket on a 45-degree angle." },
@@ -122,11 +124,13 @@ export const glossarySections: GlossarySection[] = [
     letter: "H",
     entries: [
       { term: "Hammer", definition: "A weakside flare screen that sends a shooter from the wing to the corner while the ball is driven baseline." },
+      { term: "Hawk", definition: "A UCLA screen sends a cutter to the basket, then a ball screen is set on the side." },
       { term: "Hedge (Show)", definition: "The screener's defender steps out to slow the ballhandler before recovering." },
       { term: "Help", definition: "A defensive rotation that supports a teammate who has been beaten." },
       { term: "High", definition: "Positioning near the top of the key or high post." },
       { term: "Hook Pass", definition: "A one-handed pass swung over or around a defender, using the body to shield the ball." },
       { term: "Horns", definition: "An alignment with two bigs set up high, just above the elbows, a ballhandler up top, and a player in each corner." },
+      { term: "Horns Flare", definition: "A Horns play where the big who sets the ball screen also gets a flare screen from the big at the other elbow." },
     ],
   },
   {
@@ -134,6 +138,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Ice", definition: "Coverage on a side ball screen where the on-ball defender pushes the ballhandler toward the sideline and keeps them from using the screen." },
       { term: "Inside", definition: "Playing or positioning in the paint or post area." },
+      { term: "Inverted Pick and Roll", definition: "A guard sets the ball screen for a big who has the ball. The usual roles are flipped." },
       { term: "Isolation (Iso)", definition: "Clear space for one player to attack a defender 1-on-1." },
       { term: "Iverson (Iverson Cut)", definition: "A cut from one wing to the other across the top, usually over two bigs at the elbows." },
     ],
@@ -141,7 +146,7 @@ export const glossarySections: GlossarySection[] = [
   {
     letter: "J",
     entries: [
-      { term: "Jail (Hostage Dribble)", definition: "On a pick and roll, the ballhandler gets the defender behind them and keeps them there, on their back, so the defender cannot get back in front." },
+      { term: "Jail (Hostage Dribble)", definition: "On a pick and roll, the ballhandler gets the defender behind them and keeps them there, on their back, so the defender cannot get back in front. It is done slowly and on purpose, not fast." },
       { term: "Jam", definition: "Physical defensive contact to disrupt a cut, catch, or finish without fouling." },
     ],
   },
@@ -177,6 +182,7 @@ export const glossarySections: GlossarySection[] = [
     letter: "N",
     entries: [
       { term: "Nail", definition: "The middle of the free-throw line, where a help defender usually sets up." },
+      { term: "Nash", definition: "A ball screen on the wing with the corner on that side empty, so only the ballhandler and the screener are there. Often run out of Pistol." },
       { term: "North-South", definition: "Attacking vertically toward the basket instead of drifting side to side." },
     ],
   },
@@ -224,10 +230,12 @@ export const glossarySections: GlossarySection[] = [
       { term: "Read", definition: "React to what the defense does instead of running a movement blindly." },
       { term: "Rejection", definition: "Reject a screen by changing direction before using it." },
       { term: "Relocate", definition: "Move to a new spot after passing, driving, cutting, or drawing help." },
+      { term: "Rescreen (Re-screen)", definition: "The same screener turns around and sets a second ball screen for the same ballhandler, going back the other way. A common answer when the defender goes under the first screen." },
       { term: "Reverse", definition: "Change the direction of the ball or action." },
       { term: "Rip", definition: "A back screen. The name is most often used when a guard sets it for a big." },
       { term: "Rip Through", definition: "A strong sweep of the ball through a defender's reach to get into a drive or a shot." },
       { term: "Roll", definition: "The screener cuts to the basket after setting a ball screen." },
+      { term: "Roll and Replace", definition: "As the screener rolls to the basket, a teammate comes up from near the paint to fill the spot on the perimeter." },
     ],
   },
   {
@@ -247,8 +255,10 @@ export const glossarySections: GlossarySection[] = [
       { term: "Slip (Slip Screen)", definition: "Fake a screen, then cut to the basket before contact." },
       { term: "SLOB", definition: "Sideline out-of-bounds play." },
       { term: "Slot", definition: "The spot above the wing, outside the 3-point line and in line with the edge of the lane. Many actions start here." },
+      { term: "Snake", definition: "The ballhandler comes off the ball screen, then cuts back the other way in front of the big. The defender who was screened is left behind." },
       { term: "Spain (Spain PnR)", definition: "A pick-and-roll where a third player sets a backscreen on the roller's defender, then pops out." },
       { term: "Specials", definition: "Special situation plays for time, score, opponent, or end-of-clock moments." },
+      { term: "Spread Pick and Roll", definition: "A pick and roll with the other three players spaced behind the three-point line: one in each corner and one in the slot away from the screen." },
       { term: "Stack", definition: "Another name for the Spain pick-and-roll. Some coaches also use it for players lined up one behind another on an inbounds play." },
       { term: "Stagger", definition: "Two screens set in the same direction for the same cutter, one after the other." },
       { term: "Step-Up", definition: "A side ball screen set with the screener's back to the baseline." },

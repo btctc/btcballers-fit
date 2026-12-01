@@ -184,6 +184,136 @@ export const diagrams = {
     ball: [{ until: 1, actor: "1" }],
     screens: [{ t: 0.27, actor: "5" }],
   },
+  // Jail and seven more pick and roll terms: added 2026-11-30 at Coach T's request. Draft
+  // drawings, waiting on Coach T. Jail is drawn slow on purpose, with a stop in the middle.
+  jail: {
+    label: "The ballhandler comes off the screen and slows down on purpose. The defender is stuck on their back and the big has to choose. It is a slow move, not a fast one.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.14], [316, 176, 0.34], [324, 200, 0.5], [326, 214, 0.66], [324, 262, 0.94], [324, 262, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.13], [288, 168, 0.42], [270, 304, 1]]),
+      x("x1", [[250, 182, 0], [262, 158, 0.24], [300, 158, 0.42], [312, 176, 0.56], [316, 188, 0.7], [318, 236, 0.95], [318, 236, 1]]),
+      x("x5", [[306, 292, 0], [304, 326, 0.5], [300, 352, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.14, actor: "5" }],
+  },
+  rejectScreen: {
+    label: "The defender leans toward the screen, so the ballhandler goes the other way and never uses it.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.3], [210, 192, 0.5], [214, 330, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.28], [288, 168, 1]]),
+      x("x1", [[250, 182, 0], [274, 172, 0.3], [262, 198, 0.56], [246, 292, 1]]),
+      x("x5", [[306, 292, 0], [300, 246, 0.3], [276, 330, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+  },
+  underScreen: {
+    label: "The on-ball defender goes under the screen, on the basket side, and meets the ballhandler on the other side.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.28], [322, 160, 0.6], [322, 160, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.26], [288, 168, 1]]),
+      x("x1", [[250, 182, 0], [270, 206, 0.36], [306, 208, 0.62], [318, 194, 1]]),
+      x("x5", [[306, 292, 0], [304, 250, 0.4], [304, 250, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.27, actor: "5" }],
+  },
+  overScreen: {
+    label: "The on-ball defender chases over the top of the screen and stays on the ballhandler's hip.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.28], [322, 172, 0.6], [334, 236, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.26], [288, 168, 0.55], [284, 310, 1]]),
+      x("x1", [[250, 182, 0], [262, 156, 0.36], [300, 152, 0.56], [326, 176, 0.76], [330, 206, 1]]),
+      x("x5", [[306, 292, 0], [308, 316, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.27, actor: "5" }],
+  },
+  stepUp: {
+    label: "A ball screen on the side of the floor. The screener steps up from below the ball and sets it with their back to the baseline.",
+    actors: [
+      o("1", [[428, 250, 0], [428, 250, 0.32], [454, 300, 0.58], [404, 392, 1]]),
+      o("5", [[372, 384, 0], [408, 288, 0.3], [408, 288, 0.6], [352, 330, 1]]),
+      x("x1", [[404, 272, 0], [404, 272, 0.32], [420, 292, 0.54], [436, 334, 1]]),
+      x("x5", [[356, 372, 0], [384, 322, 0.36], [376, 384, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.31, actor: "5" }],
+  },
+  dragScreen: {
+    label: "In transition, the trailing big sets a ball screen before the defense is set, and the ballhandler comes off it to the middle.",
+    actors: [
+      o("1", [[352, 118, 0], [346, 172, 0.3], [280, 196, 0.6], [262, 290, 1]]),
+      o("5", [[300, 96, 0], [312, 178, 0.28], [312, 178, 0.56], [330, 330, 1]]),
+      x("x1", [[342, 150, 0], [336, 198, 0.3], [322, 206, 0.52], [300, 230, 0.76], [280, 258, 1]]),
+      x("x5", [[296, 150, 0], [290, 250, 0.42], [276, 330, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.29, actor: "5" }],
+  },
+  emptyCorner: {
+    label: "A pick and roll on the wing with nobody in the corner on that side, so no defender is close enough to help on the roll.",
+    actors: [
+      o("1", [[428, 250, 0], [428, 250, 0.3], [372, 200, 0.58], [330, 262, 1]]),
+      o("5", [[340, 300, 0], [392, 236, 0.28], [392, 236, 0.5], [356, 380, 1]]),
+      o("2", [[20, 420, 0], [20, 420, 1]]),
+      o("3", [[72, 250, 0], [72, 250, 1]]),
+      o("4", [[165, 168, 0], [165, 168, 1]]),
+      x("x1", [[404, 272, 0], [412, 230, 0.4], [384, 206, 0.62], [352, 240, 1]]),
+      x("x5", [[334, 318, 0], [350, 296, 0.4], [326, 320, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.29, actor: "5" }],
+    zones: [{ cx: 470, cy: 420, r: 44 }],
+  },
+  flipScreen: {
+    label: "The defender takes the screen away, so the screener flips to the other side of him and the ballhandler drives off the new screen.",
+    actors: [
+      o("1", [[420, 215, 0], [440, 232, 0.3], [456, 224, 0.5], [460, 272, 0.72], [434, 346, 1]]),
+      o("5", [[330, 300, 0], [386, 204, 0.25], [386, 204, 0.42], [430, 246, 0.6], [430, 246, 0.72], [352, 382, 1]]),
+      x("x1", [[400, 238, 0], [416, 210, 0.3], [434, 228, 0.62], [440, 250, 1]]),
+      x("x5", [[340, 316, 0], [414, 304, 0.36], [414, 336, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.25, actor: "5" }, { t: 0.6, actor: "5" }],
+  },
+  // Snake, Rescreen and Spread Pick and Roll: added 2026-11-30. Draft drawings, waiting on Coach T.
+  snake: {
+    label: "The ballhandler comes off the ball screen, then cuts back the other way in front of the big. The defender who was screened is stuck behind.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.22], [318, 178, 0.48], [322, 214, 0.6], [276, 268, 0.9], [276, 268, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.2], [288, 168, 0.5], [336, 310, 1]]),
+      x("x1", [[250, 182, 0], [262, 160, 0.34], [306, 168, 0.56], [314, 200, 0.7], [296, 240, 1]]),
+      x("x5", [[306, 292, 0], [300, 322, 0.5], [286, 340, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.22, actor: "5" }],
+  },
+  rescreen: {
+    label: "The defender goes under the first ball screen. The same screener turns and screens again, and the ballhandler comes back the other way.",
+    actors: [
+      o("1", [[250, 150, 0], [250, 150, 0.16], [326, 166, 0.36], [326, 166, 0.52], [262, 176, 0.76], [244, 252, 1]]),
+      o("5", [[315, 275, 0], [288, 168, 0.14], [288, 168, 0.34], [300, 198, 0.5], [300, 198, 0.8], [318, 300, 1]]),
+      x("x1", [[250, 182, 0], [268, 208, 0.2], [322, 204, 0.4], [322, 204, 0.56], [312, 216, 0.74], [286, 232, 1]]),
+      x("x5", [[306, 262, 0], [302, 282, 0.4], [290, 300, 0.8], [272, 306, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.16, actor: "5" }, { t: 0.56, actor: "5" }],
+  },
+  spreadPnr: {
+    label: "A pick and roll with the floor spread: a teammate in each corner and one in the slot away from the screen.",
+    actors: [
+      o("1", [[290, 150, 0], [290, 150, 0.3], [362, 186, 0.62], [344, 258, 1]]),
+      o("5", [[330, 290, 0], [326, 162, 0.28], [326, 162, 0.5], [296, 330, 1]]),
+      o("2", [[480, 420, 0], [480, 420, 1]]),
+      o("3", [[20, 420, 0], [20, 420, 1]]),
+      o("4", [[165, 168, 0], [165, 168, 1]]),
+      x("x1", [[284, 182, 0], [300, 150, 0.44], [346, 170, 0.7], [352, 226, 1]]),
+      x("x5", [[322, 306, 0], [318, 320, 0.5], [308, 344, 1]]),
+    ],
+    ball: [{ until: 1, actor: "1" }],
+    screens: [{ t: 0.29, actor: "5" }],
+  },
   hedge: {
     label: "The screener's defender jumps out to slow the ballhandler, then recovers to the big.",
     actors: [
@@ -700,6 +830,19 @@ export function diagramFor(term: string): DiagramKey | null {
 // Diagrams that teach a term but look too much like another one to be a fair
 // "Which action is this?" question. Study hall and the after-a-miss replay use them.
 const studyOnly: Record<string, DiagramKey> = {
+  Jail: "jail",
+  Rejection: "rejectScreen",
+  Under: "underScreen",
+  Over: "overScreen",
+  "Step-Up": "stepUp",
+  Drag: "dragScreen",
+  "Drag Screen": "dragScreen",
+  Empty: "emptyCorner",
+  "Empty Corner": "emptyCorner",
+  Flip: "flipScreen",
+  Snake: "snake",
+  Rescreen: "rescreen",
+  "Spread Pick and Roll": "spreadPnr",
   Blitz: "blitz",
   "At the Level": "atTheLevel",
   Tag: "tag",

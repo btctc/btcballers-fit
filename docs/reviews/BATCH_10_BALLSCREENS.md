@@ -1,0 +1,66 @@
+# Batch 10: ball screen terms and animations
+
+**Status: Draft. Waiting on Coach T.** Built 2026-11-30 from Coach T's request to use the Action Dictionary's "every type of ballscreen" page, and to animate terms like Jail.
+
+That page is 34 diagrams with almost no written descriptions. The diagrams are pictures, and I can only read the page's text. So nothing below was copied from a diagram. Each drawing comes from a written definition, and where there was no written definition I did not draw it.
+
+## Sources
+
+- AD: The Basketball Action Dictionary (the main list and the ballscreen page are the same source)
+- BD: The Basketball Dictionary (Dylan Murphy)
+- BRK: Beyond the RK, on the hostage dribble
+- A term is "source-supported" only with two different sources. One source is a draft.
+
+## New terms in Study hall
+
+| Term | Status | Sources | Animated | Judgment call |
+|---|---|---|---|---|
+| Jail (Hostage Dribble) | Source-supported | AD, BRK | Yes | Definition and the four coaching points are from Coach T's words: slow, methodical, defender on your back |
+| Snake | Source-supported | AD, BD | Yes | |
+| Rescreen (Re-screen) | Source-supported | AD, BD | Yes | Drawn against Under, which is when AD says it is used |
+| Spread Pick and Roll | Draft | AD | Yes | 4 is drawn in the slot away from the screen, as AD describes |
+| Flip | Draft | AD | Yes | Drawn the way the Side Pick and Roll Lab already shows it against Ice |
+| Elbow Get | Draft | AD | No | AD says a big at one elbow gets a ball screen from the other big. It does not say where the others stand |
+| Hawk | Draft | AD | No | UCLA screen, then a side ball screen. Who and which side are not given |
+| Horns Flare | Draft | BD | No | BD and the AD picture may not agree on the order. Need one sentence per step from Coach T |
+| Inverted Pick and Roll | Draft | AD | No | A guard screens for a big. Where on the floor is not given |
+| Nash | Draft | AD | No | Empty two-player ball screen on the wing |
+| Roll and Replace | Draft | BD | No | |
+
+## Animations added to terms that were already in Study hall
+
+| Term | Status of the term | What is drawn |
+|---|---|---|
+| Rejection | Source-supported | The defender leans to the screen, the ballhandler goes the other way |
+| Under | Source-supported | Defender goes under, ballhandler stops behind the screen |
+| Over | Source-supported | Defender chases over the top and stays on the hip |
+| Step-Up | Source-supported | Screener steps up from below the ball, back to the baseline |
+| Drag | Source-supported | Trailing big screens in transition, ballhandler goes to the middle |
+| Empty | Draft, one source | Wing pick and roll with the near corner empty. The empty corner is marked |
+
+Every drawing is new and is my reading of the definition. None is Coach-approved.
+
+## Jail: the pace
+
+Coach T, 2026-11-30: "it is not a fast move, it is methodical." So:
+
+- The animation has the ballhandler slow down and nearly stop after the screen, with the defender on their back the whole way.
+- The term page has a Coaching points box. The first line is "Slow down. This is a patient move, not a fast one."
+- The Drop looks in both labs now say "Keep him there. That is called putting him in jail."
+
+## Pick and roll labs
+
+- Under now tells the athlete about the rescreen as the answer for a non-shooter. It is words only. It is not a new choice yet.
+- Snake and Flip were already choices in the Side lab. They now have terms and pages to link to.
+
+## On the page but not built, and why
+
+No written definition from either source, so nothing to draw from: **Snug (Logo), Spain Leak, Flat, 77 Spain Veer StS, Shake Pick-and-Roll, Dive Pick-and-Roll, Chin Ballscreen**.
+
+Already in the app before this batch: Angle, Double Drag, Drag, Empty, Ghost, Horns, Miami, Oklahoma, Pistol, Pop, Ram, Slip, Spain, Step-Up, Twist, Veer.
+
+## What I need from Coach T
+
+1. Watch the 11 new animations in Study hall and mark any that are wrong.
+2. For 5 on 5 plays: I did not add new plays. A play needs five players, five defenders and three reads, and one written line is not enough to build that honestly. Pick the ones you want (Spread Pick and Roll, Hawk, Horns Flare, Elbow Get, Nash, Inverted) and give me one sentence per step, or a screenshot of each diagram, and I will build them.
+3. For the labs: say if Rescreen should become a real choice against Under, and if you want a Spain or Double Drag lab next.

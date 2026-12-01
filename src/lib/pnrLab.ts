@@ -266,7 +266,7 @@ export const coverages: Coverage[] = [
     show: { say: "You come off the screen. Your defender slides under the screen to meet you on the other side.", go: { "1": [316, 152, 338, 168], "x1": [282, 214, 326, 226], "x5": [300, 236] } },
     when: "Your defender goes under the screen instead of chasing you over it.",
     where: "The open space is right where you are standing, behind the screen.",
-    why: "While your defender is under the screen, nobody can contest you. Shoot before he gets back.",
+    why: "While your defender is under the screen, nobody can contest you. Shoot before he gets back. If you are not a shooter yet, have 5 turn and screen again the other way. That is a rescreen.",
     outcomes: {
       flash: weak,
       shoot: {

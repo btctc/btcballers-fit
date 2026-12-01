@@ -139,9 +139,24 @@ const data: ConceptInput[] = [
   { id: "inside", name: "Inside", aliases: [], studyTerm: "Inside" },
   { id: "isolation", name: "Isolation", aliases: ["Iso"], side: "offense", studyTerm: "Isolation (Iso)", gameTerm: "Isolation", diagram: "isolation", sources: [FIBA] },
   { id: "iverson", name: "Iverson", aliases: ["Iverson Cut"], side: "offense", studyTerm: "Iverson (Iverson Cut)", gameTerm: "Iverson Cut", play: "iverson-curl", status: "source-supported", sources: [AD, FIBA] },
+  // Ball screen types added 2026-11-30 from the Action Dictionary's "every type of ballscreen"
+  // page, at Coach T's request. Only Snake and Rescreen have a second source. The rest are
+  // drafts with one source, waiting on a second source or Coach T.
+  { id: "elbow-get", name: "Elbow Get", aliases: [], side: "offense", studyTerm: "Elbow Get", sources: [AD], related: ["horns", "ball-screen"] },
+  { id: "flip", name: "Flip", aliases: [], side: "offense", studyTerm: "Flip", sources: [AD], related: ["ball-screen", "ice"] },
+  { id: "hawk", name: "Hawk", aliases: [], side: "offense", studyTerm: "Hawk", sources: [AD], related: ["ucla", "ball-screen"] },
+  { id: "horns-flare", name: "Horns Flare", aliases: [], side: "offense", studyTerm: "Horns Flare", sources: [BD], related: ["horns", "flare"] },
+  { id: "inverted-pick-and-roll", name: "Inverted Pick and Roll", aliases: [], side: "offense", studyTerm: "Inverted Pick and Roll", sources: [AD], related: ["ball-screen"] },
+  { id: "nash", name: "Nash", aliases: [], side: "offense", studyTerm: "Nash", sources: [AD], related: ["empty", "pistol"] },
+  { id: "rescreen", name: "Rescreen", aliases: ["Re-screen"], side: "offense", studyTerm: "Rescreen (Re-screen)", gameTerm: "Rescreen", diagram: "rescreen", status: "source-supported", sources: [AD, BD], related: ["under", "twist"] },
+  { id: "roll-and-replace", name: "Roll and Replace", aliases: [], side: "offense", studyTerm: "Roll and Replace", sources: [BD], related: ["roll", "shake"] },
+  { id: "snake", name: "Snake", aliases: [], side: "offense", studyTerm: "Snake", gameTerm: "Snake", diagram: "snake", status: "source-supported", sources: [AD, BD], related: ["drop", "jail"] },
+  { id: "spread-pick-and-roll", name: "Spread Pick and Roll", aliases: [], side: "offense", studyTerm: "Spread Pick and Roll", diagram: "spreadPnr", sources: [AD], related: ["ball-screen", "angle"] },
   // Coach T, 2026-11-30: "putting the defender behind you and keeping him there on pick and roll."
   // The Action Dictionary lists it under Hostage Dribble, "aka putting the defender in jail".
-  { id: "jail", name: "Jail", aliases: ["Hostage Dribble"], side: "offense", studyTerm: "Jail (Hostage Dribble)", gameTerm: "Jail", status: "source-supported", sources: [AD, BRK], related: ["drop", "ball-screen"] },
+  { id: "jail", name: "Jail", aliases: ["Hostage Dribble"], side: "offense", studyTerm: "Jail (Hostage Dribble)", gameTerm: "Jail", status: "source-supported", sources: [AD, BRK], related: ["drop", "ball-screen", "snake"],
+    // Coach T, 2026-11-30: "it is not a fast move, it is methodical."
+    cues: ["Slow down. This is a patient move, not a fast one.", "Stay in front of your defender. Feel him on your back and keep him there.", "Make the big choose. If he stays back, take the floater or the pull-up. If he comes up, find the roller.", "If you speed up, you let your defender out of jail."] },
   { id: "jam", name: "Jam", aliases: [], studyTerm: "Jam", sources: [FIBA] },
   { id: "kick", name: "Kick", aliases: [], side: "offense", studyTerm: "Kick", gameTerm: "Kick", diagram: "kick" },
   { id: "knife", name: "Knife", aliases: [], side: "offense", studyTerm: "Knife", gameTerm: "Knife" },
