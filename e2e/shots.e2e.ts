@@ -14,10 +14,10 @@ const typeIn = async (page: import("@playwright/test").Page, label: string, amou
 test.describe("Shot tracker", () => {
   test("Today leads to it, and a new athlete sees zeros, not made-up numbers", async ({ page }) => {
     await fresh(page, "/playbook");
-    await page.getByRole("link", { name: /Log makes/ }).click();
+    await page.getByRole("link", { name: /Track your makes/ }).click();
     await expect(page).toHaveURL(/\/shots$/);
     await expect(page.getByRole("heading", { level: 1, name: "Makes." })).toBeVisible();
-    await expect(page.getByText(/No makes logged yet/)).toBeVisible();
+    await expect(page.getByText(/No makes tracked yet/)).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Training" }).locator('[aria-current="page"]')).toHaveText("Shots");
     // it has its own place in the menu, not just a card on Today
     await page.getByRole("navigation", { name: "Training" }).getByRole("link", { name: "Today" }).click();
@@ -28,7 +28,7 @@ test.describe("Shot tracker", () => {
   test("today's focus says why, and never reads as the whole workout", async ({ page }) => {
     await fresh(page, "/shots");
     await expect(page.getByText("Start with 25 free throws. That is part of your 150, not instead of it.")).toBeVisible();
-    await expect(page.getByText("No makes logged yet, so there is nothing to go on. Start with free throws.")).toBeVisible();
+    await expect(page.getByText("No makes tracked yet, so there is nothing to go on. Start with free throws.")).toBeVisible();
     await page.getByRole("button", { name: "Add 25 Free throws" }).click();
     await expect(page.getByText("Focus done. Keep going: 125 more to hit today's goal.")).toBeVisible();
   });
@@ -228,7 +228,7 @@ test.describe("Shot tracker", () => {
     await expect(chart.locator("table tbody tr")).toHaveCount(14); // the same numbers as a table
     // a new athlete sees no made-up bars
     await fresh(page, "/progress");
-    await expect(page.getByTestId("makes-chart").getByText(/No makes logged yet/)).toBeVisible();
+    await expect(page.getByTestId("makes-chart").getByText(/No makes tracked yet/)).toBeVisible();
   });
 
   test("fast taps are all counted", async ({ page }) => {
@@ -284,6 +284,13 @@ test.describe("Shot tracker", () => {
     await expect(mix.locator('[data-shot="rim"]')).toHaveText("0");
     await expect(mix).toContainText("Most made: Mid-range, 400 of 500.");
     await mix.getByRole("button", { name: "This month" }).click();
-    await expect(mix).toContainText("No makes logged this month yet.");
+    await expect(mix).toContainText("No makes tracked this month yet.");
+  });
+  test("the card on Shots shows the shooting badges the athlete has earned", async ({ page }) => {
+    await fresh(page, "/shots");
+    await expect(page.getByTestId("shots-badges")).toHaveCount(0); // nothing earned, nothing shown
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "b1", day: "2026-01-05", cat: "ft", n: 600, at: 1 }, { id: "b2", day: "2026-01-06", cat: "ft", n: 600, at: 2 }] } });
+    await expect(page.getByTestId("shots-card").getByTestId("shots-badges")).toBeVisible();
+    await expect(page.getByTestId("shots-badges")).toHaveAccessibleName(/^\d+ shooting badges earned/);
   });
 });

@@ -8,6 +8,7 @@ import { achievements, FAMILY_OF, titleFor, type Achievement } from "@/lib/achie
 import { loadProgress } from "@/lib/backup";
 import { addProfile, DEFAULT_LOOK, HAIRS, inApp, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
 import { shrinkLogo } from "@/lib/logo";
+import { featuredRaw, parseFeatured } from "@/lib/featured";
 import { loadMastery } from "@/lib/training";
 
 const HAIR_NAMES: Record<(typeof HAIRS)[number], string> = { fade: "Fade", short: "Short", curls: "Curls", afro: "Afro", braids: "Braids", locs: "Locs", bun: "Bun", ponytail: "Ponytail", long: "Long", bald: "Bald" };
@@ -43,12 +44,14 @@ export default function PlayerHub() {
   // the card's title and badges come from this athlete's own records, read on this device
   const [earned, setEarned] = useState<{ list: Achievement[]; title: string }>({ list: [], title: "" });
   const [logo, setLogo] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
   useEffect(() => {
     const id = window.setTimeout(() => {
       loadMastery();
       const p = loadProgress();
       setEarned({ list: achievements(p), title: titleFor(p) });
       setLogo(loadLogo());
+      setPicked(parseFeatured(featuredRaw()));
     }, 0);
     return () => window.clearTimeout(id);
   }, [raw]);
@@ -102,7 +105,7 @@ export default function PlayerHub() {
       {/* While the athlete designs their player the card stays on screen, just under the top bar,
           so every change shows without scrolling back up (Coach T, 2026-11-30). */}
       <div className={styling || edit ? "sticky top-12 z-30 -mx-2 mt-5 bg-btc-black px-2 pb-2 pt-2" : "mt-5"} data-testid="card-holder">
-        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} compact={styling || !!edit} />
+        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 45} logo={logo} featured={picked.flatMap((id) => earned.list.filter((a) => a.id === id && a.earned))} compact={styling || !!edit} />
         {/* Save rides along with the card, so it is always in reach while changes are made */}
         {styling || edit ? (
           <button type="button" onClick={saveAll} className={`mt-2 w-full ${main}`}>
@@ -255,7 +258,7 @@ export default function PlayerHub() {
                 ))}
             </ul>
           ) : (
-            <p className="mt-1 text-base text-btc-white/75">None yet. Log makes or play the IQ Game to earn your first one.</p>
+            <p className="mt-1 text-base text-btc-white/75">None yet. Track your makes or play the IQ Game to earn your first one.</p>
           )}
         </section>
       ) : null}

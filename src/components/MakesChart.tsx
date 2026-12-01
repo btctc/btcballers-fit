@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { accentFor } from "@/lib/colors";
+import { accentFor, brightOn } from "@/lib/colors";
 import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 import { career, dayKey, dayTotal, onShotsChange, parseShots, shiftDay, shotsRaw, totalsByDay } from "@/lib/shots";
 
@@ -24,6 +24,7 @@ export default function MakesChart() {
     const r = parseRegistry(profiles || null);
     return accentFor((r.profiles.find((p) => p.id === r.active) ?? r.profiles[0]).look ?? DEFAULT_LOOK);
   }, [profiles]);
+  const goalColor = brightOn(paint.accent);
   const [today, setToday] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => {
@@ -49,12 +50,12 @@ export default function MakesChart() {
           <div className="display text-5xl leading-none sm:text-6xl">{n(all.total)}</div>
         </div>
         <Link href="/shots" className="min-h-[2.75rem] content-center text-base font-semibold underline underline-offset-4 hover:text-btc-orange">
-          Log makes
+          Track your makes
         </Link>
       </div>
 
       {all.total === 0 ? (
-        <p className="mt-3 text-base text-btc-white/75">No makes logged yet. Log your makes in Shots and they show up here, day by day.</p>
+        <p className="mt-3 text-base text-btc-white/75">No makes tracked yet. Track your makes in Shots and they show up here, day by day.</p>
       ) : (
         <>
           <p className="mt-3 min-h-[1.5rem] text-sm text-btc-white/80" aria-live="polite">
@@ -69,10 +70,6 @@ export default function MakesChart() {
             )}
           </p>
           <div className="relative mt-2 h-36" aria-hidden="true">
-            {/* the daily goal: one thin line with its label, nothing louder than the data */}
-            <div className="absolute inset-x-0 border-t border-dashed border-white/30" style={{ bottom: `${(store.goal / top) * 100}%` }}>
-              <span className="absolute -top-4 right-0 text-[0.65rem] text-btc-white/60">goal {n(store.goal)}</span>
-            </div>
             <div className="absolute inset-0 flex items-end gap-[2px] border-b border-white/25">
               {rows.map((r) => (
                 <button
@@ -87,6 +84,14 @@ export default function MakesChart() {
                   <span className="w-full rounded-t-[4px] transition-opacity duration-150" style={{ height: `${(r.makes / top) * 100}%`, minHeight: r.makes > 0 ? 3 : 0, background: paint.accent, opacity: picked && picked !== r.day ? 0.45 : 1 }} />
                 </button>
               ))}
+            </div>
+            {/* Coach T, 2026-11-30: the daily goal is a bright dashed line on top of the bars, in a
+                color picked to stand out from the jersey color, with a dark edge so it shows on anything */}
+            <div className="pointer-events-none absolute inset-x-0 z-10" style={{ bottom: `${(store.goal / top) * 100}%` }} data-testid="goal-line">
+              <div className="h-0 border-t-[3px] border-dashed" style={{ borderColor: goalColor, filter: "drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #000)" }} />
+              <span className="absolute -top-5 right-0 bg-btc-black px-1 text-xs font-bold" style={{ color: goalColor }}>
+                goal {n(store.goal)}
+              </span>
             </div>
           </div>
           <div className="mt-1 flex justify-between text-[0.7rem] text-btc-white/60" aria-hidden="true">

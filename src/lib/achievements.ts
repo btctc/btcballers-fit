@@ -64,7 +64,7 @@ export function factsFrom(p: Progress): Facts {
 const n = (x: number) => x.toLocaleString("en-US");
 export const DEFS: Def[] = [
   // ---- Shooting ----
-  { id: "first-bucket", name: "First Bucket", group: "Shooting", how: "Log your first makes.", target: 1, have: (f) => f.total, tier: 1, icon: "ball" },
+  { id: "first-bucket", name: "First Bucket", group: "Shooting", how: "Track your first makes.", target: 1, have: (f) => f.total, tier: 1, icon: "ball" },
   // the career ladder. Coach T, 2026-11-30: enough rungs that there is always a next one.
   { id: "makes-1k", name: "1,000 Makes", group: "Shooting", how: "Make 1,000 shots in all.", target: 1000, have: (f) => f.total, tier: 1, icon: "stack" },
   { id: "makes-2-5k", name: "2,500 Makes", group: "Shooting", how: "Make 2,500 shots in all.", target: 2500, have: (f) => f.total, tier: 1, icon: "stack" },
@@ -97,15 +97,15 @@ export const DEFS: Def[] = [
   { id: "three-10k", name: "10,000 Threes", group: "Shooting", how: "Make 10,000 three-pointers.", target: 10_000, have: (f) => f.three, tier: 5, icon: "arc" },
   // ---- Consistency ----
   // Coach T, 2026-11-30: a days in a row badge. The longest run ever counts.
-  { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Log makes 3 days in a row.", target: 3, have: (f) => f.streak, tier: 1, icon: "standard" },
-  { id: "streak-7", name: "7 Days in a Row", group: "Consistency", how: "Log makes 7 days in a row.", target: 7, have: (f) => f.streak, tier: 1, icon: "standard" },
-  { id: "streak-14", name: "14 Days in a Row", group: "Consistency", how: "Log makes 14 days in a row.", target: 14, have: (f) => f.streak, tier: 2, icon: "standard" },
-  { id: "streak-30", name: "30 Days in a Row", group: "Consistency", how: "Log makes 30 days in a row.", target: 30, have: (f) => f.streak, tier: 3, icon: "standard" },
-  { id: "streak-60", name: "60 Days in a Row", group: "Consistency", how: "Log makes 60 days in a row.", target: 60, have: (f) => f.streak, tier: 4, icon: "standard" },
-  { id: "streak-100", name: "100 Days in a Row", group: "Consistency", how: "Log makes 100 days in a row.", target: 100, have: (f) => f.streak, tier: 5, icon: "standard" },
-  { id: "days-25", name: "25 Days of Work", group: "Consistency", how: "Log makes on 25 different days. They do not have to be in a row.", target: 25, have: (f) => f.days, tier: 1, icon: "journey" },
-  { id: "days-100", name: "100 Days of Work", group: "Consistency", how: "Log makes on 100 different days. They do not have to be in a row.", target: 100, have: (f) => f.days, tier: 3, icon: "journey" },
-  { id: "days-365", name: "365 Days of Work", group: "Consistency", how: "Log makes on 365 different days. They do not have to be in a row.", target: 365, have: (f) => f.days, tier: 5, icon: "journey" },
+  { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, have: (f) => f.streak, tier: 1, icon: "standard" },
+  { id: "streak-7", name: "7 Days in a Row", group: "Consistency", how: "Track makes 7 days in a row.", target: 7, have: (f) => f.streak, tier: 1, icon: "standard" },
+  { id: "streak-14", name: "14 Days in a Row", group: "Consistency", how: "Track makes 14 days in a row.", target: 14, have: (f) => f.streak, tier: 2, icon: "standard" },
+  { id: "streak-30", name: "30 Days in a Row", group: "Consistency", how: "Track makes 30 days in a row.", target: 30, have: (f) => f.streak, tier: 3, icon: "standard" },
+  { id: "streak-60", name: "60 Days in a Row", group: "Consistency", how: "Track makes 60 days in a row.", target: 60, have: (f) => f.streak, tier: 4, icon: "standard" },
+  { id: "streak-100", name: "100 Days in a Row", group: "Consistency", how: "Track makes 100 days in a row.", target: 100, have: (f) => f.streak, tier: 5, icon: "standard" },
+  { id: "days-25", name: "25 Days of Work", group: "Consistency", how: "Track makes on 25 different days. They do not have to be in a row.", target: 25, have: (f) => f.days, tier: 1, icon: "journey" },
+  { id: "days-100", name: "100 Days of Work", group: "Consistency", how: "Track makes on 100 different days. They do not have to be in a row.", target: 100, have: (f) => f.days, tier: 3, icon: "journey" },
+  { id: "days-365", name: "365 Days of Work", group: "Consistency", how: "Track makes on 365 different days. They do not have to be in a row.", target: 365, have: (f) => f.days, tier: 5, icon: "journey" },
   // ---- Knowledge ----
   { id: "terms-25", name: "Knows the Language", group: "Knowledge", how: "Learn 25 terms.", target: 25, have: (f) => f.learned, tier: 1, icon: "book" },
   { id: "terms-100", name: "Walking Playbook", group: "Knowledge", how: "Learn 100 terms.", target: 100, have: (f) => f.learned, tier: 3, icon: "playbook" },

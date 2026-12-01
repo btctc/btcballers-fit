@@ -25,7 +25,7 @@ describe("today's focus", () => {
   it("with no history says so and offers a starter, without inventing a weakness", () => {
     const f = suggestFocus(EMPTY_SHOTS, [], TODAY, NOW);
     expect(f).toMatchObject({ cat: "ft", makes: 25, from: "starter" });
-    expect(f.why).toMatch(/No makes logged yet/);
+    expect(f.why).toMatch(/No makes tracked yet/);
   });
   it("turns a read missed lately into reps of the shot that was the right answer", () => {
     const shot = LAB_SHOTS.find((x) => x.play === "pnr")!;
@@ -50,7 +50,7 @@ describe("today's focus", () => {
   });
   it("says when a kind of shot has never been logged", () => {
     const f = suggestFocus(add(EMPTY_SHOTS, "mid", 40, "2026-11-29"), [], TODAY, NOW);
-    expect(f.why).toMatch(/^You have not logged any /);
+    expect(f.why).toMatch(/^You have not tracked any /);
   });
   it("never suggests threes before the 5,000 unlock", () => {
     const stores = [EMPTY_SHOTS, fresh, add(EMPTY_SHOTS, "rim", 9000, "2026-11-01"), add(add(EMPTY_SHOTS, "mid", 4000, "2026-11-01"), "ft", 999, "2026-11-02")];

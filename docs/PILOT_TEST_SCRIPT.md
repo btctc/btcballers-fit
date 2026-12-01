@@ -56,7 +56,7 @@ Things only you can see. Tick what applies:
 
 Ask each athlete or parent these on day 7 and day 14. One line each.
 
-| Athlete | Day | Days trained this week | Days makes were logged | Check-ins done | Lost any progress? | Biggest complaint | Favorite part |
+| Athlete | Day | Days trained this week | Days makes were tracked | Check-ins done | Lost any progress? | Biggest complaint | Favorite part |
 |---|---|---|---|---|---|---|---|
 |  | 7 |  |  |  |  |  |  |
 |  | 14 |  |  |  |  |  |  |

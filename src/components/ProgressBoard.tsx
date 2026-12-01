@@ -47,7 +47,8 @@ function Row({ p, href, now }: { p: ConceptProgress; href?: string; now: number 
   );
 }
 
-export default function ProgressBoard({ canon }: { canon: Canon }) {
+// `children` sits just above the backup box: the badge collection goes there.
+export default function ProgressBoard({ canon, children }: { canon: Canon; children?: React.ReactNode }) {
   const raw = useSyncExternalStore(onReadsChange, readRaw, () => "[]");
   const [now] = useState(rightNow);
   const [confirming, setConfirming] = useState(false);
@@ -178,6 +179,8 @@ export default function ProgressBoard({ canon }: { canon: Canon }) {
       )}
 
       {/* outside the two views above, so its message stays put when a loaded backup fills the page */}
+      {/* Coach T, 2026-11-30: badges come before Changing devices */}
+      {children}
       <ProgressBackup hasProgress={!empty} />
       {empty ? null : (
         <>

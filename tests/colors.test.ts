@@ -46,3 +46,15 @@ describe("whatever two colors are picked", () => {
     }
   });
 });
+
+import { brightOn } from "@/lib/colors";
+describe("the goal line", () => {
+  it("is a bright color that stands out from the bars, whatever the jersey color", () => {
+    for (const fill of ["#F7931A", "#FFE600", "#00E5FF", "#FFFFFF", "#1B1B2B", "#22C55E", "#E63946"]) {
+      const c = brightOn(fill);
+      expect(contrast(c, fill), fill).toBeGreaterThanOrEqual(1.25);
+      expect(contrast(c, "#0A0A0A"), fill).toBeGreaterThanOrEqual(4.5);
+      expect(c.toLowerCase()).not.toBe(fill.toLowerCase());
+    }
+  });
+});

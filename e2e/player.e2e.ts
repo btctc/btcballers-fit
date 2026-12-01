@@ -48,7 +48,7 @@ test.describe("My Player", () => {
 
     // the new athlete logs makes
     await page.goto("/shots");
-    await expect(page.getByText(/No makes logged yet/)).toBeVisible();
+    await expect(page.getByText(/No makes tracked yet/)).toBeVisible();
     await page.getByRole("button", { name: "Add 25 Free throws" }).click();
     await expect(page.getByText("125 to go")).toBeVisible();
     await page.goto("/study/drop");
@@ -69,7 +69,7 @@ test.describe("My Player", () => {
     await expect(page).toHaveURL(/\/playbook$/);
     await expect(chip(page)).toContainText("Player 1");
     await page.goto("/shots");
-    await expect(page.getByText(/No makes logged yet/)).toHaveCount(0);
+    await expect(page.getByText(/No makes tracked yet/)).toHaveCount(0);
     await page.goto("/study/drop");
     await expect(page.getByText(/2 of 3 right\./)).toBeVisible();
   });
@@ -263,5 +263,20 @@ test.describe("My Player", () => {
     await fresh(page, "/progress");
     await page.getByText("What is a badge?").click();
     await expect(page.getByText(/It turns on by itself when you get there\./)).toBeVisible();
+  });
+
+  test("an athlete picks up to three earned badges for the player card", async ({ page }) => {
+    await fresh(page, "/progress", { ...firstAthlete, "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "s1", day: "2026-01-05", cat: "ft", n: 2600, at: 1 }, { id: "s2", day: "2026-01-06", cat: "ft", n: 100, at: 2 }, { id: "s3", day: "2026-01-07", cat: "ft", n: 100, at: 3 }] } });
+    for (const name of ["First Bucket", "1,000 Makes", "Charity Stripe"]) await page.getByRole("button", { name: `Put ${name} on my card` }).click();
+    await expect(page.getByTestId("featured-note")).toContainText("3 of 3 picked");
+    await expect(page.getByRole("button", { name: "Put 2,500 Makes on my card" })).toBeDisabled(); // three is the limit
+    await expect(page.getByRole("button", { name: /^Put 25,000 Makes/ })).toHaveCount(0); // not earned, so it cannot be picked
+    await expect(page.getByTestId("card-badges").locator("li")).toHaveCount(3);
+    await page.goto("/player");
+    await expect(page.getByTestId("player-card").getByTestId("card-badges").locator("li")).toHaveCount(3);
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-featured-v1"))).toBe(JSON.stringify(["first-bucket", "makes-1k", "charity-stripe"]));
+    await page.goto("/progress");
+    await page.getByRole("button", { name: "Take Charity Stripe off my card" }).click();
+    await expect(page.getByTestId("featured-note")).toContainText("2 of 3 picked");
   });
 });

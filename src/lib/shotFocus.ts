@@ -55,7 +55,7 @@ export function suggestFocus(shots: ShotStore, reads: ReadRecord[], today: strin
   if (missed) return { cat: missed.s.cat, makes, why: `You missed the read against ${missed.s.coverage} in the Lab. The best play there is ${ONE[missed.s.cat]}. Rep it.`, from: "read" };
 
   // 2. Nothing logged at all: say so, and start simple.
-  if (all.total === 0) return { cat: "ft", makes, why: "No makes logged yet, so there is nothing to go on. Start with free throws.", from: "starter" };
+  if (all.total === 0) return { cat: "ft", makes, why: "No makes tracked yet, so there is nothing to go on. Start with free throws.", from: "starter" };
 
   // 3. The category they have left alone the longest.
   const idle = SHOT_CATS.filter((c) => open(c.id)).map((c) => {
@@ -64,7 +64,7 @@ export function suggestFocus(shots: ShotStore, reads: ReadRecord[], today: strin
     return { cat: c.id, days, never: all[c.id] === 0 };
   });
   const worst = idle.sort((a, b) => Number(b.never) - Number(a.never) || b.days - a.days)[0];
-  if (worst.never) return { cat: worst.cat, makes, why: `You have not logged any ${label(worst.cat)} yet.`, from: "neglected" };
+  if (worst.never) return { cat: worst.cat, makes, why: `You have not tracked any ${label(worst.cat)} yet.`, from: "neglected" };
   if (worst.days >= NEGLECT_DAYS) return { cat: worst.cat, makes, why: `No ${label(worst.cat)} in ${worst.days} days.`, from: "neglected" };
 
   // 4. Everything is fresh: keep building toward the line, or the weakest total after it.

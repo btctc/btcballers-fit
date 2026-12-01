@@ -25,7 +25,7 @@ export default function MakesToday() {
         </span>
       </span>
       <span className="inline-flex min-h-[2.75rem] shrink-0 items-center border border-white/30 px-4 font-semibold transition-colors duration-150 group-hover:border-btc-orange group-hover:text-btc-orange">
-        Log makes <span aria-hidden="true" className="ml-1">→</span>
+        Track your makes <span aria-hidden="true" className="ml-1">→</span>
       </span>
     </Link>
   );

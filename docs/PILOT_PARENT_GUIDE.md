@@ -5,7 +5,7 @@ Thank you for helping test BTC Ballers IQ. It is basketball IQ training from Coa
 ## What we are asking
 
 - Train about 10 minutes a day, 5 days a week.
-- Log your makes in Shots after you shoot.
+- Track your makes in Shots after you shoot.
 - Tell Coach T what was confusing, boring, broken or too easy. That is the most useful thing you can give us.
 
 ## Getting started (about 3 minutes)

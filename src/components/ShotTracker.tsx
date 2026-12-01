@@ -3,7 +3,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import BadgeIcon from "@/components/BadgeIcon";
 import MakesCalendar from "@/components/MakesCalendar";
+import { achievements, FAMILY_OF, type Achievement } from "@/lib/achievements";
+import { loadProgress } from "@/lib/backup";
 import ShotMix from "@/components/ShotMix";
 import { accentFor, nearestVisible } from "@/lib/colors";
 import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
@@ -93,6 +96,13 @@ export default function ShotTracker() {
     setDay(d);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  // Coach T, 2026-11-30: the card on this page shows the shooting badges the athlete has earned.
+  // The four hardest ones show, and the count links to the rest.
+  const [shotBadges, setShotBadges] = useState<Achievement[]>([]);
+  useEffect(() => {
+    const id = window.setTimeout(() => setShotBadges(achievements(loadProgress()).filter((a) => a.earned && (a.group === "Shooting" || a.group === "Consistency"))), 0);
+    return () => window.clearTimeout(id);
+  }, [raw, profiles]);
   const [fixing, setFixing] = useState<ShotCat | null>(null); // the shot whose total is being corrected
   const picker = useRef<HTMLInputElement>(null);
 
@@ -150,7 +160,7 @@ export default function ShotTracker() {
   const pep =
     day !== today
       ? total
-        ? "Logged. Every make counts."
+        ? "Tracked. Every make counts."
         : "Fill in this day so nothing gets lost."
       : !total
         ? "Get your first make on the board today."
@@ -200,6 +210,19 @@ export default function ShotTracker() {
           </div>
           <h1 className="display text-2xl leading-none sm:text-4xl md:text-5xl">Makes.</h1>
         </div>
+        {shotBadges.length ? (
+          <Link href="/progress#badges" className="flex shrink-0 items-center gap-1 self-center" aria-label={`${shotBadges.length} shooting badges earned. See them all.`} data-testid="shots-badges">
+            {[...shotBadges]
+              .sort((a, b) => b.tier - a.tier)
+              .slice(0, 4)
+              .map((a, i) => (
+                <span key={a.id} title={a.name} className={i > 1 ? "max-sm:hidden" : ""}>
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : ""} simple className="h-9 w-9 sm:h-12 sm:w-12" />
+                </span>
+              ))}
+            {shotBadges.length > 4 ? <span className="mono text-xs font-bold text-btc-black/75 max-sm:hidden">+{shotBadges.length - 4}</span> : null}
+          </Link>
+        ) : null}
         <div className="shrink-0 self-center text-right leading-tight">
           <div className="mono text-2xl font-bold">{run}</div>
           <div className="text-xs text-btc-black/70">{run === 1 ? "day in a row" : "days in a row"}</div>

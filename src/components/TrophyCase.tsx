@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
 import { FAMILY_OF, GROUPS, nextUp, TIER_NAMES, type Achievement } from "@/lib/achievements";
-import { device } from "@/lib/device";
+import { device, onProfileChange } from "@/lib/device";
+import { featuredRaw, MAX_FEATURED, parseFeatured, saveFeatured, toggleFeatured } from "@/lib/featured";
 
 const n = (x: number) => x.toLocaleString("en-US");
 // what goes on a number badge: 1K, 10K, 25K
@@ -26,6 +27,10 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
   const have = list.filter((a) => a.earned);
   const next = nextUp(list);
   const [fresh, setFresh] = useState<string[]>([]);
+  // the three badges picked for the player card. Only an earned badge can be picked.
+  const pickedRaw = useSyncExternalStore(onProfileChange, featuredRaw, () => "");
+  const picked = useMemo(() => parseFeatured(pickedRaw).filter((id) => list.some((a) => a.id === id && a.earned)), [pickedRaw, list]);
+  const full = picked.length >= MAX_FEATURED;
   const earnedIds = have.map((a) => a.id).join(",");
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -46,6 +51,9 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
           <span className="mono text-xl font-bold text-btc-orange" data-testid="badges-have">{have.length}</span> of {list.length} collected
         </p>
       </div>
+      <p className="mt-1 text-base text-btc-white/85" data-testid="featured-note" aria-live="polite">
+        Pick up to {MAX_FEATURED} earned badges to show on your player card. <span className="mono font-bold text-btc-orange">{picked.length}</span> of {MAX_FEATURED} picked.{full ? " Take one off to pick another." : ""}
+      </p>
       <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
         <div className="h-full bg-btc-orange" style={{ width: `${(have.length / Math.max(1, list.length)) * 100}%` }} />
       </div>
@@ -76,10 +84,22 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
               {mine.map((a) => (
                 <li key={a.id} className={`relative flex flex-col items-center border p-3 text-center ${a.earned ? "border-btc-orange/70 bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
-                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
                   <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? `${TIER_NAMES[a.tier]} · Earned` : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
+                  {a.earned ? (
+                    <button
+                      type="button"
+                      aria-pressed={picked.includes(a.id)}
+                      disabled={full && !picked.includes(a.id)}
+                      onClick={() => saveFeatured(toggleFeatured(picked, a.id))}
+                      className={`mt-2 min-h-[2.75rem] w-full border px-2 text-sm font-semibold transition-colors duration-150 disabled:opacity-40 ${picked.includes(a.id) ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/30 hover:border-btc-orange hover:text-btc-orange"}`}
+                      aria-label={picked.includes(a.id) ? `Take ${a.name} off my card` : `Put ${a.name} on my card`}
+                    >
+                      {picked.includes(a.id) ? "On my card ✓" : "Put on my card"}
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -92,10 +112,10 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
         <p className="mt-2 text-base leading-relaxed text-btc-white/85">A badge is an award for real work. You earn one when you reach a number, like 500 free throws made or 25 terms learned.</p>
         <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-btc-white/85">
           <li>
-            <span className="font-semibold text-btc-orange">Shooting</span> badges come from the makes you log in Shots.
+            <span className="font-semibold text-btc-orange">Shooting</span> badges come from the makes you track in Shots.
           </li>
           <li>
-            <span className="font-semibold text-btc-orange">Consistency</span> badges come from the days you log makes. Your longest run of days in a row counts, so a rest day never takes a badge away.
+            <span className="font-semibold text-btc-orange">Consistency</span> badges come from the days you track makes. Your longest run of days in a row counts, so a rest day never takes a badge away.
           </li>
           <li>
             <span className="font-semibold text-btc-orange">Knowledge</span> badges come from terms you get right in the IQ Game.

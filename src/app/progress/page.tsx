@@ -31,8 +31,9 @@ export default function Page() {
         <MyCard />
         <MakesChart />
       </div>
-      <ProgressBoard canon={canon} />
-      <MyBadges />
+      <ProgressBoard canon={canon}>
+        <MyBadges />
+      </ProgressBoard>
     </div>
   );
 }

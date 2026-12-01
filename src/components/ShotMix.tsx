@@ -76,7 +76,7 @@ export default function ShotMix({ store, today }: { store: ShotStore; today: str
       </svg>
       <p className="mt-1 text-center text-base text-btc-white/85" aria-live="polite">
         {total === 0 ? (
-          span === "all" ? "Log some makes and your shape shows up here." : "No makes logged this month yet."
+          span === "all" ? "Track some makes and your shape shows up here." : "No makes tracked this month yet."
         ) : most.length === 1 ? (
           <>
             Most made: <span className="font-semibold text-[var(--accent)]">{most[0].name}</span>, {n(top)} of {n(total)}. The outside line is {n(top)} makes.

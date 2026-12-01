@@ -47,4 +47,8 @@ export function accentFor(look: { c1: string; c2: string }): { accent: string; i
 
 // The jersey as it is drawn: the trim and number in the athlete's trim color, or the nearest
 // shade of it that shows up on the jersey.
+// A bright line that can be seen on the dark page and on top of bars in `fill`.
+// Coach T, 2026-11-30: the daily goal line has to be seen whatever the jersey color is.
+const BRIGHTS = ["#FFE600", "#00E5FF", "#FF4FD8", "#FFFFFF"];
+export const brightOn = (fill: string) => BRIGHTS.reduce((best, c) => (contrast(c, fill) > contrast(best, fill) ? c : best));
 export const trimOn = (look: { c1: string; c2: string }, need = 3) => nearestVisible(look.c2, look.c1, need);
