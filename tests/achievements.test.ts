@@ -101,7 +101,7 @@ describe("read badges", () => {
 describe("the collection", () => {
   it("every badge has a tier and a picture, and the makes ladder goes past 10,000", () => {
     for (const d of DEFS) {
-      expect([1, 2, 3, 4], d.id).toContain(d.tier);
+      expect([1, 2, 3, 4, 5], d.id).toContain(d.tier);
       expect(d.icon.length, d.id).toBeGreaterThan(2);
     }
     const p = { ...none, shots: makes(makes(none.shots, "mid", 13_000), "mid", 13_000, "2026-11-29") }; // a day tops out at 20,000

@@ -1,26 +1,54 @@
-import type { Group, Icon, Tier } from "@/lib/achievements";
+import type { Family, Icon, Tier } from "@/lib/achievements";
 
-// A badge is an insignia, like a patch an athlete earns, not a sticker.
-// Coach T, 2026-11-30: each family has its own shape, so you can tell them apart at a glance.
-//   Shooting: a round medal. Knowledge: a shield. Reads: a hexagon.
-// The metal is the tier: bronze, silver, gold, diamond. The edge fills as the athlete gets
-// closer, and the whole badge turns to metal when it is earned.
+// The BTC Ballers IQ badge renderer. One component draws every badge from five separate parts:
+//   family  the outside shape (medal, shield, hex, diamond, medallion, crest)
+//   icon    the picture in the middle
+//   tier    the metal, and how much detail the badge carries (bronze to diamond)
+//   state   locked, progress, earned or featured
+//   share   how far along, 0 to 1, drawn on the edge while it is in progress
+// STATUS: concept artwork for Coach T's review (2026-11-30). Not final production art.
 // These are our own drawings. No league, team or brand artwork.
-const METAL: Record<Tier, { hi: string; rim: string; lo: string; face: string; ink: string }> = {
-  1: { hi: "#F0B27A", rim: "#CD7F32", lo: "#7A4517", face: "#2E1B0A", ink: "#FFD9A8" },
-  2: { hi: "#FFFFFF", rim: "#C9D1D9", lo: "#6E7A86", face: "#1F262D", ink: "#F4F7FA" },
-  3: { hi: "#FFE58A", rim: "#F5B301", lo: "#8A6100", face: "#2E2200", ink: "#FFE9A6" },
-  4: { hi: "#E3F8FF", rim: "#7FDBFF", lo: "#1B6E94", face: "#06202E", ink: "#E3F8FF" },
-};
-// the outside edge and the inside line of each family's shape
-const SHAPES: Record<Group, { out: string; inn: string }> = {
-  Shooting: { out: "M50 5a45 45 0 1 1 0 90a45 45 0 1 1 0-90z", inn: "M50 13a37 37 0 1 1 0 74a37 37 0 1 1 0-74z" },
-  Knowledge: { out: "M50 4L90 16V50C90 73 73 88 50 97C27 88 10 73 10 50V16z", inn: "M50 12L83 22V50C83 68 69 81 50 89C31 81 17 68 17 50V22z" },
-  Reads: { out: "M50 4L90 27V73L50 96L10 73V27z", inn: "M50 12L83 31V69L50 88L17 69V31z" },
-};
+export type BadgeState = "locked" | "progress" | "earned" | "featured";
 
-function Glyph({ icon, label }: { icon: Icon; label: string }) {
-  const s = { fill: "none", stroke: "currentColor", strokeWidth: 4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const METAL: Record<Tier, { hi: string; mid: string; lo: string; ink: string }> = {
+  1: { hi: "#E9A46A", mid: "#B8692A", lo: "#5E3310", ink: "#F6C99A" },
+  2: { hi: "#F4F6F8", mid: "#AEB7C0", lo: "#57616B", ink: "#EEF1F4" },
+  3: { hi: "#FFE38A", mid: "#E0A100", lo: "#7A5600", ink: "#FFE08A" },
+  4: { hi: "#FFFFFF", mid: "#CFE0E6", lo: "#6F8791", ink: "#F2FAFC" },
+  5: { hi: "#F0FCFF", mid: "#8FE3FF", lo: "#1D7FA8", ink: "#DDF7FF" },
+};
+const ORANGE = "#F7931A";
+
+// a many-pointed seal for the honor medallion
+const seal = (points: number, out: number, inn: number) =>
+  `M${Array.from({ length: points * 2 }, (_, i) => {
+    const r = i % 2 ? inn : out;
+    const a = (Math.PI * i) / points - Math.PI / 2;
+    return `${(60 + Math.cos(a) * r).toFixed(1)} ${(60 + Math.sin(a) * r).toFixed(1)}`;
+  }).join("L")}Z`;
+
+// Every shape is drawn on the same 120 by 120 board, centered on 60,60.
+export const SHAPES: Record<Family, string> = {
+  medal: "M60 6a54 54 0 1 1 0 108a54 54 0 1 1 0-108z",
+  shield: "M60 5L108 19V58C108 87 88 105 60 116C32 105 12 87 12 58V19Z",
+  hex: "M60 4L108.5 32V88L60 116L11.5 88V32Z",
+  diamond: "M60 3L108 48L114 60L108 72L60 117L12 72L6 60L12 48Z",
+  medallion: seal(16, 56, 50),
+  crest: "M60 12L74 5L88 12H106V56C106 87 87 105 60 117C33 105 14 87 14 56V12H32L46 5Z",
+};
+// where the four studs sit on each shape's band
+const STUDS: Record<Family, [number, number][]> = {
+  medal: [[24, 24], [96, 24], [24, 96], [96, 96]],
+  medallion: [[60, 10], [110, 60], [60, 110], [10, 60]],
+  shield: [[60, 11], [103, 40], [17, 40], [60, 109]],
+  hex: [[60, 10], [103, 60], [17, 60], [60, 110]],
+  diamond: [[60, 11], [105, 60], [15, 60], [60, 109]],
+  crest: [[60, 13], [101, 36], [19, 36], [60, 110]],
+};
+const scaled = (k: number) => `translate(60 60) scale(${k}) translate(-60 -60)`;
+
+function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: number }) {
+  const s = { fill: "none", stroke: "currentColor", strokeWidth: weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (icon) {
     case "ball":
       return (
@@ -114,39 +142,158 @@ function Glyph({ icon, label }: { icon: Icon; label: string }) {
       );
     case "shield":
       return <path {...s} d="M50 26l20 7v14c0 13-8 21-20 27-12-6-20-14-20-27V33zM41 50l7 7 12-13" />;
+    case "floater": // a high, soft shot over the big
+      return (
+        <g {...s}>
+          <path d="M30 68c4-30 28-38 38-14" strokeDasharray="1 7" />
+          <circle cx="49" cy="33" r="5" fill="currentColor" />
+          <ellipse cx="68" cy="60" rx="9" ry="3" />
+          <path d="M61 62l3 9M75 62l-3 9" />
+        </g>
+      );
+    case "midrange": // the lane, the elbows and the spot between them
+      return (
+        <g {...s}>
+          <path d="M36 72V46h28v26M36 46a14 14 0 0 1 28 0" />
+          <circle cx="36" cy="46" r="3.5" fill="currentColor" />
+          <circle cx="64" cy="46" r="3.5" fill="currentColor" />
+        </g>
+      );
+    case "general": // a court with a play drawn on it
+      return (
+        <g {...s}>
+          <rect x="28" y="30" width="44" height="40" rx="2" />
+          <path d="M36 58l6 6M42 58l-6 6M46 56c7-2 11-6 13-12M59 44l-6 1M59 44l1 6" />
+          <circle cx="63" cy="38" r="3" />
+        </g>
+      );
+    case "defense":
+      return <path {...s} d="M50 27l19 6v14c0 12-7 20-19 26-12-6-19-14-19-26V33zM40 45h20M43 54h14" />;
+    case "vision": // an eye, and the passing lanes it sees
+      return (
+        <g {...s}>
+          <path d="M27 44c8-11 15-14 23-14s15 3 23 14c-8 11-15 14-23 14s-15-3-23-14z" />
+          <circle cx="50" cy="44" r="6" fill="currentColor" />
+          <path d="M50 64v9M40 63l-6 8M60 63l6 8" />
+        </g>
+      );
+    case "react": // one read, two answers
+      return <path {...s} d="M50 73V56M50 56c0-11-14-8-14-22M50 56c0-11 14-8 14-22M31 38l5-6 6 5M69 38l-5-6-6 5" />;
+    case "separation": // a hard step one way, then space the other way
+      return (
+        <g {...s}>
+          <path d="M32 70l13-13-8-9 19-17M56 31h-9M56 31v9" />
+          <circle cx="66" cy="62" r="5" />
+        </g>
+      );
+    case "standard": // the same work, every time
+      return <path {...s} d="M33 71V47M44 71V47M56 71V47M67 71V47M28 40h44" />;
+    case "journey": // steps up, and a flag at the top
+      return <path {...s} d="M27 71h12V61h12V51h12V41h10M73 41V27l-9 4 9 4" />;
+    case "complete": // every part of the game, one whole
+      return (
+        <g {...s}>
+          <circle cx="50" cy="50" r="21" />
+          <path d="M50 29v42M29 50h42" />
+          <circle cx="40" cy="40" r="2.5" fill="currentColor" />
+          <circle cx="60" cy="40" r="2.5" fill="currentColor" />
+          <circle cx="40" cy="60" r="2.5" fill="currentColor" />
+          <circle cx="60" cy="60" r="2.5" fill="currentColor" />
+        </g>
+      );
+    case "crown":
+      return <path {...s} d="M33 64l-5-24 13 10 9-17 9 17 13-10-5 24zM35 71h30" />;
   }
 }
 
-export default function BadgeIcon({ icon, tier, group, earned, share, label = "", className = "" }: { icon: Icon; tier: Tier; group: Group; earned: boolean; share: number; label?: string; className?: string }) {
+export default function BadgeIcon({
+  family,
+  icon,
+  tier,
+  state,
+  share = 0,
+  label = "",
+  banner = "",
+  simple = false,
+  className = "",
+}: {
+  family: Family;
+  icon: Icon;
+  tier: Tier;
+  state: BadgeState;
+  share?: number;
+  label?: string;
+  banner?: string; // a ribbon across the bottom, for signature badges only
+  simple?: boolean; // the small version: the shape, the metal and the picture, nothing else
+  className?: string;
+}) {
   const m = METAL[tier];
-  const s = SHAPES[group];
+  const d = SHAPES[family];
+  const on = state === "earned" || state === "featured";
   const done = Math.max(0, Math.min(1, share)) * 100;
-  const metal = `badge-metal-${tier}`;
+  const id = `bdg-${tier}`;
+  const line = on ? m.hi : "rgb(255 255 255 / 0.22)";
   return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+    <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={m.hi} />
-          <stop offset="0.45" stopColor={m.rim} />
+          <stop offset="0.5" stopColor={m.mid} />
           <stop offset="1" stopColor={m.lo} />
         </linearGradient>
+        <linearGradient id={`${id}-face`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1C1C1C" />
+          <stop offset="1" stopColor="#060606" />
+        </linearGradient>
       </defs>
-      {earned ? (
+      {/* the band: metal when earned, dark when not */}
+      <path d={d} fill={on ? `url(#${id})` : "#1A1A1A"} stroke={on ? m.lo : "rgb(255 255 255 / 0.18)"} strokeWidth="1.5" strokeLinejoin="round" />
+      {state === "progress" ? <path d={d} fill="none" stroke={m.mid} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" pathLength={100} strokeDasharray={`${done} 100`} transform={scaled(0.955)} /> : null}
+      {/* the black face, where the picture sits */}
+      <path d={d} fill={`url(#${id}-face)`} stroke={line} strokeOpacity={on ? 0.7 : 1} strokeWidth="1" strokeLinejoin="round" transform={scaled(0.84)} />
+      {simple ? null : (
         <>
-          <path d={s.out} fill={`url(#${metal})`} />
-          <path d={s.inn} fill={m.face} stroke={m.hi} strokeOpacity="0.55" strokeWidth="1" />
-        </>
-      ) : (
-        <>
-          {/* not earned yet: a dark blank, with the edge lit as far as the athlete has come */}
-          <path d={s.out} fill="#161616" stroke="rgb(255 255 255 / 0.16)" strokeWidth="4" strokeLinejoin="round" />
-          <path d={s.out} fill="none" stroke={m.rim} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" pathLength={100} strokeDasharray={`${done} 100`} />
-          <path d={s.inn} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="1" />
+          {/* silver and up: an engraved inner line */}
+          {tier >= 2 ? <path d={d} fill="none" stroke={line} strokeOpacity="0.45" strokeWidth="0.8" strokeLinejoin="round" transform={scaled(0.76)} /> : null}
+          {/* gold and up: engraved ticks around the band */}
+          {tier >= 3 ? <path d={d} fill="none" stroke={on ? m.lo : "rgb(255 255 255 / 0.2)"} strokeWidth="3" strokeDasharray="1 4" transform={scaled(0.92)} /> : null}
+          {/* platinum and up: four studs on the band */}
+          {tier >= 4
+            ? STUDS[family].map(([sx, sy]) =>
+                tier === 5 ? (
+                  <path key={`${sx}-${sy}`} d={`M${sx} ${sy - 4.2}l3 4.2-3 4.2-3-4.2z`} fill={on ? "#FFFFFF" : "#555"} stroke={on ? m.lo : "none"} strokeWidth="0.6" />
+                ) : (
+                  <circle key={`${sx}-${sy}`} cx={sx} cy={sy} r="2.3" fill={on ? m.hi : "#555"} stroke={on ? m.lo : "none"} strokeWidth="0.6" />
+                ),
+              )
+            : null}
+          {/* diamond: cut facets across the face */}
+          {tier === 5 && on ? (
+            <g transform={scaled(0.84)} opacity="0.1" style={{ mixBlendMode: "screen" }}>
+              <clipPath id={`${id}-clip-${family}`}>
+                <path d={d} />
+              </clipPath>
+              <g clipPath={`url(#${id}-clip-${family})`} fill="#FFFFFF">
+                <path d="M0 0L60 60L0 120Z" />
+                <path d="M120 0L60 60L88 0Z" />
+              </g>
+            </g>
+          ) : null}
         </>
       )}
-      <g style={{ color: earned ? m.ink : "rgb(255 255 255 / 0.38)" }}>
-        <Glyph icon={icon} label={label} />
+      {/* featured: the BTC orange keyline */}
+      {state === "featured" ? <path d={d} fill="none" stroke={ORANGE} strokeWidth="2.5" strokeLinejoin="round" transform={scaled(1.03)} /> : null}
+      <g transform="translate(10 10)" style={{ color: on ? m.ink : state === "progress" ? "rgb(255 255 255 / 0.55)" : "rgb(255 255 255 / 0.3)" }}>
+        <Glyph icon={icon} label={label} weight={simple ? 5.5 : 3.6} />
       </g>
+      {banner && !simple ? (
+        <g>
+          <path d="M14 84h92l-7 9 7 9H14l7-9z" fill={on ? ORANGE : "#333"} stroke="#0A0A0A" strokeWidth="1" />
+          <text x="60" y="96.2" textAnchor="middle" fontSize="8" fontWeight="800" letterSpacing="0.6" fill="#0A0A0A">
+            {banner}
+          </text>
+        </g>
+      ) : null}
     </svg>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
-import { nextUp, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
+import { FAMILY_OF, nextUp, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
 import { device } from "@/lib/device";
 
 const GROUPS: Group[] = ["Shooting", "Knowledge", "Reads"];
@@ -53,7 +53,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
 
       {next ? (
         <div className="mt-3 flex items-center gap-3 border-2 border-btc-orange bg-btc-orange/10 p-3" data-testid="next-badge">
-          <BadgeIcon icon={next.icon} tier={next.tier} group={next.group} earned={false} share={next.have / next.target} label={short(next)} className="h-16 w-16 shrink-0" />
+          <BadgeIcon family={FAMILY_OF[next.group]} icon={next.icon} tier={next.tier} state="progress" share={next.have / next.target} label={short(next)} className="h-16 w-16 shrink-0" />
           <div className="min-w-0">
             <div className="label text-btc-orange">Next badge</div>
             <div className="text-lg font-semibold leading-tight">{next.name}</div>
@@ -77,9 +77,9 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
               {mine.map((a) => (
                 <li key={a.id} className={`relative flex flex-col items-center border p-3 text-center ${a.earned ? "border-btc-orange/70 bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
-                  <BadgeIcon icon={a.icon} tier={a.tier} group={a.group} earned={a.earned} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
-                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? `${TIER_NAMES[a.tier]} · Earned` : `${n(a.have)} / ${n(a.target)}`}</span>
+                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? `${TIER_NAMES[a.tier]} · Earned` : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
                 </li>
               ))}
@@ -103,7 +103,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
           </li>
           <li>Each family has its own shape: a medal for Shooting, a shield for Knowledge, a hexagon for Reads.</li>
           <li>The edge of a badge lights up as you get closer. It turns on by itself when you get there.</li>
-          <li>The color is how hard it was: Bronze, Silver, Gold, then Diamond.</li>
+          <li>The metal is how hard it was: Bronze, Silver, Gold, Platinum, then Diamond.</li>
           <li>Badges come from your real record. Fix a wrong number and the badge can go back.</li>
           <li>Nothing is given for just opening the app. You earn every one.</li>
         </ul>

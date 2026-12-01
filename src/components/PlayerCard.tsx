@@ -22,8 +22,8 @@ export default function PlayerCard({ me, title, badges, of, logo, compact = fals
             </div>
           )}
         </div>
-        {/* Coach T, 2026-11-30: the logo is big. There is plenty of room on the card for it. */}
-        {logo ? <img src={logo} alt="Team logo" className={`shrink-0 self-center object-contain ${compact ? "h-16 w-16 sm:h-28 sm:w-28" : "h-[4.5rem] w-[4.5rem] sm:h-40 sm:w-40"}`} /> : null}
+        {/* Coach T, 2026-11-30: a bigger logo, but always whole, with room around it. */}
+        {logo ? <img src={logo} alt="Team logo" className={`shrink-0 self-center object-contain ${compact ? "mb-2 h-12 w-12 sm:h-20 sm:w-20" : "mb-3 h-16 w-16 sm:h-28 sm:w-28"}`} /> : null}
       </div>
     </div>
   );

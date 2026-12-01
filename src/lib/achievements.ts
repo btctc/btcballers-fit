@@ -21,10 +21,14 @@ import { career, roadTo3, totalsByDay, dayTotal, UNLOCK_AT } from "@/lib/shots";
 import { succeeded } from "@/lib/training";
 
 export type Group = "Shooting" | "Knowledge" | "Reads";
-// A tier is how hard the badge is: 1 bronze, 2 silver, 3 gold, 4 diamond. It sets the color of
-// the badge. An icon is the picture on it, drawn in BadgeIcon.
-export type Tier = 1 | 2 | 3 | 4;
-export type Icon = "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
+// A tier is how hard the badge is: 1 bronze, 2 silver, 3 gold, 4 platinum, 5 diamond. It sets
+// the metal and how much detail the badge carries. An icon is the picture on it, drawn in
+// BadgeIcon. Tiers are not the Rookie-to-Coach learning ranks. Those stay their own thing.
+export type Tier = 1 | 2 | 3 | 4 | 5;
+// The shape of a badge says which family it belongs to, so it never depends on color alone.
+export type Family = "medal" | "shield" | "hex" | "diamond" | "medallion" | "crest";
+export const FAMILY_OF: Record<Group, Family> = { Shooting: "medal", Knowledge: "shield", Reads: "hex" };
+export type Icon = "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
 export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon };
 
 // The IQ Game ladder, bottom to top. Three stars on a level is a clean run.
@@ -65,7 +69,7 @@ export const DEFS: Def[] = [
   // Coach T, 2026-11-30: an athlete is already past 10,000, so the ladder keeps going.
   { id: "makes-25k", name: "25,000 Makes", group: "Shooting", how: "Make 25,000 shots in all.", target: 25_000, have: (f) => f.total, tier: 3, icon: "stack" },
   { id: "makes-50k", name: "50,000 Makes", group: "Shooting", how: "Make 50,000 shots in all.", target: 50_000, have: (f) => f.total, tier: 4, icon: "stack" },
-  { id: "makes-100k", name: "100,000 Makes", group: "Shooting", how: "Make 100,000 shots in all.", target: 100_000, have: (f) => f.total, tier: 4, icon: "stack" },
+  { id: "makes-100k", name: "100,000 Makes", group: "Shooting", how: "Make 100,000 shots in all.", target: 100_000, have: (f) => f.total, tier: 5, icon: "stack" },
   { id: "charity-stripe", name: "Charity Stripe", group: "Shooting", how: "Make 500 free throws.", target: 500, have: (f) => f.ft, tier: 1, icon: "line" },
   { id: "mid-range-1k", name: "Mid-Range Game", group: "Shooting", how: "Make 1,000 mid-range shots.", target: 1000, have: (f) => f.mid, tier: 2, icon: "elbow" },
   { id: "finisher", name: "Finisher", group: "Shooting", how: "Make 500 layups, rim finishes and floaters.", target: 500, have: (f) => f.finish, tier: 1, icon: "rim" },
@@ -107,4 +111,4 @@ export function nextUp(list: Achievement[]): Achievement | null {
   const open = list.filter((a) => !a.earned);
   return open.length ? open.reduce((best, a) => (a.have / a.target > best.have / best.target ? a : best)) : null;
 }
-export const TIER_NAMES: Record<Tier, string> = { 1: "Bronze", 2: "Silver", 3: "Gold", 4: "Diamond" };
+export const TIER_NAMES: Record<Tier, string> = { 1: "Bronze", 2: "Silver", 3: "Gold", 4: "Platinum", 5: "Diamond" };

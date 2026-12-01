@@ -167,7 +167,12 @@ test.describe("My Player", () => {
     await expect(page.getByTestId("player-card").getByAltText("Team logo")).toBeVisible();
     // Coach T, 2026-11-30: the logo is big on the card and rides in the top bar next to the player
     const size = await page.getByTestId("player-card").getByAltText("Team logo").boundingBox();
-    expect(size!.width).toBeGreaterThanOrEqual(64);
+    const card = await page.getByTestId("player-card").boundingBox();
+    expect(size!.width).toBeGreaterThanOrEqual(48);
+    // the whole logo is inside the card, with room around it
+    expect(size!.x + size!.width).toBeLessThanOrEqual(card!.x + card!.width - 8);
+    expect(size!.y).toBeGreaterThanOrEqual(card!.y + 8);
+    expect(size!.y + size!.height).toBeLessThanOrEqual(card!.y + card!.height - 4);
     await expect(page.getByTestId("chip-logo")).toBeVisible();
     expect(await page.evaluate(() => window.localStorage.getItem("btc-logo-v1"))).toMatch(/^data:image\/png;base64,/);
     expect(sent, "a logo must never be sent anywhere").toEqual([]);

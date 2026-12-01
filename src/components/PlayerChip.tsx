@@ -28,7 +28,7 @@ export default function PlayerChip() {
         {me.number || "#"}
       </span>
       <span className="truncate max-[389px]:hidden">{me.name}</span>
-      {logo ? <img src={logo} alt="" className="h-9 w-9 shrink-0 bg-white object-contain" data-testid="chip-logo" /> : null}
+      {logo ? <img src={logo} alt="" className="h-7 w-7 shrink-0 object-contain" data-testid="chip-logo" /> : null}
     </Link>
   );
 }

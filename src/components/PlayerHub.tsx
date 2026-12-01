@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayerCard from "@/components/PlayerCard";
 import BadgeIcon from "@/components/BadgeIcon";
-import { achievements, titleFor, type Achievement } from "@/lib/achievements";
+import { achievements, FAMILY_OF, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
 import { addProfile, DEFAULT_LOOK, HAIRS, inApp, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
 import { shrinkLogo } from "@/lib/logo";
@@ -249,7 +249,7 @@ export default function PlayerHub() {
                 .filter((a) => a.earned)
                 .map((a) => (
                   <li key={a.id} title={a.name}>
-                    <BadgeIcon icon={a.icon} tier={a.tier} group={a.group} earned share={1} label={a.icon === "stack" ? `${a.target / 1000}K` : ""} className="h-14 w-14" />
+                    <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : ""} className="h-14 w-14" />
                     <span className="sr-only">{a.name}</span>
                   </li>
                 ))}
