@@ -1352,6 +1352,262 @@ export const plays: Play[] = [
       ],
     },
   },
+  // ---------- ball screen plays, built 2026-11-30 from the Action Dictionary's ballscreen diagrams ----------
+  // Coach T asked for these. Each was read off the published diagram and redrawn here, with the
+  // defense placed by rule. The reads are Claude's. None is checked by Coach T yet.
+  {
+    id: "spread-pnr",
+    name: "Spread Pick and Roll",
+    category: "half",
+    level: 1,
+    goal: "Run a pick and roll with the floor spread, and punish whichever defender comes to help.",
+    start: { "1": [190, 160], "2": [20, 420], "3": [480, 420], "4": [428, 235], "5": [300, 250] },
+    ball: "1",
+    steps: [
+      { say: "5 comes up and sets a ball screen for 1. Everyone else is behind the three-point line. That spacing is why it is called Spread.", go: { "5": [228, 172] }, screen: ["5"] },
+      { say: "1 dribbles off the screen toward the middle. The defender on 5 drops back to the paint. This is Drop.", go: { "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300] } },
+      { say: "5 rolls. The big is back and the defender on 1 is behind. 1 pulls up at the elbow.", go: { "5": [244, 270, 236, 362], "x5": [250, 340], "1": [304, 232] } },
+    ],
+    reads: {
+      from: 1,
+      options: [
+        { see: "Drop: the big stays back in the paint", open: "1 pulls up at the elbow" },
+        {
+          see: "The defender on 4 leaves the wing to stop the ball",
+          open: "Kick it to 4 for the three",
+          steps: [
+            { say: "1 dribbles off the screen toward the middle. This time the defender on 4 steps in from the wing to stop the ball.", go: { "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300], "x4": [350, 214] } },
+            { say: "4 is alone on the wing. 1 passes to 4 for the three.", go: { "5": [244, 270, 236, 362] }, pass: "4" },
+          ],
+          shot: "4",
+        },
+        {
+          see: "Blitz: two defenders trap the ball",
+          open: "Pass to 5 on the short roll",
+          steps: [
+            { say: "1 dribbles off the screen. This time the defender on 5 jumps out and two defenders trap the ball. This is a Blitz.", go: { "1": [262, 150, 292, 180], "x1": [244, 150, 268, 168], "x5": [316, 196] } },
+            { say: "5 stops the roll near the free-throw line. That is a short roll. 1 passes out of the trap to 5.", go: { "5": [246, 262], "x5": [314, 194] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+      ],
+    },
+    shot: "1",
+    actions: ["Spread Pick and Roll", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+  {
+    id: "elbow-get",
+    name: "Elbow Get",
+    category: "half",
+    level: 2,
+    goal: "Get the ball to a big at the elbow, then run a pick and roll between the two bigs.",
+    start: { "1": [250, 140], "2": [20, 420], "3": [480, 420], "4": [170, 272], "5": [330, 272] },
+    ball: "1",
+    steps: [
+      { say: "1 passes to 4 at the elbow.", pass: "4" },
+      { say: "5 comes across near the nail and sets a ball screen for 4. A big screening for a big at the elbow is called Elbow Get.", go: { "5": [214, 262] }, screen: ["5"] },
+      { say: "4 dribbles off the screen to the middle. The defender on 5 stays back.", go: { "4": [226, 236, 286, 268], "x4": [204, 244, 256, 246], "x5": [262, 330] } },
+      { say: "5 rolls to the rim. 4 has room and shoots at the elbow.", go: { "5": [214, 330, 206, 384], "x5": [236, 360] } },
+    ],
+    reads: {
+      from: 2,
+      options: [
+        { see: "The defender on 5 stays back", open: "4 shoots at the elbow" },
+        {
+          see: "The defender on 5 steps up to stop 4",
+          open: "5 is open rolling to the rim",
+          steps: [
+            { say: "4 dribbles off the screen. This time the defender on 5 steps up to stop the ball.", go: { "4": [226, 236, 286, 268], "x4": [204, 244, 256, 246], "x5": [292, 296] } },
+            { say: "Nobody is behind the play. 5 rolls to the rim and 4 passes to 5 for the layup.", go: { "5": [214, 330, 222, 388], "x5": [294, 292] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+        {
+          see: "The defender on 2 comes in from the corner to take the roll away",
+          open: "Kick it to 2 in the corner",
+          steps: [
+            { say: "4 dribbles off the screen and the defender on 5 steps up. 5 rolls. This time the defender on 2 slides in from the corner to take the roll away.", go: { "4": [226, 236, 286, 268], "x4": [204, 244, 256, 246], "x5": [292, 296], "5": [214, 330, 222, 388], "x2": [176, 392] } },
+            { say: "2 is alone in the corner. 4 passes to 2 for the three.", pass: "2" },
+          ],
+          shot: "2",
+        },
+      ],
+    },
+    shot: "4",
+    actions: ["Elbow Get", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+  {
+    id: "hawk",
+    name: "Hawk",
+    category: "half",
+    level: 2,
+    goal: "Send a cutter to the rim off a UCLA screen, then flow straight into a side pick and roll.",
+    start: { "1": [72, 250], "2": [165, 150], "3": [400, 268], "4": [386, 222], "5": [186, 262] },
+    ball: "1",
+    steps: [
+      { say: "5 steps up and sets a UCLA screen for 2.", go: { "5": [178, 206] }, screen: ["5"] },
+      { say: "2 cuts off the screen to the rim. The screen and the cut are the first part of Hawk.", go: { "2": [208, 232, 240, 384] } },
+      { say: "5 turns and sets a ball screen for 1 on the wing. 2 clears out to the far corner.", go: { "5": [112, 236], "2": [340, 432, 470, 412] }, screen: ["5"] },
+      { say: "1 dribbles off the screen to the middle. The defender on 5 drops back. This is Drop.", go: { "1": [130, 200, 196, 220], "x1": [112, 206, 166, 204], "x5": [190, 320] } },
+      { say: "5 rolls. 1 has room and pulls up at the elbow.", go: { "5": [150, 300, 196, 380], "x5": [214, 356], "1": [204, 262] } },
+    ],
+    reads: {
+      from: 3,
+      options: [
+        { see: "Drop: the big stays back", open: "1 pulls up at the elbow" },
+        {
+          see: "The defender on 5 comes up to stop the ball",
+          open: "5 is open rolling to the rim",
+          steps: [
+            { say: "1 dribbles off the screen. This time the defender on 5 comes up to stop the ball.", go: { "1": [130, 200, 196, 220], "x1": [112, 206, 166, 204], "x5": [206, 250] } },
+            { say: "5 rolls behind the big and 1 passes to 5 for the layup.", go: { "5": [150, 300, 210, 384], "x5": [208, 246] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+        {
+          see: "The defender on 2 stays in the paint to stop the roll",
+          open: "2 is open in the corner",
+          steps: [
+            { say: "1 dribbles off the screen and the big comes up. 5 rolls. This time the defender on 2 stays in the paint to stop the roll.", go: { "1": [130, 200, 196, 220], "x1": [112, 206, 166, 204], "x5": [206, 250], "5": [150, 300, 210, 384], "x2": [262, 380] } },
+            { say: "2 is alone in the corner. 1 passes to 2 for the three.", pass: "2" },
+          ],
+          shot: "2",
+        },
+      ],
+    },
+    shot: "1",
+    actions: ["Hawk", "UCLA cut", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+  {
+    id: "horns-flare",
+    name: "Horns Flare",
+    category: "half",
+    level: 2,
+    goal: "Use the ball screen to pull the defense one way, then free the screener for a three going the other way.",
+    start: HORNS,
+    ball: "1",
+    steps: [
+      { say: "Horns. 4 steps up and sets a ball screen for 1.", go: { "4": [226, 160] }, screen: ["4"] },
+      { say: "1 dribbles off the screen to the left.", go: { "1": [190, 150, 150, 196] } },
+      { say: "5 sets a flare screen for 4.", go: { "5": [266, 190] }, screen: ["5"] },
+      { say: "4 runs off the flare screen to the right wing. The defender on 4 gets caught on the screen.", go: { "4": [300, 150, 400, 214], "x4": [250, 186] } },
+      { say: "1 throws the skip pass to 4 for the open three.", pass: "4" },
+    ],
+    reads: {
+      from: 3,
+      options: [
+        { see: "The defender on 4 gets caught on the flare screen", open: "Skip pass to 4 for the three" },
+        {
+          see: "The defender on 5 switches out onto 4",
+          open: "5 slips to the rim",
+          steps: [
+            { say: "4 runs off the flare screen. This time the two defenders switch. The defender on 5 goes out to take 4.", swap: ["x4", "x5"], go: { "4": [300, 150, 400, 214], "x5": [330, 180, 388, 226], "x4": [252, 190] } },
+            { say: "The defender now on 5 is on the wrong side. 5 slips to the rim and 1 passes to 5.", go: { "5": [262, 280, 250, 372], "x4": [256, 226] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+        {
+          see: "The defender on 2 comes up from the corner to take 4",
+          open: "2 is open in the corner",
+          steps: [
+            { say: "4 runs off the flare screen and the defender on 4 is caught on it. This time the defender on 2 comes up from the corner to take 4.", go: { "4": [300, 150, 400, 214], "x4": [250, 186], "x2": [420, 262] } },
+            { say: "That leaves 2 alone in the corner. 1 throws the skip pass to 2 for the three.", pass: "2" },
+          ],
+          shot: "2",
+        },
+      ],
+    },
+    shot: "4",
+    actions: ["Horns", "Horns Flare", "Ball screen", "Flare"],
+    entry: "Live ball",
+  },
+  {
+    id: "inverted-pnr",
+    name: "Inverted Pick and Roll",
+    category: "half",
+    level: 2,
+    goal: "Have a guard screen for a big, so the defense has to choose between a switch and a late contest.",
+    start: { "1": [330, 250], "2": [20, 420], "3": [480, 420], "4": [72, 250], "5": [270, 150] },
+    ball: "5",
+    steps: [
+      { say: "1 comes up and sets a ball screen for 5. A guard screening for a big is an Inverted pick and roll.", go: { "1": [308, 172] }, screen: ["1"] },
+      { say: "5 dribbles off the screen. The two defenders switch, so a guard is now on 5.", swap: ["x5", "x1"], go: { "5": [340, 170, 372, 236], "x1": [356, 262], "x5": [300, 196] } },
+      { say: "5 takes the smaller defender down to the post and scores over him.", go: { "5": [344, 330], "x1": [326, 350] } },
+    ],
+    reads: {
+      from: 1,
+      options: [
+        { see: "Switch: a guard ends up on 5", open: "5 posts the smaller defender" },
+        {
+          see: "Nobody switches and both defenders stay with 5",
+          open: "1 pops to the top for the three",
+          steps: [
+            { say: "5 dribbles off the screen. This time nobody switches. Both defenders stay with 5.", go: { "5": [340, 170, 372, 236], "x5": [330, 214, 352, 262], "x1": [330, 190, 356, 214] } },
+            { say: "1 pops back to the top with nobody near. 5 passes to 1 for the three.", go: { "1": [262, 150], "x1": [354, 216] }, pass: "1" },
+          ],
+          shot: "1",
+        },
+        {
+          see: "The defender on 3 comes up from the corner to help on the mismatch",
+          open: "3 is open in the corner",
+          steps: [
+            { say: "5 dribbles off the screen and the defenders switch. This time the defender on 3 comes up from the corner to help.", swap: ["x5", "x1"], go: { "5": [340, 170, 372, 236], "x1": [356, 262], "x5": [300, 196], "x3": [420, 320] } },
+            { say: "3 is alone in the corner. 5 passes to 3 for the three.", pass: "3" },
+          ],
+          shot: "3",
+        },
+      ],
+    },
+    shot: "5",
+    actions: ["Inverted Pick and Roll", "Ball screen", "Switch"],
+    entry: "Live ball",
+  },
+  {
+    id: "nash",
+    name: "Nash",
+    category: "half",
+    level: 2,
+    goal: "Bring the ball off two ball screens on a side with no corner defender to help.",
+    start: { "1": [120, 170], "2": [72, 250], "3": [480, 420], "4": [428, 250], "5": [230, 150] },
+    ball: "2",
+    steps: [
+      { say: "1 sets a ball screen for 2 on the wing. The corner on that side is empty.", go: { "1": [108, 222] }, screen: ["1"] },
+      { say: "5 sets a second ball screen right behind it. Two ball screens with an empty corner is called Nash.", go: { "5": [166, 206] }, screen: ["5"] },
+      { say: "2 dribbles off both screens to the middle. The defender on 5 drops back. This is Drop.", go: { "2": [130, 196, 214, 196], "x2": [110, 200, 176, 186], "x5": [204, 300] } },
+      { say: "5 rolls into the empty side and 1 pops. 2 pulls up at the free-throw line.", go: { "5": [150, 300, 180, 384], "1": [110, 160], "x5": [214, 356], "2": [232, 250] } },
+    ],
+    reads: {
+      from: 2,
+      options: [
+        { see: "Drop: the big stays back", open: "2 pulls up at the free-throw line" },
+        {
+          see: "The defender on 5 comes up to stop the ball",
+          open: "5 rolls into the empty side",
+          steps: [
+            { say: "2 dribbles off both screens. This time the defender on 5 comes up to stop the ball.", go: { "2": [130, 196, 214, 196], "x2": [110, 200, 176, 186], "x5": [232, 224] } },
+            { say: "The corner is empty, so nobody can help on the roll. 5 rolls and 2 passes to 5 for the layup.", go: { "5": [150, 300, 180, 384], "1": [110, 160], "x5": [234, 220] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+        {
+          see: "The defender on 1 stays in the middle to help on the ball",
+          open: "1 pops for the three",
+          steps: [
+            { say: "2 dribbles off both screens and the big drops. This time the defender on 1 stays in the middle to help.", go: { "2": [130, 196, 214, 196], "x2": [110, 200, 176, 186], "x5": [204, 300], "x1": [190, 236] } },
+            { say: "1 pops out behind the screens with nobody near. 2 passes back to 1 for the three.", go: { "1": [110, 160], "5": [150, 300, 180, 384], "x1": [192, 238] }, pass: "1" },
+          ],
+          shot: "1",
+        },
+      ],
+    },
+    shot: "2",
+    actions: ["Nash", "Double Drag", "Ball screen", "Empty"],
+    entry: "Live ball",
+  },
+
   // ---------- coverages: one action, every way to guard it ----------
   {
     id: "cov-high-pnr",

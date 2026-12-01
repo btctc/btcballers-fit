@@ -79,7 +79,7 @@ export default function MakesChart() {
                   key={r.day}
                   type="button"
                   tabIndex={-1}
-                  onClick={() => setPicked(picked === r.day ? null : r.day)}
+                  onClick={() => setPicked(r.day)}
                   onMouseEnter={() => setPicked(r.day)}
                   onMouseLeave={() => setPicked(null)}
                   className="flex h-full flex-1 items-end"

@@ -142,12 +142,12 @@ const data: ConceptInput[] = [
   // Ball screen types added 2026-11-30 from the Action Dictionary's "every type of ballscreen"
   // page, at Coach T's request. Only Snake and Rescreen have a second source. The rest are
   // drafts with one source, waiting on a second source or Coach T.
-  { id: "elbow-get", name: "Elbow Get", aliases: [], side: "offense", studyTerm: "Elbow Get", sources: [AD], related: ["horns", "ball-screen"] },
+  { id: "elbow-get", name: "Elbow Get", aliases: [], side: "offense", studyTerm: "Elbow Get", play: "elbow-get", sources: [AD], related: ["horns", "ball-screen"] },
   { id: "flip", name: "Flip", aliases: [], side: "offense", studyTerm: "Flip", sources: [AD], related: ["ball-screen", "ice"] },
-  { id: "hawk", name: "Hawk", aliases: [], side: "offense", studyTerm: "Hawk", sources: [AD], related: ["ucla", "ball-screen"] },
-  { id: "horns-flare", name: "Horns Flare", aliases: [], side: "offense", studyTerm: "Horns Flare", sources: [BD], related: ["horns", "flare"] },
-  { id: "inverted-pick-and-roll", name: "Inverted Pick and Roll", aliases: [], side: "offense", studyTerm: "Inverted Pick and Roll", sources: [AD], related: ["ball-screen"] },
-  { id: "nash", name: "Nash", aliases: [], side: "offense", studyTerm: "Nash", sources: [AD], related: ["empty", "pistol"] },
+  { id: "hawk", name: "Hawk", aliases: [], side: "offense", studyTerm: "Hawk", play: "hawk", sources: [AD], related: ["ucla", "ball-screen"] },
+  { id: "horns-flare", name: "Horns Flare", aliases: [], side: "offense", studyTerm: "Horns Flare", play: "horns-flare", sources: [BD], related: ["horns", "flare"] },
+  { id: "inverted-pick-and-roll", name: "Inverted Pick and Roll", aliases: [], side: "offense", studyTerm: "Inverted Pick and Roll", play: "inverted-pnr", sources: [AD], related: ["ball-screen"] },
+  { id: "nash", name: "Nash", aliases: [], side: "offense", studyTerm: "Nash", play: "nash", sources: [AD], related: ["empty", "pistol"] },
   { id: "rescreen", name: "Rescreen", aliases: ["Re-screen"], side: "offense", studyTerm: "Rescreen (Re-screen)", gameTerm: "Rescreen", diagram: "rescreen", status: "source-supported", sources: [AD, BD], related: ["under", "twist"] },
   { id: "roll-and-replace", name: "Roll and Replace", aliases: [], side: "offense", studyTerm: "Roll and Replace", sources: [BD], related: ["roll", "shake"] },
   { id: "snake", name: "Snake", aliases: [], side: "offense", studyTerm: "Snake", gameTerm: "Snake", diagram: "snake", status: "source-supported", sources: [AD, BD], related: ["drop", "jail"] },

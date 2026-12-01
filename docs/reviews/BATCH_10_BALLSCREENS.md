@@ -64,3 +64,28 @@ Already in the app before this batch: Angle, Double Drag, Drag, Empty, Ghost, Ho
 1. Watch the 11 new animations in Study hall and mark any that are wrong.
 2. For 5 on 5 plays: I did not add new plays. A play needs five players, five defenders and three reads, and one written line is not enough to build that honestly. Pick the ones you want (Spread Pick and Roll, Hawk, Horns Flare, Elbow Get, Nash, Inverted) and give me one sentence per step, or a screenshot of each diagram, and I will build them.
 3. For the labs: say if Rescreen should become a real choice against Under, and if you want a Spain or Double Drag lab next.
+
+## Update, same day: six 5 on 5 plays built from the diagrams
+
+Coach T asked whether the plays could be built from the page. They can. The diagrams were opened in the browser and read as pictures, then redrawn here with our court, our numbering and the defense placed by rule. Nothing was traced or copied. Every play has five defenders and three reads.
+
+| Play | What the diagram shows | The three reads (Claude's, not from the page) |
+|---|---|---|
+| Spread Pick and Roll | 2 and 3 in the corners, 4 on the far wing, 5 screens for 1 near the slot and rolls | Drop: pull up. Wing defender helps: kick to 4. Blitz: short roll to 5 |
+| Elbow Get | 1 passes to 4 at the elbow, 5 comes across near the nail to screen for 4, 5 rolls | Big stays back: 4 shoots. Big steps up: 5 on the roll. Corner helps: kick to 2 |
+| Hawk | 5 sets a UCLA screen for 2, who cuts to the rim. Then 5 sets a ball screen for 1 on the wing | Drop: pull up. Big comes up: 5 on the roll. 2's defender stays in: 2 in the corner |
+| Horns Flare | 4 sets the ball screen for 1, then runs off a flare screen from 5 to the other wing | Caught on the flare: skip to 4. Switch: 5 slips. Corner comes up: skip to 2 |
+| Inverted Pick and Roll | 1 sets a ball screen for 5, who has the ball at the top | Switch: 5 posts the guard. Nobody switches: 1 pops. Corner helps: kick to 3 |
+| Nash | 1 and then 5 set ball screens for 2 on the wing, with that corner empty | Drop: pull up. Big comes up: 5 rolls into the empty side. 1's defender stays in: 1 pops |
+
+Judgment calls for Coach T:
+
+1. **Which side.** The page draws most of these going one way. I kept the same side as the page, on our court.
+2. **Hawk.** The page says 2 would usually come off a stagger from 3 and 4 next. I stopped at the ball screen and sent 2 to the far corner, to keep it to one idea per step.
+3. **Horns Flare.** Our Horns start has 4 on the left and 5 on the right, so 4 sets the ball screen and flares right. The page has it the other way round. It is the same play mirrored.
+4. **Elbow Get.** The bigs start at the elbows here, as the page draws it, not higher as in our Horns plays.
+5. **The reads.** The page only shows the action. All 18 reads are mine, using the same coverages the app already teaches.
+
+Still not built from this page: Snug, Spain Leak, Flat, Dive, Chin, Shake, Short Action, Roll and Replace, Wedge Roll, 77 Spain Veer. I have looked at Snug, Spain Leak and Flat and can build those next.
+
+Rescreen as a real choice in the lab against Under: Coach T said yes on 2026-11-30. Not built yet.
