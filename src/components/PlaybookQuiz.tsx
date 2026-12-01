@@ -17,6 +17,7 @@ import { sidePnrLab } from "@/lib/sidePnrLab";
 import { conceptsFor, reads as filmReads, type Read as FilmRead } from "@/lib/reads";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
+import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 
 // ---------- saved progress (this device only) ----------
 
@@ -534,6 +535,17 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     setReadRight(right);
   };
 
+  // On a short screen Next can land below the bottom edge once the result shows. Slide the page
+  // just far enough to show it. The court and the look-back buttons stay in view; only the
+  // question at the top, which has been answered, moves off. On a tall screen nothing moves.
+  const readNext = useRef<HTMLButtonElement>(null);
+  const nextSettle = useRef(0);
+  useEffect(() => {
+    if (readRight === null) return;
+    scrollIntoPlace(() => readNext.current, "nearest", nextSettle);
+  }, [readRight, step]);
+  useEffect(() => () => window.clearTimeout(nextSettle.current), []);
+
   const tapRight = (r: number) => {
     if (!round || round.kind !== "match" || left === null || wrongPair || !armed()) return;
     const pairIndex = round.order[r];
@@ -573,17 +585,17 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
         : matched.length === current.pairs.length);
   const gotIt =
     !!current &&
-    // a lab round never moves on by itself: the athlete watches what happens, then taps Next
-    (current.kind === "choice" ? picked === current.answer : current.kind === "read" ? readRight === true : current.kind === "lab" ? false : true);
+    // A lab round never moves on by itself: the athlete watches what happens, then taps Next.
+    // The same goes for a Film Room read, right or wrong (the rule in CLAUDE.md). The athlete
+    // can look back at the freeze or replay the choice first, so the round waits for Next.
+    (current.kind === "choice" ? picked === current.answer : current.kind === "read" || current.kind === "lab" ? false : true);
   const moveOnMs = !current
     ? 0
     : gotIt
       ? // Coach T: leave the right answer up long enough to read before the next question comes.
         current.kind === "match"
         ? 2400
-        : current.kind === "read"
-          ? 5000
-          : 3600
+        : 3600
       : 0;
 
   useEffect(() => {
@@ -1000,6 +1012,10 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                     </div>
                     <p className="mt-1 text-sm text-btc-white/75">{round.read.why}</p>
                   </div>
+                  {/* A read waits for the athlete. Next sits beside the reason so it stays on the screen. */}
+                  <button ref={readNext} type="button" onClick={() => advance(tally)} className="w-full shrink-0 scroll-mb-[calc(var(--dock-h,0px)+1rem)] bg-btc-orange px-8 py-3 font-semibold text-btc-black transition hover:bg-btc-white sm:w-auto">
+                    {step + 1 >= rounds.length ? "See results" : "Next"}
+                  </button>
                 </div>
               ) : (
                 <p className="text-sm text-btc-white/50">Tap an arrow on the court, or pick below.</p>
@@ -1169,7 +1185,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
           </>
         )}
 
-        {finished && !gotIt && round.kind !== "lab" ? (
+        {finished && !gotIt && round.kind !== "lab" && round.kind !== "read" ? (
           <div className="quiz-in mt-2 flex justify-end">
             <button
               type="button"

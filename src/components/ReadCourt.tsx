@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes, type LabelSide } from "@/components/CourtStage";
 import { at, easeInOut, lerp, type Point } from "@/lib/courtMath";
 import type { Read } from "@/lib/reads";
@@ -53,6 +53,11 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
   const [phase, setPhase] = useState<Phase>("develop");
   const [pick, setPick] = useState<number | null>(null);
   const [run, setRun] = useState(0);
+  // Looking back after the answer (Coach T, 2026-12-01): put the court back at the freeze, replay
+  // the choice, or watch the best play. Every outcome is already written in the read. None of this
+  // is reported or saved, so it can never change a score.
+  const [back, setBack] = useState<{ mode: "freeze" } | { mode: "run"; i: number; n: number } | null>(null);
+  const [busy, setBusy] = useState(false); // a look-back replay is still moving
   const refs = useRef(makeStageRefs()).current;
   const routes = useMemo(() => sampleRoutes(read.actors), [read]);
   const report = useRef(onResult);
@@ -86,16 +91,16 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
     return () => cancelAnimationFrame(frame);
   }, [phase, run, read, refs, routes]);
 
-  // the choice plays out
-  useEffect(() => {
-    if (phase !== "outcome" || pick === null) return;
-    const out = read.options[pick].outcome;
+  // Draw one choice playing out, from the freeze (u = 0) to its end (u = 1).
+  const painter = useCallback(
+    (i: number) => {
+    const out = read.options[i].outcome;
     const moves = out.moves ?? [];
     const holderMove = moves.find((m) => m.actor === holder);
     const ballStart: Point = [ends[holder][0] + BALL_OFFSET[0], ends[holder][1] + BALL_OFFSET[1]];
     const ballPath: Point[] = [ballStart, ...(out.ballTo ?? [])];
 
-    const paint = (u: number) => {
+    return (u: number) => {
       const m = easeInOut(Math.min(1, u / 0.7));
       for (const mv of moves) {
         const p = lerp(ends[mv.actor], mv.to, m);
@@ -114,6 +119,14 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
       }
       refs.ball?.setAttribute("transform", `translate(${b[0].toFixed(1)},${b[1].toFixed(1)})`);
     };
+    },
+    [read, ends, holder, refs]
+  );
+
+  // the choice plays out
+  useEffect(() => {
+    if (phase !== "outcome" || pick === null) return;
+    const paint = painter(pick);
 
     const finish = () => {
       setPhase("done");
@@ -135,7 +148,38 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, pick, read, refs, ends, holder]);
+  }, [phase, pick, read, painter]);
+
+  // looking back: the freeze again, or a choice played out again. Nothing is reported.
+  useEffect(() => {
+    if (!back) return;
+    paintPlay(read, refs, routes, 1); // everyone back where they stood at the freeze
+    if (back.mode === "freeze") return;
+    const paint = painter(back.i);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      paint(1);
+      return;
+    }
+    let frame = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      if (!start) start = now;
+      const u = Math.min(1, (now - start) / OUTCOME_MS);
+      paint(u);
+      if (u < 1) frame = requestAnimationFrame(tick);
+      else setBusy(false);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [back, read, refs, routes, painter]);
+  const lookAt = (i: number) => {
+    setBusy(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    setBack((b) => ({ mode: "run", i, n: (b && b.mode === "run" ? b.n : 0) + 1 }));
+  };
+  const lookFreeze = () => {
+    setBusy(false);
+    setBack({ mode: "freeze" });
+  };
 
   const choose = (i: number) => {
     if (phase !== "freeze") return;
@@ -184,11 +228,13 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
   });
 
   // Name labels go wherever there is the most room: clear of players, and of the arrows while they show.
-  const moved = phase === "outcome" || phase === "done" ? read.options[pick ?? 0].outcome.moves ?? [] : [];
+  const lookingBack = back?.mode === "freeze";
+  const onCourt = back?.mode === "run" ? back.i : pick; // the choice the court is showing
+  const moved = (phase === "outcome" || phase === "done") && !lookingBack ? read.options[onCourt ?? 0].outcome.moves ?? [] : [];
   const spots: Record<string, Point> = { ...ends };
   for (const m of moved) spots[m.actor] = m.to;
   const others = (id: string) => read.actors.filter((a) => a.id !== id).map((a) => spots[a.id]);
-  const badges = moved.length || phase === "done" || phase === "outcome" ? [] : arrows.map((a) => a.badge);
+  const badges = !lookingBack && (moved.length || phase === "done" || phase === "outcome") ? [] : arrows.map((a) => a.badge);
   const starLabel = bestSide(spots[read.star.actor], read.star.name.length * 9.4, ["right", "left", "top", "bottom"], [
     ...others(read.star.actor),
     ...badges,
@@ -204,7 +250,6 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
 
   const showArrows = phase !== "develop";
   const settled = phase === "done";
-  const right = pick === read.best;
   const colorOf = (i: number) => {
     if (settled && i === read.best) return "#34D399";
     if (settled && i === pick) return "#F87171";
@@ -217,7 +262,13 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
     if (settled && i === read.best) return 1;
     return 0.14;
   };
-  const out = pick !== null ? read.options[pick].outcome : null;
+  // the result word on the court belongs to whichever choice is being shown, and waits for a replay to finish
+  const out = onCourt !== null && !lookingBack && !busy ? read.options[onCourt].outcome : null;
+  const outRight = onCourt === read.best;
+  const showingBest = back?.mode === "run" && back.i === read.best && pick !== read.best;
+  // the row above the court is short, so each button's tap area reaches a little past its edges
+  const lookBtn = (on: boolean) =>
+    `relative border px-2.5 py-1 text-xs font-semibold transition before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] ${on ? "border-emerald-400 text-emerald-300" : "border-white/25 text-btc-white/80 hover:border-btc-orange hover:text-btc-orange"}`;
 
   return (
     // on a wide screen the choices sit beside the court, so nobody scrolls to answer
@@ -229,7 +280,7 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
           <span className="label">Watch the play</span>
         ) : (
           <span
-            className={`px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] ${
+            className={`${settled ? "max-sm:hidden " : ""}px-3 py-1 text-xs font-extrabold uppercase tracking-[0.18em] ${
               phase === "freeze" ? "quiz-pop bg-btc-orange text-btc-black" : "bg-white/10 text-btc-white/60"
             }`}
           >
@@ -247,6 +298,26 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
           >
             Replay
           </button>
+        ) : null}
+        {/* Look back at it on the court. Watching never changes a score and is never saved.
+            The words are short on a phone so all three fit above the court. */}
+        {settled && pick !== null ? (
+          <div className="flex items-center gap-1.5 max-sm:w-full max-sm:justify-between" role="group" aria-label="See it on the court">
+            <button type="button" onClick={lookFreeze} aria-pressed={lookingBack} aria-label="What the defense showed" className={lookBtn(lookingBack)}>
+              <span className="sm:hidden">The defense</span>
+              <span className="max-sm:hidden">What the defense showed</span>
+            </button>
+            <button type="button" onClick={() => lookAt(pick)} aria-label="Replay my choice" className={lookBtn(false)}>
+              <span className="sm:hidden">My choice</span>
+              <span className="max-sm:hidden">Replay my choice</span>
+            </button>
+            {pick !== read.best ? (
+              <button type="button" onClick={() => lookAt(read.best)} aria-pressed={showingBest} aria-label="Show the best play" className={lookBtn(showingBest)}>
+                <span className="sm:hidden">Best play</span>
+                <span className="max-sm:hidden">Show the best play</span>
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       <div className="read-fit relative overflow-hidden border border-white/10 bg-[#0D1016]">
@@ -305,15 +376,15 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
                 </g>
               ) : null}
               {settled && out ? (
-                <g className="read-result" aria-hidden="true">
-                  <circle cx={out.at[0]} cy={out.at[1]} r="30" fill="none" stroke={right ? "#34D399" : "#F87171"} strokeWidth="3" className="read-ring" />
+                <g key={back?.mode === "run" ? `${back.i}-${back.n}` : "first"} className="read-result" aria-hidden="true">
+                  <circle cx={out.at[0]} cy={out.at[1]} r="30" fill="none" stroke={outRight ? "#34D399" : "#F87171"} strokeWidth="3" className="read-ring" />
                   <text
                     x={Math.min(Math.max(out.at[0], out.text.length * 6.3 - 8), 508 - out.text.length * 6.3)}
                     y={out.at[1] - 40}
                     textAnchor="middle"
                     fontSize="22"
                     fontWeight="800"
-                    fill={right ? "#34D399" : "#F87171"}
+                    fill={outRight ? "#34D399" : "#F87171"}
                     stroke="#0D1016"
                     strokeWidth="6"
                     strokeLinejoin="round"
@@ -330,7 +401,8 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
       </div>
 
       {/* on a phone the three choices sit side by side, so the court keeps its height */}
-      <div className="mt-2 grid grid-cols-3 content-start gap-2 sm:mt-3 sm:grid-cols-1 lg:col-start-2 lg:row-start-2 lg:mt-0">
+      <div className="mt-2 sm:mt-3 lg:col-start-2 lg:row-start-2 lg:mt-0">
+      <div className="grid grid-cols-3 content-start gap-2 sm:grid-cols-1">
         {read.options.map((opt, i) => {
           const state = settled
             ? i === read.best
@@ -359,6 +431,17 @@ export default function ReadCourt({ read, onResult, intro }: { read: Read; onRes
             </button>
           );
         })}
+      </div>
+      {/* what the court is showing now. Read out on every screen, written out where there is room beside the court */}
+      {settled && pick !== null ? (
+        <p className="sr-only lg:not-sr-only lg:mt-3 lg:text-sm lg:text-btc-white/70" aria-live="polite">
+          {lookingBack
+            ? "On the court: the freeze."
+            : back?.mode === "run" && back.i !== pick
+              ? `On the court: the best play, ${read.options[back.i].label}. Watching it does not change your score.`
+              : "On the court: your choice."}
+        </p>
+      ) : null}
       </div>
     </div>
   );

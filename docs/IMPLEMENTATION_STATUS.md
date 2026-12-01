@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: court feedback in Film Room and 5 on 5
+
+Not committed by Claude. Built on top of `30a9452`. Files: `src/components/ReadCourt.tsx`, `src/components/PlayBoard.tsx`, `src/components/PlaybookQuiz.tsx`, `src/components/PnrLab.tsx`, `src/components/OpenMark.tsx` (new), `src/lib/scrollIntoPlace.ts` (new), `e2e/chalkboard.e2e.ts`, `e2e/iq.e2e.ts`.
+
+- Film Room. After a choice, three buttons sit above the court: What the defense showed, Replay my choice, Show the best play (only when the athlete missed). On a phone the words are The defense, My choice, Best play, so all three fit. Every outcome shown was already written in the read. Nothing is reported or saved when looking back.
+- Film Room now waits for Next after every read, right or wrong. It used to move on by itself 5 seconds after a right read, which is against the rule in `CLAUDE.md` and would have pulled the look-back away. Next now sits beside the reason. On a short screen the page slides just far enough to show it once the result is up: the answered question moves off the top, and the court, the look-back buttons, the choices and Next all stay on the screen (checked at 393 x 660 and 1280 x 720).
+- 5 on 5. After an answer: What the defense showed (back to the freeze, green Open ring on the player who gets the shot in that read) and Replay the read. There is no "replay my wrong answer" because the plays only have the right continuation written, and no defender movement was invented to make one. Still right or wrong, no grades.
+- No ring in Film Room. Some reads there are defensive, and the best arrow already turns green.
+- The Open ring is one shared piece now (`OpenMark`), used by the labs and 5 on 5.
+- The "scroll, then check it arrived" fix from this morning is one shared piece now (`src/lib/scrollIntoPlace.ts`), used by 5 on 5 and by Film Room's Next.
+- Three new browser tests cover it (5 on 5 look-back, Film Room look-back and waiting for Next, both at phone and laptop size).
+
 ## 2026-12-01: two 5 on 5 fixes (crash on a shorter read, court left part way down the screen)
 
 Not committed by Claude. Built on top of `6897f30`. Files: `src/components/PlayBoard.tsx`, `e2e/chalkboard.e2e.ts`.

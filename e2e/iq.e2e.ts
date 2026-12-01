@@ -156,4 +156,33 @@ test.describe("Film Room", () => {
     await expect(choices.locator("span").first()).toHaveText("A");
     expect(await choices.locator("span:first-child").allInnerTexts()).toEqual(["A", "B", "C"]);
   });
+
+  test("after a choice the athlete can look back on the court, and it is saved once", async ({ page }) => {
+    await fresh(page, "/iq", allStars);
+    const room = page.locator("#quiz button").filter({ hasText: "Film Room" }).last();
+    await room.scrollIntoViewIfNeeded();
+    await room.click();
+    const choices = page.locator("#quiz div.grid-cols-3 > button");
+    await expect(choices.first()).toBeEnabled({ timeout: 15_000 });
+    const quiz = page.locator("#quiz");
+    await expect(quiz.getByRole("button", { name: "What the defense showed" })).toHaveCount(0); // not before an answer
+    await choices.first().click();
+    await expect(quiz.getByRole("button", { name: "What the defense showed" })).toBeVisible({ timeout: 10_000 });
+    await expect(quiz.getByText("On the court: your choice.")).toBeVisible();
+    await quiz.getByRole("button", { name: "What the defense showed" }).click();
+    await expect(quiz.getByText("On the court: the freeze.")).toBeVisible();
+    await quiz.getByRole("button", { name: "Replay my choice" }).click();
+    await expect(quiz.getByText("On the court: your choice.")).toBeVisible();
+    const best = quiz.getByRole("button", { name: "Show the best play" });
+    if (await best.count()) {
+      await best.click();
+      await expect(quiz.getByText(/does not change your score/)).toBeVisible();
+    }
+    // a read waits for the athlete, right or wrong. It used to move on by itself after 5 seconds.
+    await page.waitForTimeout(5600);
+    await expect(quiz.getByRole("button", { name: "What the defense showed" })).toBeVisible();
+    await expectOnScreen(page, quiz.getByRole("button", { name: /^(Next|See results)$/ }), "Next");
+    await expectOnScreen(page, page.locator(".read-fit"), "court"); // showing Next never pushes the court away
+    expect((await reads(page)).filter((r) => r.game === "film")).toHaveLength(1);
+  });
 });

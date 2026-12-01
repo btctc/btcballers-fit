@@ -1,15 +1,18 @@
 "use client";
 
 import GameBar from "@/components/GameBar";
+import OpenMark from "@/components/OpenMark";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import { at as spotAt } from "@/lib/courtMath";
 import { categories, plays, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
+import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -87,6 +90,9 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const [speed, setSpeed] = useState<Speed>("teach");
   const [guess, setGuess] = useState<string | null>(null);
   const [quiz, setQuiz] = useState<Quiz | null>(null);
+  // After an answer the athlete can put the court back at the freeze to see what the defense
+  // showed. Looking back is never saved and never changes a score. (Coach T, 2026-12-01.)
+  const [look, setLook] = useState<"end" | "freeze">("end");
 
   const clock = useRef(0); // ms into the play, counting each step's move and hold
   const speedRef = useRef(speed);
@@ -94,23 +100,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const board = useRef<HTMLDivElement>(null);
   // Bring the court to the top of the screen so the play and the question are seen together.
   const settle = useRef(0);
-  const scrollToBoard = () => {
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    board.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
-    // A smooth scroll is dropped by the browser if the page changes height while it is moving,
-    // which happens when a second tap lands before the first scroll is done. Check once it should
-    // have arrived and put the court where it belongs. If the athlete scrolls by hand first, leave it.
-    window.clearTimeout(settle.current);
-    if (still) return;
-    const leave = () => window.clearTimeout(settle.current);
-    window.addEventListener("wheel", leave, { once: true, passive: true });
-    window.addEventListener("touchmove", leave, { once: true, passive: true });
-    settle.current = window.setTimeout(() => {
-      window.removeEventListener("wheel", leave);
-      window.removeEventListener("touchmove", leave);
-      board.current?.scrollIntoView({ behavior: "auto", block: "start" });
-    }, 900);
-  };
+  const scrollToBoard = () => scrollIntoPlace(() => board.current, "start", settle);
   useEffect(() => () => window.clearTimeout(settle.current), []);
   // A tap that changes what is on the screen (Test me swaps the play notes for the question) also
   // changes how tall the page is. Scrolling before that change is drawn left the court stuck part
@@ -226,16 +216,19 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const show = (i: number) => {
     stopStep.current = null;
     setQuiz(null);
+    setLook("end");
     toBoard();
     run(i);
   };
   const leaveTest = () => {
     stopStep.current = null;
     setQuiz(null);
+    setLook("end");
   };
   const test = () => {
     if (!reads) return;
     toBoard();
+    setLook("end");
     stopStep.current = reads.from;
     setQuiz({ order: shuffled(reads.options.length), frozen: false, pick: null });
     // Deal the coverages like a deck of cards: every one comes up once before any repeats,
@@ -255,6 +248,26 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     setAnswered((n) => n + 1);
     if (i === option) onSolved();
     stopStep.current = null;
+    setPlaying(true);
+  };
+
+  // ---- looking back, after the answer ----
+  const freezeClock = () => {
+    const { move, hold } = SPEEDS[speedRef.current];
+    return (reads?.from ?? 0) * (move + hold) + move;
+  };
+  // Put the court back where it froze: this is what the defense showed.
+  const showFreeze = () => {
+    clock.current = freezeClock();
+    setPlaying(false);
+    setStep(paint());
+    setLook("freeze");
+  };
+  // Run the read on from the freeze again.
+  const replayRead = () => {
+    clock.current = freezeClock();
+    setLook("end");
+    setDone(false);
     setPlaying(true);
   };
 
@@ -307,6 +320,20 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   };
 
   const testing = !!quiz && quiz.pick === null; // the answer is still hidden
+  const lookingBack = !!quiz && quiz.pick !== null && look === "freeze";
+  // What was open: the player who ends up with the shot in this read, marked where he gets it.
+  // It comes from the read as it is already written. Nothing is added for the defense.
+  const openMark = (() => {
+    if (!lookingBack || !reads) return null;
+    const who = stage.ball[stage.ball.length - 1].actor;
+    const path = stage.actors.find((a) => a.id === who)!.path;
+    return (
+      <g data-open-marks="" pointerEvents="none">
+        <OpenMark from={spotAt(path, (reads.from + 1) / n)} to={spotAt(path, 1)} />
+      </g>
+    );
+  })();
+  const lookBtn = (on: boolean) => `min-h-[2.5rem] border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-emerald-400 text-emerald-300" : "border-white/30 hover:border-btc-orange hover:text-btc-orange"}`;
   const hidden = (i: number) => testing && !!reads && i > reads.from;
   const ids = Object.keys(play.start).sort();
   const button = "border border-white/20 px-4 py-2.5 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange disabled:opacity-30 disabled:hover:border-white/20 disabled:hover:text-inherit";
@@ -352,7 +379,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
           </div>
         )}
         <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${quiz?.frozen && testing ? "border-btc-orange" : "border-white/10"}`}>
-          <CourtStage play={stage} refs={refs} label={`${play.name}. ${steps.map((s) => s.say).join(" ")}`} extra={play.category === "blob" ? 30 : 0} />
+          <CourtStage play={stage} refs={refs} label={`${play.name}. ${steps.map((s) => s.say).join(" ")}`} extra={play.category === "blob" ? 30 : 0} over={openMark} />
           <figcaption className={`grid grid-cols-[auto_1fr] items-start gap-3 border-t border-white/10 px-4 py-3 ${quiz ? "hidden" : "min-h-[4.5rem] lg:hidden"}`}>
             <span className="mono text-sm text-btc-orange">
               {started ? step + 1 : 0}/{n}
@@ -487,6 +514,22 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                         </button>
                       </div>
                     )}
+                    {/* Look back at it on the court. Watching never changes a score and is never saved. */}
+                    <div className="mt-3 border-t border-white/10 pt-3" role="group" aria-label="See it on the court">
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={showFreeze} aria-pressed={lookingBack} className={lookBtn(lookingBack)}>
+                          What the defense showed
+                        </button>
+                        <button type="button" onClick={replayRead} className={lookBtn(false)}>
+                          Replay the read
+                        </button>
+                      </div>
+                      {lookingBack ? (
+                        <p className="mt-2 text-sm text-btc-white/70" aria-live="polite">
+                          On the court: the freeze. The green ring is what was open.
+                        </p>
+                      ) : null}
+                    </div>
                   </>
                 ) : null}
               </>

@@ -1,6 +1,7 @@
 "use client";
 
 import GameBar from "@/components/GameBar";
+import OpenMark from "@/components/OpenMark";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
 import dynamic from "next/dynamic";
@@ -356,20 +357,9 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
   }, [lab, coverage, FREEZE_AFTER]);
   const openMarks = lookingBack ? (
     <g data-open-marks="" pointerEvents="none">
-      {open.map((m) => {
-        const far = Math.hypot(m.to[0] - m.from[0], m.to[1] - m.from[1]);
-        const moved = far > 30;
-        const word = far > 60 ? -33 : 44; // close to the player, the word goes under the ring so it stays off the names
-        return (
-          <g key={m.who}>
-            {moved ? <line x1={m.from[0]} y1={m.from[1]} x2={m.to[0]} y2={m.to[1]} stroke="#34D399" strokeWidth="3" strokeDasharray="4 8" strokeLinecap="round" opacity="0.8" /> : null}
-            <circle className="court-zone" cx={m.to[0]} cy={m.to[1]} r="25" fill="rgba(52,211,153,0.16)" stroke="#34D399" strokeWidth="3.5" />
-            <text x={m.to[0]} y={m.to[1] + word} textAnchor="middle" fontSize="15" fontWeight="800" fill="#34D399" stroke="#0D1016" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke">
-              Open
-            </text>
-          </g>
-        );
-      })}
+      {open.map((m) => (
+        <OpenMark key={m.who} from={m.from} to={m.to} />
+      ))}
     </g>
   ) : null;
   const asking = phase === "frozen";

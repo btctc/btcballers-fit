@@ -51,6 +51,29 @@ test.describe("5 on 5", () => {
     expect(errors).toEqual([]);
   });
 
+  test("after an answer the athlete can look back at the freeze, and looking back saves nothing", async ({ page }) => {
+    await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+    const plays = page.locator("#plays");
+    await plays.getByRole("button", { name: /Start the game/ }).click();
+    await plays.getByRole("button", { name: /Step 2/ }).first().click();
+    await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+    await plays.locator("button.border-2:not([disabled])").first().click();
+    const marks = page.locator("[data-open-marks] circle");
+    await expect(marks).toHaveCount(0);
+    await plays.getByRole("button", { name: "What the defense showed" }).click();
+    await expect(plays.getByText(/On the court: the freeze/)).toBeVisible();
+    await expect(marks).toHaveCount(1); // one player is open at a freeze
+    await plays.getByRole("button", { name: "Replay the read" }).click();
+    await expect(marks).toHaveCount(0);
+    await page.waitForTimeout(1500);
+    const saved = await reads(page);
+    expect(saved.filter((r) => r.game === "5on5")).toHaveLength(1);
+    // the next read starts clean
+    await plays.getByRole("button", { name: "What the defense showed" }).click();
+    await plays.getByRole("button", { name: /Next read/ }).click();
+    await expect(marks).toHaveCount(0);
+  });
+
   test("Study mode never runs out", async ({ page }) => {
     await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
     const plays = page.locator("#plays");
