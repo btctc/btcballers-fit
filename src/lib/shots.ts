@@ -119,6 +119,20 @@ export function streak(store: ShotStore, today: string): number {
   }
   return n;
 }
+// The longest run of days in a row with makes logged, ever. A day off ends the run that is
+// going, but never takes away the best one.
+export function longestStreak(store: ShotStore): number {
+  const days = [...activeDays(store)].sort();
+  let best = 0;
+  let run = 0;
+  let last = "";
+  for (const d of days) {
+    run = last && shiftDay(last, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    last = d;
+  }
+  return best;
+}
 export function bestDay(store: ShotStore): { day: string; makes: number } | null {
   let best: { day: string; makes: number } | null = null;
   for (const [day, d] of Object.entries(totalsByDay(store))) {

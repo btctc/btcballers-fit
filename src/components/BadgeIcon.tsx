@@ -64,7 +64,7 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
         <g {...s}>
           <rect x="30" y="34" width="40" height="36" rx="3" />
           <path d="M30 44h40M39 28v10M61 28v10" />
-          <text x="50" y="64" textAnchor="middle" fontSize="15" fontWeight="800" fill="currentColor" stroke="none">10</text>
+          <text x="50" y="64" textAnchor="middle" fontSize="15" fontWeight="800" fill="currentColor" stroke="none">{label || "10"}</text>
         </g>
       );
     case "stack":

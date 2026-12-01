@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, nextUp, titleFor } from "@/lib/achievements";
 import type { Progress } from "@/lib/backup";
 import { EMPTY_STORE } from "@/lib/mastery";
-import { addMakes, EMPTY_SHOTS, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
+import { longestStreak, addMakes, EMPTY_SHOTS, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
 import type { ReadRecord } from "@/lib/training";
 
 const none: Progress = { mastery: EMPTY_STORE, reads: [], quiz: { stars: {}, xp: 0, bestStreak: 0 }, labs: {}, clockMode: null, shots: EMPTY_SHOTS };
@@ -19,7 +19,7 @@ describe("the list itself", () => {
     for (const d of DEFS) {
       expect(d.name.length, d.id).toBeGreaterThan(2);
       expect(d.how.endsWith("."), d.id).toBe(true);
-      expect(d.how, d.id).not.toMatch(/\u2014|streak|in a row|log in|open the app/i); // nothing for showing up, and no em dashes
+      expect(d.how, d.id).not.toMatch(/\u2014|log in|open the app/i); // nothing for just opening the app, and no em dashes
       expect(d.target, d.id).toBeGreaterThan(0);
     }
   });
@@ -109,9 +109,27 @@ describe("the collection", () => {
     expect(earned(p)).not.toContain("makes-50k");
   });
   it("names the badge closest to being earned", () => {
-    const p = { ...none, shots: makes(none.shots, "ft", 450) };
-    expect(nextUp(achievements(p))?.id).toBe("charity-stripe"); // 450 of 500
+    const p = { ...none, shots: makes(makes(makes(none.shots, "ft", 160, "2026-11-10"), "ft", 160, "2026-11-15"), "ft", 160, "2026-11-20") };
+    expect(nextUp(achievements(p))?.id).toBe("charity-stripe"); // 480 of 500
     expect(nextUp(achievements(none))).not.toBeNull();
     expect(nextUp(achievements(none).map((a) => ({ ...a, earned: true })))).toBeNull();
+  });
+});
+
+describe("days in a row", () => {
+  it("counts the longest run ever, so a day off never takes a badge away", () => {
+    let s = none.shots;
+    for (const d of ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-20"]) s = makes(s, "ft", 10, d);
+    const p = { ...none, shots: s };
+    expect(factsFrom(p).streak).toBe(4);
+    expect(factsFrom(p).days).toBe(7);
+    expect(earned(p)).toContain("streak-3");
+    expect(earned(p)).not.toContain("streak-7");
+  });
+  it("there is always a next badge for an athlete past 10,000 makes", () => {
+    const p = { ...none, shots: makes(makes(none.shots, "mid", 13_000), "mid", 13_000, "2026-11-29") };
+    const open = achievements(p).filter((a) => !a.earned && a.group === "Shooting");
+    expect(open.map((a) => a.id)).toEqual(expect.arrayContaining(["makes-50k", "makes-100k", "makes-250k"]));
+    expect(DEFS.length).toBeGreaterThanOrEqual(40);
   });
 });

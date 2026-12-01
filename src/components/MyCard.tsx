@@ -15,7 +15,7 @@ export default function MyCard() {
     const r = parseRegistry(raw || null);
     return r.profiles.find((p) => p.id === r.active) ?? r.profiles[0];
   }, [raw]);
-  const [got, setGot] = useState({ title: "Tryout", badges: 0, of: 21, logo: "" });
+  const [got, setGot] = useState({ title: "Tryout", badges: 0, of: 45, logo: "" });
   useEffect(() => {
     const id = window.setTimeout(() => {
       loadMastery();

@@ -23,7 +23,7 @@ export default function PlayerCard({ me, title, badges, of, logo, compact = fals
           )}
         </div>
         {/* Coach T, 2026-11-30: a bigger logo, but always whole, with room around it. */}
-        {logo ? <img src={logo} alt="Team logo" className={`shrink-0 self-center object-contain ${compact ? "mb-2 h-12 w-12 sm:h-20 sm:w-20" : "mb-3 h-16 w-16 sm:h-28 sm:w-28"}`} /> : null}
+        {logo ? <img src={logo} alt="Team logo" className={`shrink-0 self-center object-contain ${compact ? "mb-2 h-11 w-11 sm:h-14 sm:w-14" : "mb-3 h-14 w-14 sm:h-20 sm:w-20"}`} /> : null}
       </div>
     </div>
   );

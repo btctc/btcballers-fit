@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
-import { FAMILY_OF, nextUp, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
+import { FAMILY_OF, GROUPS, nextUp, TIER_NAMES, type Achievement } from "@/lib/achievements";
 import { device } from "@/lib/device";
 
-const GROUPS: Group[] = ["Shooting", "Knowledge", "Reads"];
 const n = (x: number) => x.toLocaleString("en-US");
 // what goes on a number badge: 1K, 10K, 25K
-const short = (a: Achievement) => (a.icon === "stack" ? `${a.target / 1000}K` : "");
+const short = (a: Achievement) => (a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : "");
 // The badges this athlete has already been shown as earned, kept on the device with the rest
 // of their record. It is only there so a newly earned badge can say New once.
 const SEEN_KEY = "btc-badges-seen-v1";
@@ -96,12 +95,15 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
             <span className="font-semibold text-btc-orange">Shooting</span> badges come from the makes you log in Shots.
           </li>
           <li>
+            <span className="font-semibold text-btc-orange">Consistency</span> badges come from the days you log makes. Your longest run of days in a row counts, so a rest day never takes a badge away.
+          </li>
+          <li>
             <span className="font-semibold text-btc-orange">Knowledge</span> badges come from terms you get right in the IQ Game.
           </li>
           <li>
             <span className="font-semibold text-btc-orange">Reads</span> badges come from right decisions in the Film Room, the Lab and 5 on 5.
           </li>
-          <li>Each family has its own shape: a medal for Shooting, a shield for Knowledge, a hexagon for Reads.</li>
+          <li>Each family has its own shape: a medal for Shooting, a diamond for Consistency, a shield for Knowledge, a hexagon for Reads.</li>
           <li>The edge of a badge lights up as you get closer. It turns on by itself when you get there.</li>
           <li>The metal is how hard it was: Bronze, Silver, Gold, Platinum, then Diamond.</li>
           <li>Badges come from your real record. Fix a wrong number and the badge can go back.</li>
