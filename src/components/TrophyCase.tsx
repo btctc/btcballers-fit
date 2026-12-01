@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
-import { FAMILY_OF, GROUPS, nextUp, TIER_NAMES, type Achievement } from "@/lib/achievements";
+import { FAMILY_OF, GROUPS, nextRung, nextUp, onALadder, sayDay, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
 import { device, onProfileChange } from "@/lib/device";
 import { featuredRaw, MAX_FEATURED, parseFeatured, saveFeatured, toggleFeatured } from "@/lib/featured";
 
@@ -21,6 +21,28 @@ const readSeen = (): string[] => {
   }
 };
 
+type Show = "all" | "earned" | "open";
+const SHOWS: { id: Show; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "earned", label: "Earned" },
+  { id: "open", label: "Not yet" },
+];
+const pill = (on: boolean) => `min-h-[2.75rem] border px-3 text-sm font-semibold transition-colors duration-150 ${on ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/30 hover:border-btc-orange hover:text-btc-orange"}`;
+
+function NextRung({ up }: { up: Achievement | null }) {
+  return (
+    <p className="mt-1 text-sm leading-snug text-btc-white/85" data-testid="next-rung">
+      {up ? (
+        <>
+          Next: <span className="font-semibold text-btc-white">{up.name}</span>. <span className="mono font-semibold text-btc-orange">{n(up.target - up.have)}</span> to go.
+        </>
+      ) : (
+        "Top of this ladder."
+      )}
+    </p>
+  );
+}
+
 // The badge collection. Coach T, 2026-11-30: real badges an athlete collects, each with a
 // picture that matches what it is for, kept in My progress.
 export default function TrophyCase({ list }: { list: Achievement[] }) {
@@ -31,6 +53,12 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
   const pickedRaw = useSyncExternalStore(onProfileChange, featuredRaw, () => "");
   const picked = useMemo(() => parseFeatured(pickedRaw).filter((id) => list.some((a) => a.id === id && a.earned)), [pickedRaw, list]);
   const full = picked.length >= MAX_FEATURED;
+  // Filters (Coach T, 2026-12-01): by family, and by earned or not. They only change what is
+  // listed. They are not saved, so the collection opens whole every time.
+  const [family, setFamily] = useState<Group | "All">("All");
+  const [show, setShow] = useState<Show>("all");
+  const wanted = (a: Achievement) => (family === "All" || a.group === family) && (show === "all" || (show === "earned") === a.earned);
+  const showing = list.filter(wanted).length;
   const earnedIds = have.map((a) => a.id).join(",");
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -73,12 +101,40 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
         <p className="mt-3 border-2 border-btc-orange bg-btc-orange/10 p-3 text-lg font-semibold">Every badge collected.</p>
       )}
 
+      <div className="mt-4 grid gap-2 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-4" data-testid="badge-filters">
+        <span className="label text-btc-orange" id="badge-family">
+          Family
+        </span>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="badge-family">
+          {(["All", ...GROUPS] as const).map((g) => (
+            <button key={g} type="button" aria-pressed={family === g} onClick={() => setFamily(g)} className={pill(family === g)}>
+              {g}
+            </button>
+          ))}
+        </div>
+        <span className="label text-btc-orange" id="badge-show">
+          Show
+        </span>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="badge-show">
+          {SHOWS.map((o) => (
+            <button key={o.id} type="button" aria-pressed={show === o.id} onClick={() => setShow(o.id)} className={pill(show === o.id)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="mt-2 text-sm text-btc-white/70" aria-live="polite" data-testid="badges-showing">
+        {showing === list.length ? `Showing all ${list.length} badges.` : showing === 0 ? (show === "earned" ? "Nothing earned here yet. Keep working." : "Every badge here is earned.") : `Showing ${showing} of ${list.length} badges.`}
+      </p>
+
       {GROUPS.map((g) => {
-        const mine = list.filter((a) => a.group === g);
+        const all = list.filter((a) => a.group === g);
+        const mine = all.filter(wanted);
+        if (!mine.length) return null;
         return (
           <div key={g} className="mt-5">
             <h3 className="label text-btc-orange">
-              {g} <span className="text-btc-white/65">{mine.filter((a) => a.earned).length} of {mine.length}</span>
+              {g} <span className="text-btc-white/65">{all.filter((a) => a.earned).length} of {all.length}</span>
             </h3>
             <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
               {mine.map((a) => (
@@ -86,8 +142,11 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
                   <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
-                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? `${TIER_NAMES[a.tier]} · Earned` : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
+                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? <>{TIER_NAMES[a.tier]} · Earned{a.earnedOn ? <> <span className="block">{sayDay(a.earnedOn)}</span></> : null}</> : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
+                  {/* The highest badge earned on a ladder points at the next one up, with how far it is.
+                      The ones below it have been passed, so they say nothing. */}
+                  {a.earned && onALadder(list, a) && !nextRung(list, a)?.earned ? <NextRung up={nextRung(list, a)} /> : null}
                   {a.earned ? (
                     <button
                       type="button"
@@ -127,6 +186,8 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
           <li>The edge of a badge lights up as you get closer. It turns on by itself when you get there.</li>
           <li>The metal is how hard it was: Bronze, Silver, Gold, Platinum, then Diamond.</li>
           <li>Badges come from your real record. Fix a wrong number and the badge can go back.</li>
+          <li>The date on a badge is the day you got there. It comes from your record too. A few badges have no date, because their record does not keep the day.</li>
+          <li>Some badges are a ladder, like 1,000 Makes then 2,500 Makes. An earned badge shows the next one up and how far it is.</li>
           <li>Nothing is given for just opening the app. You earn every one.</li>
         </ul>
       </details>

@@ -2,6 +2,17 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: badge collection (earned dates, filters, next one up)
+
+Not committed by Claude. Built on top of `f468dce`. Files: `src/lib/achievements.ts`, `src/components/TrophyCase.tsx`, `tests/achievements.test.ts`, `e2e/player.e2e.ts`, `docs/reviews/BADGE_SYSTEM_REVIEW.md`, `docs/UI_UX_AUDIT.md`, `CLAUDE.md`.
+
+- Earned dates. Read from the athlete's record, nothing new saved. 38 of 45 badges can have one. The six Knowledge badges and Beats the Coverage cannot, because their records keep no day. They say Earned with no date.
+- Filters: family, and All, Earned or Not yet. Not saved.
+- Next one up: the highest badge earned on a ladder shows the next badge on that ladder and how far it is. The top of a ladder says so.
+- No badge was added, removed, renamed or re-tiered. Still 45. The numbers and tiers are still Draft, waiting on `docs/reviews/BADGE_THRESHOLDS.md`.
+- Coach T, 2026-12-01: IQ Game vocabulary stays untimed. Recorded in `CLAUDE.md` and `docs/UI_UX_AUDIT.md`.
+- Ten new unit tests (the day for each kind of badge, a fixed number moving the day, no made-up day, the ladders). The badge browser test now also checks the date, the next one up and the filters.
+
 ## 2026-12-01: shared game bar, third slice
 
 Not committed by Claude. Built on top of `a7c5407`. Files: `src/components/GameBar.tsx`, `src/components/ShotClock.tsx`, `src/components/PnrLab.tsx`, `src/components/PlaybookQuiz.tsx`, `src/app/globals.css`, `e2e/lab.e2e.ts`, `e2e/iq.e2e.ts`, `docs/UI_UX_AUDIT.md`.

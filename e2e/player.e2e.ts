@@ -145,6 +145,36 @@ test.describe("My Player", () => {
     await expect(badge("Charity Stripe")).toHaveAttribute("data-earned", "yes");
     await expect(badge("Charity Stripe")).not.toContainText("New");
     await expect(badge("Knows the Language")).toHaveAttribute("data-earned", "no");
+    // the day it was earned comes from the record. The 500 free throws were made on Jan 5.
+    await expect(badge("Charity Stripe")).toContainText("Bronze · Earned Jan 5, 2026");
+    // an earned badge points at the next one up its ladder, and how far it is
+    await expect(badge("Charity Stripe").getByTestId("next-rung")).toHaveText("Next: 2,500 Free Throws. 2,000 to go.");
+    // only the highest badge earned on a ladder points up. 6,500 makes: 5,000 Makes does, First Bucket does not.
+    await expect(badge("5,000 Makes").getByTestId("next-rung")).toHaveText("Next: 10,000 Makes. 3,500 to go.");
+    await expect(badge("First Bucket").getByTestId("next-rung")).toHaveCount(0);
+    // IQ Game levels are saved with no day, so that badge says Earned and never makes one up
+    await expect(badge("Made the Team")).toContainText("Bronze · Earned");
+    await expect(badge("Made the Team")).not.toContainText(/Earned [A-Z][a-z]{2} \d/);
+    // filters: by family, and by earned or not
+    const filters = page.getByTestId("badge-filters");
+    const showing = page.getByTestId("badges-showing");
+    await expect(showing).toHaveText("Showing all 45 badges.");
+    await filters.getByRole("button", { name: "Knowledge", exact: true }).click();
+    await expect(showing).toHaveText("Showing 6 of 45 badges.");
+    await expect(badge("Charity Stripe")).toHaveCount(0);
+    await filters.getByRole("button", { name: "Earned", exact: true }).click();
+    await expect(badge("Made the Team")).toBeVisible();
+    await expect(badge("Knows the Language")).toHaveCount(0);
+    await filters.getByRole("button", { name: "All", exact: true }).first().click();
+    await filters.getByRole("button", { name: "Not yet", exact: true }).click();
+    await expect(badge("Charity Stripe")).toHaveCount(0);
+    await expect(badge("Earned the Line")).toBeVisible();
+    await filters.getByRole("button", { name: "Reads", exact: true }).click();
+    await filters.getByRole("button", { name: "Earned", exact: true }).click();
+    await expect(showing).toHaveText("Nothing earned here yet. Keep working.");
+    // the filters are not saved: the collection opens whole again
+    await page.reload();
+    await expect(page.getByTestId("badges-showing")).toHaveText("Showing all 45 badges.");
   });
 
   test("a team logo can be added from the device, is never sent anywhere, and can be removed", async ({ page }) => {

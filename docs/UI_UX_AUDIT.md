@@ -86,4 +86,4 @@ Third slice, 2026-12-01:
 - The Lab's bar now lands 6px under the menu like the others. It used to land 2px under the menu's edge, with the top of the clock hidden.
 - On a phone, when the clock leaves too little room to read the game's name, the name steps aside whole. It used to be cut to "P..." or "TODA...".
 
-Still open in finding 10: the IQ Game's own vocabulary questions have no clock. They never had one (they are saved as Study). Putting one on is a product decision, not a layout one, and it is waiting on Coach T. Claude's recommendation is to leave vocabulary untimed. Findings 5 and 7 are untouched.
+Closed in finding 10: the IQ Game's vocabulary questions stay untimed. Coach T ruled on 2026-12-01. The clock is for decisions, in the labs and 5 on 5. Findings 5 and 7 are untouched.

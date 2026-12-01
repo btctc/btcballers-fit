@@ -19,8 +19,8 @@
 
 import type { Progress } from "@/lib/backup";
 import { isLearned, MASTERED_BOX } from "@/lib/mastery";
-import { career, longestStreak, roadTo3, totalsByDay, dayTotal, UNLOCK_AT } from "@/lib/shots";
-import { counts, succeeded } from "@/lib/training";
+import { career, dayKey, longestStreak, roadTo3, shiftDay, totalsByDay, dayTotal, UNLOCK_AT, UNLOCK_CATS, type DayMakes } from "@/lib/shots";
+import { counts, succeeded, type ReadRecord } from "@/lib/training";
 
 export type Group = "Shooting" | "Consistency" | "Knowledge" | "Reads";
 export const GROUPS: Group[] = ["Shooting", "Consistency", "Knowledge", "Reads"];
@@ -32,19 +32,24 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 export type Family = "medal" | "shield" | "hex" | "diamond" | "medallion" | "crest";
 export const FAMILY_OF: Record<Group, Family> = { Shooting: "medal", Consistency: "diamond", Knowledge: "shield", Reads: "hex" };
 export type Icon = "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
-export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon };
+// on: which number from the athlete's record the badge counts. Badges that count the same number
+// make a ladder (1,000 Makes, 2,500 Makes, ...), so an earned badge can point at the next one up.
+// earnedOn: the day it was earned, "2026-12-01", when the record itself can say. See earnedDay.
+export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon; on: Measure; earnedOn?: string };
 
 // The IQ Game ladder, bottom to top. Three stars on a level is a clean run.
 export const LADDER = ["rookie", "sixth-man", "starter", "captain", "all-star", "coach"] as const;
 export const BIG_DAY = 250; // makes in one day. Well past the 150 starting daily goal, so it is a real big day.
 
-type Def = { id: string; name: string; group: Group; how: string; target: number; have: (f: Facts) => number; tier: Tier; icon: Icon };
+type Def = { id: string; name: string; group: Group; how: string; target: number; on: Measure; tier: Tier; icon: Icon };
 type Facts = {
   total: number; ft: number; mid: number; finish: number; road: number; floater: number; three: number; streak: number; days: number;
   bigDays: number; bestDay: number;
   learned: number; mastered: number; cleared: number; perfect: number;
   film: number; court: number; labsSolved: number;
 };
+
+export type Measure = keyof Facts;
 
 export function factsFrom(p: Progress): Facts {
   const c = career(p.shots);
@@ -64,67 +69,143 @@ export function factsFrom(p: Progress): Facts {
 const n = (x: number) => x.toLocaleString("en-US");
 export const DEFS: Def[] = [
   // ---- Shooting ----
-  { id: "first-bucket", name: "First Bucket", group: "Shooting", how: "Track your first makes.", target: 1, have: (f) => f.total, tier: 1, icon: "ball" },
+  { id: "first-bucket", name: "First Bucket", group: "Shooting", how: "Track your first makes.", target: 1, on: "total", tier: 1, icon: "ball" },
   // the career ladder. Coach T, 2026-11-30: enough rungs that there is always a next one.
-  { id: "makes-1k", name: "1,000 Makes", group: "Shooting", how: "Make 1,000 shots in all.", target: 1000, have: (f) => f.total, tier: 1, icon: "stack" },
-  { id: "makes-2-5k", name: "2,500 Makes", group: "Shooting", how: "Make 2,500 shots in all.", target: 2500, have: (f) => f.total, tier: 1, icon: "stack" },
-  { id: "makes-5k", name: "5,000 Makes", group: "Shooting", how: "Make 5,000 shots in all.", target: 5000, have: (f) => f.total, tier: 2, icon: "stack" },
-  { id: "makes-10k", name: "10,000 Makes", group: "Shooting", how: "Make 10,000 shots in all.", target: 10_000, have: (f) => f.total, tier: 2, icon: "stack" },
-  { id: "makes-25k", name: "25,000 Makes", group: "Shooting", how: "Make 25,000 shots in all.", target: 25_000, have: (f) => f.total, tier: 3, icon: "stack" },
-  { id: "makes-50k", name: "50,000 Makes", group: "Shooting", how: "Make 50,000 shots in all.", target: 50_000, have: (f) => f.total, tier: 3, icon: "stack" },
-  { id: "makes-100k", name: "100,000 Makes", group: "Shooting", how: "Make 100,000 shots in all.", target: 100_000, have: (f) => f.total, tier: 4, icon: "stack" },
-  { id: "makes-250k", name: "250,000 Makes", group: "Shooting", how: "Make 250,000 shots in all.", target: 250_000, have: (f) => f.total, tier: 5, icon: "stack" },
+  { id: "makes-1k", name: "1,000 Makes", group: "Shooting", how: "Make 1,000 shots in all.", target: 1000, on: "total", tier: 1, icon: "stack" },
+  { id: "makes-2-5k", name: "2,500 Makes", group: "Shooting", how: "Make 2,500 shots in all.", target: 2500, on: "total", tier: 1, icon: "stack" },
+  { id: "makes-5k", name: "5,000 Makes", group: "Shooting", how: "Make 5,000 shots in all.", target: 5000, on: "total", tier: 2, icon: "stack" },
+  { id: "makes-10k", name: "10,000 Makes", group: "Shooting", how: "Make 10,000 shots in all.", target: 10_000, on: "total", tier: 2, icon: "stack" },
+  { id: "makes-25k", name: "25,000 Makes", group: "Shooting", how: "Make 25,000 shots in all.", target: 25_000, on: "total", tier: 3, icon: "stack" },
+  { id: "makes-50k", name: "50,000 Makes", group: "Shooting", how: "Make 50,000 shots in all.", target: 50_000, on: "total", tier: 3, icon: "stack" },
+  { id: "makes-100k", name: "100,000 Makes", group: "Shooting", how: "Make 100,000 shots in all.", target: 100_000, on: "total", tier: 4, icon: "stack" },
+  { id: "makes-250k", name: "250,000 Makes", group: "Shooting", how: "Make 250,000 shots in all.", target: 250_000, on: "total", tier: 5, icon: "stack" },
   // big days
-  { id: "big-day", name: `${BIG_DAY} Day`, group: "Shooting", how: `Make ${BIG_DAY} shots in one day.`, target: BIG_DAY, have: (f) => f.bestDay, tier: 1, icon: "flame" },
-  { id: "day-500", name: "500 Day", group: "Shooting", how: "Make 500 shots in one day.", target: 500, have: (f) => f.bestDay, tier: 3, icon: "flame" },
-  { id: "big-days-10", name: "Ten Big Days", group: "Shooting", how: `Make ${BIG_DAY} or more in a day, 10 different days.`, target: 10, have: (f) => f.bigDays, tier: 2, icon: "calendar" },
-  { id: "big-days-50", name: "Fifty Big Days", group: "Shooting", how: `Make ${BIG_DAY} or more in a day, 50 different days.`, target: 50, have: (f) => f.bigDays, tier: 4, icon: "calendar" },
+  { id: "big-day", name: `${BIG_DAY} Day`, group: "Shooting", how: `Make ${BIG_DAY} shots in one day.`, target: BIG_DAY, on: "bestDay", tier: 1, icon: "flame" },
+  { id: "day-500", name: "500 Day", group: "Shooting", how: "Make 500 shots in one day.", target: 500, on: "bestDay", tier: 3, icon: "flame" },
+  { id: "big-days-10", name: "Ten Big Days", group: "Shooting", how: `Make ${BIG_DAY} or more in a day, 10 different days.`, target: 10, on: "bigDays", tier: 2, icon: "calendar" },
+  { id: "big-days-50", name: "Fifty Big Days", group: "Shooting", how: `Make ${BIG_DAY} or more in a day, 50 different days.`, target: 50, on: "bigDays", tier: 4, icon: "calendar" },
   // each kind of shot has its own ladder
-  { id: "charity-stripe", name: "Charity Stripe", group: "Shooting", how: "Make 500 free throws.", target: 500, have: (f) => f.ft, tier: 1, icon: "line" },
-  { id: "ft-2-5k", name: "2,500 Free Throws", group: "Shooting", how: "Make 2,500 free throws.", target: 2500, have: (f) => f.ft, tier: 2, icon: "line" },
-  { id: "ft-10k", name: "10,000 Free Throws", group: "Shooting", how: "Make 10,000 free throws.", target: 10_000, have: (f) => f.ft, tier: 4, icon: "line" },
-  { id: "mid-range-1k", name: "1,000 Mid-Range", group: "Shooting", how: "Make 1,000 mid-range shots.", target: 1000, have: (f) => f.mid, tier: 1, icon: "midrange" },
-  { id: "mid-5k", name: "5,000 Mid-Range", group: "Shooting", how: "Make 5,000 mid-range shots.", target: 5000, have: (f) => f.mid, tier: 3, icon: "midrange" },
-  { id: "mid-10k", name: "10,000 Mid-Range", group: "Shooting", how: "Make 10,000 mid-range shots.", target: 10_000, have: (f) => f.mid, tier: 4, icon: "midrange" },
-  { id: "finisher", name: "500 Finishes", group: "Shooting", how: "Make 500 layups, rim finishes and floaters.", target: 500, have: (f) => f.finish, tier: 1, icon: "rim" },
-  { id: "finish-2-5k", name: "2,500 Finishes", group: "Shooting", how: "Make 2,500 layups, rim finishes and floaters.", target: 2500, have: (f) => f.finish, tier: 2, icon: "rim" },
-  { id: "finish-10k", name: "10,000 Finishes", group: "Shooting", how: "Make 10,000 layups, rim finishes and floaters.", target: 10_000, have: (f) => f.finish, tier: 4, icon: "rim" },
-  { id: "floater-500", name: "500 Floaters", group: "Shooting", how: "Make 500 floaters.", target: 500, have: (f) => f.floater, tier: 2, icon: "floater" },
-  { id: "earned-the-line", name: "Earned the Line", group: "Shooting", how: `Make ${n(UNLOCK_AT)} mid-range shots and free throws to unlock threes.`, target: UNLOCK_AT, have: (f) => f.road, tier: 3, icon: "arc" },
+  { id: "charity-stripe", name: "Charity Stripe", group: "Shooting", how: "Make 500 free throws.", target: 500, on: "ft", tier: 1, icon: "line" },
+  { id: "ft-2-5k", name: "2,500 Free Throws", group: "Shooting", how: "Make 2,500 free throws.", target: 2500, on: "ft", tier: 2, icon: "line" },
+  { id: "ft-10k", name: "10,000 Free Throws", group: "Shooting", how: "Make 10,000 free throws.", target: 10_000, on: "ft", tier: 4, icon: "line" },
+  { id: "mid-range-1k", name: "1,000 Mid-Range", group: "Shooting", how: "Make 1,000 mid-range shots.", target: 1000, on: "mid", tier: 1, icon: "midrange" },
+  { id: "mid-5k", name: "5,000 Mid-Range", group: "Shooting", how: "Make 5,000 mid-range shots.", target: 5000, on: "mid", tier: 3, icon: "midrange" },
+  { id: "mid-10k", name: "10,000 Mid-Range", group: "Shooting", how: "Make 10,000 mid-range shots.", target: 10_000, on: "mid", tier: 4, icon: "midrange" },
+  { id: "finisher", name: "500 Finishes", group: "Shooting", how: "Make 500 layups, rim finishes and floaters.", target: 500, on: "finish", tier: 1, icon: "rim" },
+  { id: "finish-2-5k", name: "2,500 Finishes", group: "Shooting", how: "Make 2,500 layups, rim finishes and floaters.", target: 2500, on: "finish", tier: 2, icon: "rim" },
+  { id: "finish-10k", name: "10,000 Finishes", group: "Shooting", how: "Make 10,000 layups, rim finishes and floaters.", target: 10_000, on: "finish", tier: 4, icon: "rim" },
+  { id: "floater-500", name: "500 Floaters", group: "Shooting", how: "Make 500 floaters.", target: 500, on: "floater", tier: 2, icon: "floater" },
+  { id: "earned-the-line", name: "Earned the Line", group: "Shooting", how: `Make ${n(UNLOCK_AT)} mid-range shots and free throws to unlock threes.`, target: UNLOCK_AT, on: "road", tier: 3, icon: "arc" },
   // threes only count once the line is earned, because they cannot be logged before that
-  { id: "three-500", name: "500 Threes", group: "Shooting", how: "Make 500 three-pointers.", target: 500, have: (f) => f.three, tier: 2, icon: "arc" },
-  { id: "three-2-5k", name: "2,500 Threes", group: "Shooting", how: "Make 2,500 three-pointers.", target: 2500, have: (f) => f.three, tier: 3, icon: "arc" },
-  { id: "three-10k", name: "10,000 Threes", group: "Shooting", how: "Make 10,000 three-pointers.", target: 10_000, have: (f) => f.three, tier: 5, icon: "arc" },
+  { id: "three-500", name: "500 Threes", group: "Shooting", how: "Make 500 three-pointers.", target: 500, on: "three", tier: 2, icon: "arc" },
+  { id: "three-2-5k", name: "2,500 Threes", group: "Shooting", how: "Make 2,500 three-pointers.", target: 2500, on: "three", tier: 3, icon: "arc" },
+  { id: "three-10k", name: "10,000 Threes", group: "Shooting", how: "Make 10,000 three-pointers.", target: 10_000, on: "three", tier: 5, icon: "arc" },
   // ---- Consistency ----
   // Coach T, 2026-11-30: a days in a row badge. The longest run ever counts.
-  { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, have: (f) => f.streak, tier: 1, icon: "standard" },
-  { id: "streak-7", name: "7 Days in a Row", group: "Consistency", how: "Track makes 7 days in a row.", target: 7, have: (f) => f.streak, tier: 1, icon: "standard" },
-  { id: "streak-14", name: "14 Days in a Row", group: "Consistency", how: "Track makes 14 days in a row.", target: 14, have: (f) => f.streak, tier: 2, icon: "standard" },
-  { id: "streak-30", name: "30 Days in a Row", group: "Consistency", how: "Track makes 30 days in a row.", target: 30, have: (f) => f.streak, tier: 3, icon: "standard" },
-  { id: "streak-60", name: "60 Days in a Row", group: "Consistency", how: "Track makes 60 days in a row.", target: 60, have: (f) => f.streak, tier: 4, icon: "standard" },
-  { id: "streak-100", name: "100 Days in a Row", group: "Consistency", how: "Track makes 100 days in a row.", target: 100, have: (f) => f.streak, tier: 5, icon: "standard" },
-  { id: "days-25", name: "25 Days of Work", group: "Consistency", how: "Track makes on 25 different days. They do not have to be in a row.", target: 25, have: (f) => f.days, tier: 1, icon: "journey" },
-  { id: "days-100", name: "100 Days of Work", group: "Consistency", how: "Track makes on 100 different days. They do not have to be in a row.", target: 100, have: (f) => f.days, tier: 3, icon: "journey" },
-  { id: "days-365", name: "365 Days of Work", group: "Consistency", how: "Track makes on 365 different days. They do not have to be in a row.", target: 365, have: (f) => f.days, tier: 5, icon: "journey" },
+  { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, on: "streak", tier: 1, icon: "standard" },
+  { id: "streak-7", name: "7 Days in a Row", group: "Consistency", how: "Track makes 7 days in a row.", target: 7, on: "streak", tier: 1, icon: "standard" },
+  { id: "streak-14", name: "14 Days in a Row", group: "Consistency", how: "Track makes 14 days in a row.", target: 14, on: "streak", tier: 2, icon: "standard" },
+  { id: "streak-30", name: "30 Days in a Row", group: "Consistency", how: "Track makes 30 days in a row.", target: 30, on: "streak", tier: 3, icon: "standard" },
+  { id: "streak-60", name: "60 Days in a Row", group: "Consistency", how: "Track makes 60 days in a row.", target: 60, on: "streak", tier: 4, icon: "standard" },
+  { id: "streak-100", name: "100 Days in a Row", group: "Consistency", how: "Track makes 100 days in a row.", target: 100, on: "streak", tier: 5, icon: "standard" },
+  { id: "days-25", name: "25 Days of Work", group: "Consistency", how: "Track makes on 25 different days. They do not have to be in a row.", target: 25, on: "days", tier: 1, icon: "journey" },
+  { id: "days-100", name: "100 Days of Work", group: "Consistency", how: "Track makes on 100 different days. They do not have to be in a row.", target: 100, on: "days", tier: 3, icon: "journey" },
+  { id: "days-365", name: "365 Days of Work", group: "Consistency", how: "Track makes on 365 different days. They do not have to be in a row.", target: 365, on: "days", tier: 5, icon: "journey" },
   // ---- Knowledge ----
-  { id: "terms-25", name: "Knows the Language", group: "Knowledge", how: "Learn 25 terms.", target: 25, have: (f) => f.learned, tier: 1, icon: "book" },
-  { id: "terms-100", name: "Walking Playbook", group: "Knowledge", how: "Learn 100 terms.", target: 100, have: (f) => f.learned, tier: 3, icon: "playbook" },
-  { id: "mastered-10", name: "It Stuck", group: "Knowledge", how: "Master 10 terms. A term is mastered when you keep getting it right weeks apart.", target: 10, have: (f) => f.mastered, tier: 2, icon: "lock" },
-  { id: "made-the-team", name: "Made the Team", group: "Knowledge", how: "Clear the Rookie level of the IQ Game.", target: 1, have: (f) => f.cleared, tier: 1, icon: "jersey" },
-  { id: "depth-chart", name: "Top of the Depth Chart", group: "Knowledge", how: "Clear all six levels of the IQ Game, Rookie to Coach.", target: LADDER.length, have: (f) => f.cleared, tier: 3, icon: "ladder" },
-  { id: "clean-sheet", name: "Perfect Run", group: "Knowledge", how: "Earn three stars on all six levels of the IQ Game.", target: LADDER.length, have: (f) => f.perfect, tier: 4, icon: "star" },
+  { id: "terms-25", name: "Knows the Language", group: "Knowledge", how: "Learn 25 terms.", target: 25, on: "learned", tier: 1, icon: "book" },
+  { id: "terms-100", name: "Walking Playbook", group: "Knowledge", how: "Learn 100 terms.", target: 100, on: "learned", tier: 3, icon: "playbook" },
+  { id: "mastered-10", name: "It Stuck", group: "Knowledge", how: "Master 10 terms. A term is mastered when you keep getting it right weeks apart.", target: 10, on: "mastered", tier: 2, icon: "lock" },
+  { id: "made-the-team", name: "Made the Team", group: "Knowledge", how: "Clear the Rookie level of the IQ Game.", target: 1, on: "cleared", tier: 1, icon: "jersey" },
+  { id: "depth-chart", name: "Top of the Depth Chart", group: "Knowledge", how: "Clear all six levels of the IQ Game, Rookie to Coach.", target: LADDER.length, on: "cleared", tier: 3, icon: "ladder" },
+  { id: "clean-sheet", name: "Perfect Run", group: "Knowledge", how: "Earn three stars on all six levels of the IQ Game.", target: LADDER.length, on: "perfect", tier: 4, icon: "star" },
   // ---- Reads ----
-  { id: "film-25", name: "Film Study", group: "Reads", how: "Get 25 Film Room reads right.", target: 25, have: (f) => f.film, tier: 1, icon: "film" },
-  { id: "reads-100", name: "Sees the Floor", group: "Reads", how: "Make 100 right decisions on the court, in the Film Room, the Lab or 5 on 5.", target: 100, have: (f) => f.court, tier: 3, icon: "eye" },
-  { id: "coverage-10", name: "Beats the Coverage", group: "Reads", how: "Solve 10 coverages in the Lab.", target: 10, have: (f) => f.labsSolved, tier: 2, icon: "shield" },
+  { id: "film-25", name: "Film Study", group: "Reads", how: "Get 25 Film Room reads right.", target: 25, on: "film", tier: 1, icon: "film" },
+  { id: "reads-100", name: "Sees the Floor", group: "Reads", how: "Make 100 right decisions on the court, in the Film Room, the Lab or 5 on 5.", target: 100, on: "court", tier: 3, icon: "eye" },
+  { id: "coverage-10", name: "Beats the Coverage", group: "Reads", how: "Solve 10 coverages in the Lab.", target: 10, on: "labsSolved", tier: 2, icon: "shield" },
 ];
+
+// ---- the day a badge was earned ----
+// Nothing is saved for this. The day is read from the same record the badge is worked out from,
+// so it is the day the work was done, a backup carries it for free, and it can never disagree
+// with the badge. Fix a wrong number and the day moves with it.
+//
+// It works wherever the record keeps the day: every make has one, and every read has a time.
+// Terms learned, terms mastered, IQ Game levels and solved lab coverages are saved as totals with
+// no day, so those badges have no date. They say Earned and nothing more, never a made-up day.
+const PER_DAY: Partial<Record<Measure, (d: Required<DayMakes>) => number>> = {
+  total: dayTotal,
+  ft: (d) => d.ft,
+  mid: (d) => d.mid,
+  finish: (d) => d.rim + d.floater,
+  floater: (d) => d.floater,
+  three: (d) => d.three,
+  road: (d) => UNLOCK_CATS.reduce((n, c) => n + d[c], 0),
+};
+const READS_OF: Partial<Record<Measure, (r: ReadRecord) => boolean>> = { film: (r) => r.game === "film", court: (r) => r.game !== "iq" };
+const SANE_AT = Date.UTC(2020, 0, 1); // a read with no real time on it cannot date a badge
+
+export function earnedDay(p: Progress): (on: Measure, target: number) => string | undefined {
+  const byDay = totalsByDay(p.shots);
+  const days = Object.keys(byDay).sort().map((day) => ({ day, makes: byDay[day], total: dayTotal(byDay[day]) }));
+  const worked = days.filter((d) => d.total > 0);
+  const right = p.reads.filter((r) => counts(r) && succeeded(r)).sort((a, b) => a.at - b.at);
+  const nth = <T,>(list: T[], n: number): T | undefined => (n >= 1 ? list[n - 1] : undefined);
+  return (on, target) => {
+    const perDay = PER_DAY[on];
+    if (perDay) {
+      let run = 0;
+      for (const d of days) {
+        run += perDay(d.makes);
+        if (run >= target) return d.day;
+      }
+      return undefined;
+    }
+    if (on === "bestDay") return days.find((d) => d.total >= target)?.day;
+    if (on === "bigDays") return nth(days.filter((d) => d.total >= BIG_DAY), target)?.day;
+    if (on === "days") return nth(worked, target)?.day;
+    if (on === "streak") {
+      let run = 0;
+      let last = "";
+      for (const d of worked) {
+        run = last && shiftDay(last, 1) === d.day ? run + 1 : 1;
+        if (run >= target) return d.day;
+        last = d.day;
+      }
+      return undefined;
+    }
+    const mine = READS_OF[on];
+    if (mine) {
+      const hit = nth(right.filter(mine), target);
+      return hit && hit.at >= SANE_AT ? dayKey(new Date(hit.at)) : undefined;
+    }
+    return undefined;
+  };
+}
 
 export function achievements(p: Progress): Achievement[] {
   const f = factsFrom(p);
+  const dayOf = earnedDay(p);
   return DEFS.map((d) => {
-    const have = Math.max(0, Math.min(d.target, d.have(f)));
-    return { id: d.id, name: d.name, group: d.group, how: d.how, target: d.target, have, earned: have >= d.target, tier: d.tier, icon: d.icon };
+    const have = Math.max(0, Math.min(d.target, f[d.on]));
+    const earned = have >= d.target;
+    const earnedOn = earned ? dayOf(d.on, d.target) : undefined;
+    return { id: d.id, name: d.name, group: d.group, how: d.how, target: d.target, have, earned, tier: d.tier, icon: d.icon, on: d.on, ...(earnedOn ? { earnedOn } : {}) };
   });
+}
+
+// The next badge up the same ladder: the one that counts the same number and asks for more.
+// null at the top of a ladder, and for a badge that is the only one of its kind.
+export function nextRung(list: Achievement[], a: Achievement): Achievement | null {
+  const above = list.filter((b) => b.on === a.on && b.target > a.target);
+  return above.length ? above.reduce((best, b) => (b.target < best.target ? b : best)) : null;
+}
+export const onALadder = (list: Achievement[], a: Achievement) => list.some((b) => b.on === a.on && b.id !== a.id);
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+// "2026-12-01" as "Dec 1, 2026"
+export function sayDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
 // The title on the player card: the highest IQ Game level the athlete has cleared.

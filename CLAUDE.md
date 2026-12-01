@@ -71,6 +71,8 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Two offensive players changing spots is an Exchange. If one of them screens for the other after
     passing the other way, it is a Screen Away. Do not say they trade places. (2026-12-01)
   - In the labs, the green ring at the freeze is labeled "Open". (2026-12-01)
+- The IQ Game's vocabulary questions are not timed (Coach T, 2026-12-01). The clock is for decisions:
+  the labs and 5 on 5. Do not add a clock to vocabulary.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.
 - Every play shows the defense and has at least three reads.

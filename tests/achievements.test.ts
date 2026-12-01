@@ -1,6 +1,6 @@
 // Achievements are worked out from the athlete's own records. STATUS: Draft, Coach review required.
 import { describe, expect, it } from "vitest";
-import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, nextUp, titleFor } from "@/lib/achievements";
+import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, nextRung, nextUp, onALadder, sayDay, titleFor } from "@/lib/achievements";
 import type { Progress } from "@/lib/backup";
 import { EMPTY_STORE } from "@/lib/mastery";
 import { longestStreak, addMakes, EMPTY_SHOTS, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
@@ -131,5 +131,81 @@ describe("days in a row", () => {
     const open = achievements(p).filter((a) => !a.earned && a.group === "Shooting");
     expect(open.map((a) => a.id)).toEqual(expect.arrayContaining(["makes-50k", "makes-100k", "makes-250k"]));
     expect(DEFS.length).toBeGreaterThanOrEqual(40);
+  });
+});
+
+describe("the day a badge was earned", () => {
+  const dayOf = (p: Progress, id: string) => achievements(p).find((a) => a.id === id)!.earnedOn;
+  it("is the day the total got there, read from the makes themselves", () => {
+    const s = makes(makes(makes(EMPTY_SHOTS, "ft", 600, "2026-11-28"), "ft", 300, "2026-11-29"), "mid", 100, "2026-11-30");
+    const p = { ...none, shots: s };
+    expect(dayOf(p, "first-bucket")).toBe("2026-11-28");
+    expect(dayOf(p, "charity-stripe")).toBe("2026-11-28"); // 500 free throws were there on day one
+    expect(dayOf(p, "makes-1k")).toBe("2026-11-30"); // 600 + 300 + 100
+    expect(dayOf(p, "makes-2-5k")).toBeUndefined(); // not earned, so no day
+  });
+  it("moves when a wrong number is fixed", () => {
+    const typo = makes(EMPTY_SHOTS, "ft", 1000, "2026-11-10");
+    expect(dayOf({ ...none, shots: typo }, "makes-1k")).toBe("2026-11-10");
+    const fixed = makes(makes(typo, "ft", -600, "2026-11-10"), "ft", 700, "2026-11-12");
+    expect(dayOf({ ...none, shots: fixed }, "makes-1k")).toBe("2026-11-12");
+  });
+  it("a big day, a run of days and days of work each get the day they were reached", () => {
+    let s = makes(EMPTY_SHOTS, "mid", BIG_DAY, "2026-11-05");
+    for (const d of ["2026-11-01", "2026-11-02", "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-20"]) s = makes(s, "ft", 10, d);
+    const p = { ...none, shots: s };
+    expect(dayOf(p, "big-day")).toBe("2026-11-05");
+    expect(dayOf(p, "streak-3")).toBe("2026-11-09"); // the 7th, 8th and 9th. A later rest day does not move it.
+    expect(dayOf(p, "streak-7")).toBeUndefined();
+  });
+  it("a reads badge gets the day of the read that earned it, and a replay never counts", () => {
+    const at = (day: number) => new Date(2026, 10, day, 12).getTime();
+    const film = (i: number, day: number, kind: "assessment" | "replay" = "assessment"): ReadRecord => ({ ...read("film", true, i), at: at(day), kind });
+    const reads = [...Array.from({ length: 24 }, (_, i) => film(i, 10)), film(100, 11, "replay"), film(24, 14), film(25, 15)];
+    expect(dayOf({ ...none, reads }, "film-25")).toBe("2026-11-14"); // the 25th real one
+  });
+  it("says nothing rather than make up a day when the record does not keep one", () => {
+    const learned = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`t${i}`, concept(2, 3)]));
+    const p = { ...none, mastery: { ...EMPTY_STORE, concepts: learned }, quiz: { stars: { rookie: 3 }, xp: 0, bestStreak: 0 }, labs: { "btc-pnr-lab-v1": Array.from({ length: 10 }, (_, i) => `c${i}`) } };
+    for (const id of ["terms-25", "made-the-team", "coverage-10"]) {
+      const a = achievements(p).find((x) => x.id === id)!;
+      expect(a.earned, id).toBe(true);
+      expect(a.earnedOn, id).toBeUndefined();
+    }
+  });
+  it("every earned shooting and consistency badge has a day", () => {
+    let s = EMPTY_SHOTS;
+    for (let d = 1; d <= 28; d++) for (const cat of ["ft", "mid", "rim", "floater"] as ShotCat[]) s = makes(s, cat, 300, `2026-10-${String(d).padStart(2, "0")}`);
+    const got = achievements({ ...none, shots: s }).filter((a) => a.earned);
+    expect(got.length).toBeGreaterThan(15);
+    for (const a of got) expect(a.earnedOn, a.id).toMatch(/^2026-10-\d\d$/);
+  });
+  it("reads as a plain date", () => {
+    expect(sayDay("2026-12-01")).toBe("Dec 1, 2026");
+    expect(sayDay("2027-01-15")).toBe("Jan 15, 2027");
+  });
+});
+
+describe("the next badge up the same ladder", () => {
+  const list = achievements(none);
+  const by = (id: string) => list.find((a) => a.id === id)!;
+  it("points at the next one that counts the same thing", () => {
+    expect(nextRung(list, by("first-bucket"))?.id).toBe("makes-1k");
+    expect(nextRung(list, by("makes-1k"))?.id).toBe("makes-2-5k");
+    expect(nextRung(list, by("big-day"))?.id).toBe("day-500");
+    expect(nextRung(list, by("streak-30"))?.id).toBe("streak-60");
+    expect(nextRung(list, by("made-the-team"))?.id).toBe("depth-chart");
+  });
+  it("is empty at the top, and a badge on its own is not on a ladder", () => {
+    expect(nextRung(list, by("makes-250k"))).toBeNull();
+    expect(onALadder(list, by("makes-250k"))).toBe(true);
+    expect(nextRung(list, by("floater-500"))).toBeNull();
+    expect(onALadder(list, by("floater-500"))).toBe(false);
+  });
+  it("every ladder climbs: a higher number never has a lower tier", () => {
+    for (const a of list) {
+      const up = nextRung(list, a);
+      if (up) expect(up.tier, `${a.id} -> ${up.id}`).toBeGreaterThanOrEqual(a.tier);
+    }
   });
 });
