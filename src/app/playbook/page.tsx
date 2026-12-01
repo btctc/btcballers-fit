@@ -1,6 +1,6 @@
 import Link from "next/link";
 import LegacyHashRedirect from "@/components/LegacyHashRedirect";
-import MakePlayer from "@/components/MakePlayer";
+import FirstRun from "@/components/FirstRun";
 import MakesToday from "@/components/MakesToday";
 import TrainToday from "@/components/TrainToday";
 import { coverages } from "@/lib/pnrLab";
@@ -92,9 +92,10 @@ export default function PlaybookPage() {
 
       {/* the one obvious thing to do comes first. The parts of the Playbook follow. */}
       <div className="mt-6 md:mt-8">
-        <MakePlayer />
-        <TrainToday />
-        <MakesToday />
+        <FirstRun>
+          <TrainToday />
+          <MakesToday />
+        </FirstRun>
       </div>
 
       <p className="mt-10 max-w-2xl text-lg md:text-xl text-btc-white/85 leading-relaxed">

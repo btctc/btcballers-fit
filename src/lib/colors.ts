@@ -1,11 +1,8 @@
 // Turning an athlete's jersey colors into colors a page can safely use.
 //
-// The app is dark. A black or navy jersey would make a button nobody can see, so the accent is
-// the first of these that can be read on the dark background:
-//   1. the jersey color
-//   2. the trim color
-//   3. the jersey color, lightened until it can be read
-// The ink is black or white, whichever reads better on top of the accent.
+// The app is dark and the player card is white. A black jersey on a dark page, a white jersey
+// on a white card, or a number the same color as the jersey would all be invisible. Nothing
+// here changes what the athlete picked and saved. It only changes what is drawn.
 
 const BG = "#0A0A0A";
 const NEED = 4.5; // WCAG contrast for normal text
@@ -23,15 +20,31 @@ export const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 const toHex = (c: number[]) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
-const lighten = (hex: string, t: number) => toHex(rgb(hex).map((v) => v + (255 - v) * t));
+const mix = (hex: string, toward: number, t: number) => toHex(rgb(hex).map((v) => v + (toward - v) * t));
 
-export function accentFor(look: { c1: string; c2: string }): { accent: string; ink: string } {
-  let accent = [look.c1, look.c2].find((c) => contrast(c, BG) >= NEED);
-  for (let t = 0.1; !accent && t <= 1; t += 0.1) {
-    const c = lighten(look.c1, t);
-    if (contrast(c, BG) >= NEED) accent = c;
+// Coach T, 2026-11-30: "make sure any color used can be seen, if not go to the nearest color
+// that can be seen clearly." The color is kept when it already reads on its background.
+// Otherwise it is moved a little lighter or a little darker, whichever gets there first, and
+// stops at the first shade that reads.
+export function nearestVisible(color: string, bg: string, need = NEED): string {
+  if (contrast(color, bg) >= need) return color.toUpperCase();
+  for (let t = 0.04; t <= 1.001; t += 0.04) {
+    const lighter = mix(color, 255, t);
+    const darker = mix(color, 0, t);
+    const [a, b] = [contrast(lighter, bg), contrast(darker, bg)];
+    if (a >= need || b >= need) return a >= b ? lighter : darker;
   }
-  accent ??= "#FFFFFF";
+  return contrast("#FFFFFF", bg) >= contrast("#0A0A0A", bg) ? "#FFFFFF" : "#0A0A0A";
+}
+
+// The color a dark page uses for this athlete's buttons and numbers: their jersey color, or
+// the nearest shade of it that can be read. The ink is what is written on top of it.
+export function accentFor(look: { c1: string; c2: string }): { accent: string; ink: string } {
+  const accent = nearestVisible(look.c1, BG);
   const ink = contrast("#0A0A0A", accent) >= contrast("#FFFFFF", accent) ? "#0A0A0A" : "#FFFFFF";
   return { accent, ink };
 }
+
+// The jersey as it is drawn: the trim and number in the athlete's trim color, or the nearest
+// shade of it that shows up on the jersey.
+export const trimOn = (look: { c1: string; c2: string }, need = 3) => nearestVisible(look.c2, look.c1, need);

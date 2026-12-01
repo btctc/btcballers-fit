@@ -1557,6 +1557,7 @@ const SCREEN_BODY = 20; // a defender whose straight line passes this close to a
 const SCREEN_ROOM = 30; // how wide he swings to get around
 const OPEN_GAP = 64; // court units (6.4 ft): the least room an open shooter has from every defender
 const RIM_SPOT: [number, number] = [250, 413];
+const TRAIL = 28; // how far behind the ball handler a trailing defender stays
 
 export function toStage(play: Play, option = 0): StagePlay {
   const steps = stepsFor(play, option);
@@ -1678,7 +1679,27 @@ export function toStage(play: Play, option = 0): StagePlay {
       }
       if (man in go) holding.delete(x);
       if (holding.has(x)) continue;
-      const to = spotFor(x);
+      let to = spotFor(x);
+      // Coach T, 2026-11-30: a defender who is behind the ball handler stays behind him. He was
+      // put in jail by the screen. He does not get to run back in front before the shot, because
+      // that is not what happens and it confused an athlete reading the play.
+      if (man === holder && man in go && !step.pass) {
+        const rimGap = (q: [number, number]) => Math.hypot(q[0] - RIM_SPOT[0], q[1] - RIM_SPOT[1]);
+        if (rimGap(pos[x]) > rimGap(was[man]) + 4) {
+          const g = go[man];
+          const from: [number, number] = g.length === 4 ? [g[0], g[1]] : was[man];
+          const end = pos[man];
+          let dx = end[0] - from[0];
+          let dy = end[1] - from[1];
+          if (Math.hypot(dx, dy) < 6) {
+            // he barely moved: behind means the side away from the rim
+            dx = RIM_SPOT[0] - end[0];
+            dy = RIM_SPOT[1] - end[1];
+          }
+          const len = Math.hypot(dx, dy) || 1;
+          to = [Math.round(end[0] - (dx / len) * TRAIL), Math.round(end[1] - (dy / len) * TRAIL)];
+        }
+      }
       // A defender whose own player is moving stays with them the whole step.
       // On a pass, the rest wait for the ball to leave, then shift while it is in the air.
       const waits = !!step.pass && !(man in go);

@@ -25,12 +25,14 @@ export async function expectOnScreen(page: Page, items: Locator, what: string) {
 }
 
 // Start from a clean device, with anything a test needs already saved.
-export async function fresh(page: Page, path: string, saved: Record<string, unknown> = {}) {
+// A brand new athlete sees the welcome on Today first. Most tests are about what comes after,
+// so they start past it. Pass { welcome: true } to start as a truly new athlete.
+export async function fresh(page: Page, path: string, saved: Record<string, unknown> = {}, opts: { welcome?: boolean } = {}) {
   await page.goto(path);
   await page.evaluate((s) => {
     window.localStorage.clear();
     for (const [k, v] of Object.entries(s)) window.localStorage.setItem(k, typeof v === "string" ? v : JSON.stringify(v));
-  }, saved);
+  }, opts.welcome ? saved : { "btc-make-player-later-v1": "1", ...saved });
   await page.goto(path);
 }
 

@@ -10,7 +10,25 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
       <h2 id="badges" className="display text-3xl">
         Badges
       </h2>
-      <p className="mt-1 text-sm text-btc-white/70">Earned by makes, terms that stuck and right decisions. Nothing here is given for just opening the app.</p>
+      <div className="mt-2 border border-white/15 bg-btc-black p-4">
+        <h3 className="text-lg font-semibold">What is a badge?</h3>
+        <p className="mt-1 text-base leading-relaxed text-btc-white/85">A badge is an award for real work. You earn one when you reach a number, like 500 free throws made or 25 terms learned.</p>
+        <h3 className="mt-3 text-lg font-semibold">How they work</h3>
+        <ul className="mt-1 space-y-1.5 text-base leading-relaxed text-btc-white/85">
+          <li>
+            <span className="font-semibold text-btc-orange">Shooting</span> badges come from the makes you log in Shots.
+          </li>
+          <li>
+            <span className="font-semibold text-btc-orange">Knowledge</span> badges come from terms you get right in the IQ Game.
+          </li>
+          <li>
+            <span className="font-semibold text-btc-orange">Reads</span> badges come from right decisions in the Film Room, the Lab and 5 on 5.
+          </li>
+          <li>Each badge shows what to do and how far along you are. It turns on by itself when you get there.</li>
+          <li>Badges come from your real record. Fix a wrong number and the badge can go back.</li>
+          <li>Nothing is given for just opening the app. You earn every one.</li>
+        </ul>
+      </div>
       {GROUPS.map((g) => (
         <div key={g} className="mt-4">
           <h3 className="label text-btc-orange">{g}</h3>

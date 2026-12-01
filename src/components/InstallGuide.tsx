@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import ProgressBackup from "@/components/ProgressBackup";
 import { hasProgress, loadProgress } from "@/lib/backup";
+import { isUntouched, listProfiles } from "@/lib/device";
 import { APP_NAME } from "@/lib/domains";
 
 // How to put BTC Ballers IQ on a phone, tablet or computer. The steps for the device in hand
@@ -121,7 +122,7 @@ export default function InstallGuide() {
     const id = window.setTimeout(() => {
       setDevice(detect());
       setInstalled(standalone);
-      setHas(hasProgress(loadProgress()));
+      setHas(hasProgress(loadProgress()) || !isUntouched(listProfiles().active)); // a player counts, not only training
     }, 0);
     return () => {
       window.clearTimeout(id);
@@ -164,7 +165,7 @@ export default function InstallGuide() {
           <div className="label text-btc-orange">Before you install</div>
           <h2 className="display mt-1 text-3xl">Save your progress first.</h2>
           <p className="mt-2 text-base leading-relaxed text-btc-white/85">
-            You have training saved in this browser. On an iPhone or iPad the installed app starts empty, because it keeps its own storage. Save a backup file now, then load it inside the app after you install.
+            You have a player or training saved in this browser. The installed app starts empty, because it keeps its own storage. Save a backup file now, then load it inside the app after you install. Your player card comes with it.
           </p>
           <ProgressBackup hasProgress />
         </section>

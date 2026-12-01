@@ -1,3 +1,4 @@
+import { nearestVisible, trimOn } from "@/lib/colors";
 import { DEFAULT_LOOK, SKINS, type Look } from "@/lib/device";
 
 // The athlete's illustrated player. Drawn here from simple shapes, so it is our own artwork:
@@ -73,20 +74,24 @@ function HairFront({ look }: { look: Look }) {
 
 // face: just the head, for small spots like the top bar.
 export default function Avatar({ look, number, className, face = false }: { look?: Look; number: string; className?: string; face?: boolean }) {
-  const l = look ?? DEFAULT_LOOK;
-  const skin = SKINS[l.skin] ?? SKINS[DEFAULT_LOOK.skin];
+  const picked = look ?? DEFAULT_LOOK;
+  const skin = SKINS[picked.skin] ?? SKINS[DEFAULT_LOOK.skin];
+  // What is drawn is always visible: the trim and number show on the jersey, and the hair shows
+  // against the skin. What the athlete picked and saved is not changed.
+  const l = { ...picked, hairColor: nearestVisible(picked.hairColor, skin, 1.6) };
+  const trim = trimOn(picked);
   return (
     <svg viewBox={face ? "34 14 132 132" : "0 0 200 220"} className={className} role="img" aria-label={`Player avatar${number ? `, number ${number}` : ""}`}>
       <HairBack look={l} />
       {/* jersey */}
-      <path d="M22 220 C22 176 50 158 84 152 L116 152 C150 158 178 176 178 220 Z" fill={l.c1} />
-      <path d="M40 220 C40 190 46 174 58 164" stroke={l.c2} strokeWidth="6" fill="none" />
-      <path d="M160 220 C160 190 154 174 142 164" stroke={l.c2} strokeWidth="6" fill="none" />
+      <path d="M22 220 C22 176 50 158 84 152 L116 152 C150 158 178 176 178 220 Z" fill={l.c1} stroke="#0A0A0A" strokeOpacity="0.35" strokeWidth="2" />
+      <path d="M40 220 C40 190 46 174 58 164" stroke={trim} strokeWidth="6" fill="none" />
+      <path d="M160 220 C160 190 154 174 142 164" stroke={trim} strokeWidth="6" fill="none" />
       {/* neck and collar */}
       <path d="M82 124 L118 124 L120 154 Q100 184 80 154 Z" fill={skin} />
       <path d="M82 138 Q100 150 118 138 L118 124 L82 124 Z" fill="#000" opacity="0.14" />
-      <path d="M78 152 Q100 188 122 152" stroke={l.c2} strokeWidth="7" fill="none" strokeLinecap="round" />
-      <text x="100" y="214" textAnchor="middle" fontSize="30" fontWeight="700" fill={l.c2} style={{ fontFamily: "var(--font-anton), Anton, Impact, sans-serif" }}>
+      <path d="M78 152 Q100 188 122 152" stroke={trim} strokeWidth="7" fill="none" strokeLinecap="round" />
+      <text x="100" y="214" textAnchor="middle" fontSize="30" fontWeight="700" fill={trim} style={{ fontFamily: "var(--font-anton), Anton, Impact, sans-serif" }}>
         {number}
       </text>
       {/* head */}
@@ -94,7 +99,7 @@ export default function Avatar({ look, number, className, face = false }: { look
       <ellipse cx="145" cy="96" rx="8" ry="12" fill={skin} />
       <ellipse cx="100" cy="90" rx="44" ry="52" fill={skin} />
       <HairFront look={l} />
-      {l.band ? <path d="M56 76 Q100 60 144 76 L144 88 Q100 72 56 88 Z" fill={l.c1} stroke={l.c2} strokeWidth="2" /> : null}
+      {l.band ? <path d="M56 76 Q100 60 144 76 L144 88 Q100 72 56 88 Z" fill={l.c1} stroke={trim} strokeWidth="2" /> : null}
       {/* face */}
       <path d="M74 84 Q83 79 92 84" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />
       <path d="M108 84 Q117 79 126 84" stroke={INK} strokeWidth="3" fill="none" strokeLinecap="round" />

@@ -107,7 +107,7 @@ const coverages: LabCoverage[] = [
     show: { say: "Your defender stays on your hip and will chase you over the screen. The big backs up toward the paint. This is Drop.", go: { "1": YOU, "x1": [448, 208], "x5": [350, 290] } },
     when: "Your defender is trailing you, ready to follow over the screen. The big is backing up.",
     where: "The open floor is the middle, between your trailing defender and the big.",
-    why: "Use the screen. Your defender ends up behind you and the big is backing away. Get to the middle and play in front of the big, or snake it to keep your defender on your back.",
+    why: "Use the screen. Your defender ends up behind you and the big is backing away. Get to the middle and play in front of the big, or snake it to keep your defender on your back. Keeping him back there is called putting him in jail.",
     outcomes: {
       middle: one("Optimal", "You come off the screen to the middle. Your defender trails over the top and 5 rolls.", { "1": [372, 168, 320, 248], "x1": [396, 178, 358, 214], "x5": [320, 332], "5": [392, 290, 356, 374] }, "You are in the middle with your defender behind you and the big backing up. Then it is the same read as the high pick and roll."),
       snake: one("Optimal", "You come off the screen, then cut back in front of your defender. That is snaking the screen. 5 rolls the other way.", { "1": [366, 172, 374, 262], "x1": [396, 178, 376, 226], "x5": [340, 332], "5": [350, 270, 306, 372] }, "Your defender is stuck on your back. You are going downhill at a big who is backing up."),

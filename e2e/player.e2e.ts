@@ -175,30 +175,76 @@ test.describe("My Player", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("https://btcballers.training");
   });
 
-  test("a new athlete is asked once to make their player, and it never blocks training", async ({ page }) => {
-    await fresh(page, "/playbook");
-    const ask = page.getByTestId("make-player");
-    await expect(ask).toContainText("Make your player");
-    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible(); // training is still right there
-    await ask.getByRole("link", { name: "Start" }).click();
-    await expect(page).toHaveURL(/\/player\?setup=1$/);
-    // the nickname box and the design choices are already open
-    await page.getByLabel("Nickname").fill("Fuego");
-    await page.getByLabel("Jersey number").fill("10");
-    await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("button", { name: "Curls" })).toBeVisible();
-    await page.getByRole("button", { name: "Curls" }).click();
-    await page.goto("/playbook");
-    await expect(page.getByRole("heading", { name: /Today.s training/ })).toBeVisible();
-    await expect(ask).toHaveCount(0); // they have a player now
+  test("a brand new athlete is told to install first, then make a player, and can skip both", async ({ page }) => {
+    await fresh(page, "/playbook", {}, { welcome: true });
+    const welcome = page.getByTestId("welcome");
+    await expect(welcome.getByRole("heading", { name: "Set up in two steps." })).toBeVisible();
+    await expect(welcome.getByText("Put the app on your phone or computer")).toBeVisible();
+    await expect(welcome.getByText(/A player made here in the browser does not move into the app by itself\./)).toBeVisible();
+    await expect(welcome.getByRole("button", { name: "Just let me play" })).toBeInViewport(); // the way out is on the first screen
+    await expect(welcome.getByRole("link", { name: "Show me how to install" })).toHaveAttribute("href", "/install");
+    await expect(page.getByRole("link", { name: /Quick/ })).toHaveCount(0); // setup comes first
+    // opting out goes straight to training, and stays out
+    await welcome.getByRole("button", { name: "Just let me play" }).click();
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    await expect(page.getByTestId("welcome")).toHaveCount(0);
   });
 
-  test("Later puts the question away for good", async ({ page }) => {
-    await fresh(page, "/playbook");
+  test("making a player from the welcome: one Save that stays in reach, then Today as usual", async ({ page }) => {
+    await fresh(page, "/playbook", {}, { welcome: true });
+    await page.getByTestId("welcome").getByRole("link", { name: "Make my player" }).click();
+    await expect(page).toHaveURL(/\/player\?setup=1$/);
+    await expect(page.getByText(/Not in the app yet\?/)).toBeVisible(); // a browser tab is told to install first
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey number").fill("10");
+    await page.getByRole("button", { name: "Curls" }).click();
+    await page.getByLabel("Jersey color").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 300));
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toHaveCount(1);
+    await expect(save).toBeInViewport(); // it rides along with the card
+    await save.click();
+    await expect(page.getByTestId("player-chip")).toContainText("Fuego");
+    await expect(page.getByTestId("player-card")).toContainText("#10");
+    await page.goto("/playbook");
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
+    await expect(page.getByTestId("welcome")).toHaveCount(0); // they have a player now
+  });
+
+  test("an athlete who already trained gets a small reminder, not the welcome", async ({ page }) => {
+    await fresh(page, "/playbook", firstAthlete, { welcome: true });
+    await expect(page.getByTestId("welcome")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Quick/ })).toBeVisible();
     await page.getByTestId("make-player").getByRole("button", { name: "Later" }).click();
     await expect(page.getByTestId("make-player")).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole("heading", { name: /Today.s training/ })).toBeVisible();
-    await expect(page.getByTestId("make-player")).toHaveCount(0);
+  });
+
+  test("a player made in the browser travels in the backup file, card and all", async ({ page }) => {
+    await fresh(page, "/player");
+    await page.getByRole("button", { name: "Change nickname or number" }).click();
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey number").fill("10");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Design my player" }).click();
+    await page.getByRole("button", { name: "Afro" }).click();
+    await page.goto("/progress"); // no training yet, and a backup can still be saved
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save a backup file" }).click()]);
+    const text = (await import("node:fs")).readFileSync((await download.path())!, "utf8");
+    // the installed app: a clean start
+    await fresh(page, "/progress");
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    await expect(page.getByTestId("player-chip")).toContainText("Fuego");
+    const me = await page.evaluate(() => JSON.parse(window.localStorage.getItem("btc-profiles-v1")!).profiles[0]);
+    expect(me).toMatchObject({ name: "Fuego", number: "10", look: { hair: "afro" } });
+  });
+
+  test("the badges explain themselves", async ({ page }) => {
+    await fresh(page, "/player");
+    await expect(page.getByRole("heading", { name: "What is a badge?" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How they work" })).toBeVisible();
+    await expect(page.getByText(/It turns on by itself when you get there\./)).toBeVisible();
   });
 });

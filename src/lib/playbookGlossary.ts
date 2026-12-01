@@ -141,6 +141,7 @@ export const glossarySections: GlossarySection[] = [
   {
     letter: "J",
     entries: [
+      { term: "Jail (Hostage Dribble)", definition: "On a pick and roll, the ballhandler gets the defender behind them and keeps them there, on their back, so the defender cannot get back in front." },
       { term: "Jam", definition: "Physical defensive contact to disrupt a cut, catch, or finish without fouling." },
     ],
   },

@@ -94,6 +94,7 @@ export const levels: Level[] = [
       { term: "UCLA Cut", meaning: "A cut to the basket off a backscreen, right after passing to the wing.", pillar: "offense" },
       { term: "Iverson Cut", meaning: "A cut from one wing to the other across the elbows.", pillar: "offense" },
       { term: "Pocket Pass", meaning: "A tight bounce pass to the roller through the gap between two defenders.", pillar: "offense" },
+      { term: "Jail", meaning: "Off a ball screen, get your defender behind you and keep him on your back so he cannot get in front again.", pillar: "offense" },
     ],
   },
   {

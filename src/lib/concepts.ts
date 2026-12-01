@@ -48,6 +48,8 @@ const AD = { title: "The Basketball Action Dictionary", url: "https://medium.com
 const BD = { title: "The Basketball Dictionary (Dylan Murphy)", url: "https://medium.com/the-basketball-dictionary/the-basketball-dictionary-5c3835e9fe58" };
 const FIBA = { title: "FIBA Europe Basketball Terminology", url: "https://assets.fiba.basketball/image/upload/documents-corporate-regional-offices-europe-programs-fiba-europe-coaching-certificate-fiba-europe-basketball-terminology.pdf" };
 
+const BRK = { title: "Beyond the RK: How the Hostage Dribble Traps Point-of-Attack Defenders", url: "https://beyondtherk.substack.com/p/how-the-hostage-dribble-traps-point" };
+
 const data: ConceptInput[] = [
   { id: "action", name: "Action", aliases: [], studyTerm: "Action" },
   { id: "angle", name: "Angle", aliases: ["Slot Ball Screen"], studyTerm: "Angle (Slot Ball Screen)", status: "source-supported", sources: [AD, BD, FIBA] },
@@ -137,6 +139,9 @@ const data: ConceptInput[] = [
   { id: "inside", name: "Inside", aliases: [], studyTerm: "Inside" },
   { id: "isolation", name: "Isolation", aliases: ["Iso"], side: "offense", studyTerm: "Isolation (Iso)", gameTerm: "Isolation", diagram: "isolation", sources: [FIBA] },
   { id: "iverson", name: "Iverson", aliases: ["Iverson Cut"], side: "offense", studyTerm: "Iverson (Iverson Cut)", gameTerm: "Iverson Cut", play: "iverson-curl", status: "source-supported", sources: [AD, FIBA] },
+  // Coach T, 2026-11-30: "putting the defender behind you and keeping him there on pick and roll."
+  // The Action Dictionary lists it under Hostage Dribble, "aka putting the defender in jail".
+  { id: "jail", name: "Jail", aliases: ["Hostage Dribble"], side: "offense", studyTerm: "Jail (Hostage Dribble)", gameTerm: "Jail", status: "source-supported", sources: [AD, BRK], related: ["drop", "ball-screen"] },
   { id: "jam", name: "Jam", aliases: [], studyTerm: "Jam", sources: [FIBA] },
   { id: "kick", name: "Kick", aliases: [], side: "offense", studyTerm: "Kick", gameTerm: "Kick", diagram: "kick" },
   { id: "knife", name: "Knife", aliases: [], side: "offense", studyTerm: "Knife", gameTerm: "Knife" },

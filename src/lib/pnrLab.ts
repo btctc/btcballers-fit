@@ -70,7 +70,7 @@ export const coverages: Coverage[] = [
     concept: "Drop",
     name: "Low Drop",
     show: { say: "You come off the screen. The big sinks all the way back to the rim.", go: { ...off, "x5": [300, 366] } },
-    when: "The big sinks all the way back to the rim. Your defender is trailing behind you.",
+    when: "The big sinks all the way back to the rim. Your defender is trailing behind you. Keep him there. That is called putting him in jail.",
     where: "The open space is in front of the big, from the elbow down to the middle of the lane.",
     why: "The big is giving you everything in front of him to protect the rim. Score before you reach him: the floater, or the pull-up.",
     outcomes: {

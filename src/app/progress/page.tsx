@@ -1,3 +1,5 @@
+import MakesChart from "@/components/MakesChart";
+import MyCard from "@/components/MyCard";
 import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
 import { conceptFor } from "@/lib/concepts";
 import { termHref } from "@/lib/playbookLinks";
@@ -23,6 +25,11 @@ const canon: Canon = Object.fromEntries(
 export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-6 md:pt-8">
+      {/* who this is, and the work they have put in, before the detail */}
+      <div className="mb-4 grid gap-3 md:grid-cols-2">
+        <MyCard />
+        <MakesChart />
+      </div>
       <ProgressBoard canon={canon} />
     </div>
   );

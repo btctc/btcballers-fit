@@ -5,7 +5,7 @@ import PlayerCard from "@/components/PlayerCard";
 import TrophyCase from "@/components/TrophyCase";
 import { achievements, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
-import { addProfile, DEFAULT_LOOK, HAIRS, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
+import { addProfile, DEFAULT_LOOK, HAIRS, inApp, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
 import { shrinkLogo } from "@/lib/logo";
 import { loadMastery } from "@/lib/training";
 
@@ -70,6 +70,21 @@ export default function PlayerHub() {
   const plain = "inline-flex min-h-[2.75rem] items-center justify-center border border-white/25 px-4 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange";
   const failed = "This device would not save. Private browsing turns saving off.";
 
+  // One Save for everything on this page. Design choices are already kept as they are tapped,
+  // so this saves the nickname and number if they are open, then closes up.
+  const saveAll = () => {
+    if (edit && !updateProfile(me.id, edit.name, edit.number)) return setNote(failed);
+    setEdit(null);
+    setStyling(false);
+    setNote("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const [browser, setBrowser] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setBrowser(!inApp()), 0);
+    return () => window.clearTimeout(id);
+  }, []);
+
   // every screen reads the active athlete's records when it loads, so a switch starts clean
   // (a full page load on purpose, not an in-app move, so no screen keeps the last athlete's numbers)
   const fresh = () => window.location.assign(new URL("/playbook", window.location.origin).href);
@@ -85,26 +100,36 @@ export default function PlayerHub() {
 
       {/* While the athlete designs their player the card stays on screen, just under the top bar,
           so every change shows without scrolling back up (Coach T, 2026-11-30). */}
-      <div className={styling ? "sticky top-12 z-30 -mx-2 mt-5 bg-btc-black px-2 pb-2 pt-2" : "mt-5"} data-testid="card-holder">
-        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} compact={styling} />
+      <div className={styling || edit ? "sticky top-12 z-30 -mx-2 mt-5 bg-btc-black px-2 pb-2 pt-2" : "mt-5"} data-testid="card-holder">
+        <PlayerCard me={me} title={earned.title || "Tryout"} badges={earned.list.filter((a) => a.earned).length} of={earned.list.length || 18} logo={logo} compact={styling || !!edit} />
+        {/* Save rides along with the card, so it is always in reach while changes are made */}
+        {styling || edit ? (
+          <button type="button" onClick={saveAll} className={`mt-2 w-full ${main}`}>
+            Save
+          </button>
+        ) : null}
       </div>
+      {browser ? (
+        <p className="mt-3 border border-white/15 bg-btc-black p-3 text-sm leading-relaxed text-btc-white/80">
+          <span className="font-semibold text-btc-white">Not in the app yet?</span> Put BTC Ballers IQ on your phone or computer first, then make your player there. A player made in the browser does not move into the app by itself.{" "}
+          <a href="/install" className="font-semibold text-btc-orange underline underline-offset-4">
+            How to install
+          </a>
+        </p>
+      ) : null}
 
       <section className="mt-3 border border-white/15 bg-btc-black p-4">
         <p className="text-sm text-btc-white/70">Everything you do is saved to this player, on this device only.</p>
         {edit ? (
           <form
-            className="mt-4 grid gap-2 sm:grid-cols-[1fr_7rem_auto_auto]"
+            className="mt-4 grid gap-2 sm:grid-cols-[1fr_7rem_auto]"
             onSubmit={(e) => {
               e.preventDefault();
-              if (updateProfile(me.id, edit.name, edit.number)) setEdit(null);
-              else setNote(failed);
+              saveAll();
             }}
           >
             <input className={field} value={edit.name} maxLength={MAX_NAME} onChange={(e) => setEdit({ ...edit, name: e.target.value })} aria-label="Nickname" placeholder="Nickname" />
             <input className={`mono ${field}`} value={edit.number} inputMode="numeric" maxLength={2} onChange={(e) => setEdit({ ...edit, number: e.target.value.replace(/\D/g, "") })} aria-label="Jersey number" placeholder="Number" />
-            <button type="submit" className={main}>
-              Save
-            </button>
             <button type="button" onClick={() => setEdit(null)} className={plain}>
               Cancel
             </button>

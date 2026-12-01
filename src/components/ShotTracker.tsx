@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
-import { accentFor } from "@/lib/colors";
+import { accentFor, nearestVisible } from "@/lib/colors";
 import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -181,18 +181,19 @@ export default function ShotTracker() {
   return (
     // Coach T, 2026-11-30: this page wears the athlete's jersey colors and opens with their card.
     <div style={{ "--accent": paint.accent, "--accent-ink": paint.ink, "--accent-soft": `color-mix(in srgb, ${paint.accent} 14%, transparent)` } as React.CSSProperties}>
-      <div className="flex items-center gap-3 border-2 bg-white px-2 py-1 text-btc-black sm:px-4 sm:py-2" style={{ borderColor: look.c1 }} data-testid="shots-card">
+      <div className="flex items-end gap-3 border-2 bg-white px-2 pt-1 text-btc-black sm:px-4" style={{ borderColor: look.c1 }} data-testid="shots-card">
         <Link href="/player" aria-label={`My Player: ${me.name}`} className="shrink-0">
-          <Avatar look={look} number="" face className="h-11 w-11 rounded-full sm:h-16 sm:w-16" />
+          {/* the same player as on the card: jersey, number and all */}
+          <Avatar look={look} number={me.number} className="h-16 w-14 sm:h-24 sm:w-[5.5rem]" />
         </Link>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 self-center">
           <div className="truncate text-sm font-semibold leading-tight">
             {me.name}
-            {me.number ? <span className="mono ml-1.5 px-1 text-xs font-bold" style={{ background: look.c1, color: look.c2 }}>#{me.number}</span> : null}
+            {me.number ? <span className="mono ml-1.5 px-1 text-xs font-bold" style={{ background: look.c1, color: nearestVisible(look.c2, look.c1), outline: "1px solid rgb(0 0 0 / 0.25)" }}>#{me.number}</span> : null}
           </div>
           <h1 className="display text-2xl leading-none sm:text-4xl md:text-5xl">Makes.</h1>
         </div>
-        <div className="shrink-0 text-right leading-tight">
+        <div className="shrink-0 self-center text-right leading-tight">
           <div className="mono text-2xl font-bold">{run}</div>
           <div className="text-xs text-btc-black/70">{run === 1 ? "day in a row" : "days in a row"}</div>
         </div>

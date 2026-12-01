@@ -175,6 +175,16 @@ export function updateProfile(id: string, name: string, number: string): boolean
   if (!r.profiles.some((p) => p.id === id)) return false;
   return writeRegistry({ ...r, profiles: r.profiles.map((p) => (p.id === id ? { ...p, name: cleanName(name) || p.name, number: cleanNumber(number) } : p)) });
 }
+// Has this athlete set anything up yet? A fresh profile is "Player 1" with no number and no card.
+export const isUntouched = (p: Profile): boolean => !p.look && !p.number && /^Player \d+$/.test(p.name);
+// Is this the installed app, or a browser tab?
+export const inApp = (): boolean => {
+  try {
+    return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  } catch {
+    return false;
+  }
+};
 export function updateLook(id: string, look: Look): boolean {
   const r = registry();
   const clean = cleanLook(look);

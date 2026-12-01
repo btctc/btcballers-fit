@@ -202,11 +202,33 @@ test.describe("Shot tracker", () => {
     await expect(card).toContainText("Fuego");
     await expect(card).toContainText("#10");
     await expect(card.locator("svg")).toBeVisible();
-    // blue on black is too dark to read, so the buttons use the gold trim
-    await expect(page.getByRole("button", { name: "Add 5 Mid-range" })).toHaveCSS("background-color", "rgb(250, 204, 21)");
+    // this blue is too dark to read on a black page, so the buttons use the nearest blue that can be read
+    const bg = await page.getByRole("button", { name: "Add 5 Mid-range" }).evaluate((b) => getComputedStyle(b).backgroundColor);
+    const [r, g, b] = bg.match(/\d+/g)!.map(Number);
+    expect(bg).not.toBe("rgb(29, 78, 216)");
+    expect(b).toBeGreaterThan(r);
+    expect(b).toBeGreaterThan(g);
     // a new athlete with no card yet still gets the app's orange
     await fresh(page, "/shots");
     await expect(page.getByRole("button", { name: "Add 5 Mid-range" })).toHaveCSS("background-color", "rgb(247, 147, 26)");
+  });
+
+  test("My progress opens with the player card and a makes chart", async ({ page }) => {
+    const today = await page.evaluate(() => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    });
+    await fresh(page, "/progress", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "a", day: today, cat: "mid", n: 120, at: 1 }, { id: "b", day: today, cat: "ft", n: 30, at: 2 }, { id: "c", day: "2026-01-05", cat: "rim", n: 1000, at: 3 }] } });
+    await expect(page.getByTestId("player-card")).toBeVisible();
+    const chart = page.getByTestId("makes-chart");
+    await expect(chart.getByText("1,150", { exact: true })).toBeVisible(); // every make ever
+    await expect(chart.getByText(/Last 14 days: 150 makes/)).toBeVisible(); // the old 1,000 is outside the 14 days
+    await chart.locator("button").last().click(); // today's bar
+    await expect(chart.getByText(/: 150 makes$/)).toBeVisible();
+    await expect(chart.locator("table tbody tr")).toHaveCount(14); // the same numbers as a table
+    // a new athlete sees no made-up bars
+    await fresh(page, "/progress");
+    await expect(page.getByTestId("makes-chart").getByText(/No makes logged yet/)).toBeVisible();
   });
 
   test("fast taps are all counted", async ({ page }) => {

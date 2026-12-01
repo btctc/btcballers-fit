@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
+import { nearestVisible } from "@/lib/colors";
 import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 
 // Who is training on this device right now. Always in the top bar, so nobody logs makes on a
@@ -17,9 +18,9 @@ export default function PlayerChip() {
   }, [raw]);
   const look = me.look ?? DEFAULT_LOOK;
   return (
-    <Link href="/player" aria-label={`My Player: ${me.name}. Change athlete.`} className="inline-flex min-h-[2.75rem] max-w-[11rem] items-center gap-1.5 border-2 px-1.5 text-sm font-semibold transition-opacity duration-150 hover:opacity-80" style={{ borderColor: look.c1 }} data-testid="player-chip">
+    <Link href="/player" aria-label={`My Player: ${me.name}. Change athlete.`} className="inline-flex min-h-[2.75rem] max-w-[11rem] items-center gap-1.5 border-2 px-1.5 text-sm font-semibold transition-opacity duration-150 hover:opacity-80" style={{ borderColor: nearestVisible(look.c1, "#0A0A0A", 3) }} data-testid="player-chip">
       <Avatar look={look} number="" face className="h-8 w-8 shrink-0 rounded-full bg-white" />
-      <span className="mono flex h-6 min-w-[1.5rem] items-center justify-center px-1 text-xs font-bold" style={{ background: look.c1, color: look.c2, outline: `1px solid ${look.c2}` }}>
+      <span className="mono flex h-6 min-w-[1.5rem] items-center justify-center px-1 text-xs font-bold" style={{ background: look.c1, color: nearestVisible(look.c2, look.c1), outline: "1px solid rgb(255 255 255 / 0.5)" }}>
         {me.number || "#"}
       </span>
       <span className="truncate max-[389px]:hidden">{me.name}</span>

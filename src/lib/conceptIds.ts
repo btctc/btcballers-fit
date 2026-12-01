@@ -109,6 +109,8 @@ export const CONCEPT_IDS: Record<string, string> = {
   "isolation": "isolation",
   "iverson": "iverson",
   "iverson cut": "iverson",
+  "hostage dribble": "jail",
+  "jail": "jail",
   "jam": "jam",
   "kick": "kick",
   "knife": "knife",

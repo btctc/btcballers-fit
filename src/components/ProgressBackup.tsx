@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { backupFileName, hasProgress as anySaved, loadProgress, makeBackup, MAX_BACKUP_BYTES, mergeProgress, readBackup, saveProgress } from "@/lib/backup";
-import { listProfiles, loadLogo, saveLogo, updateLook } from "@/lib/device";
+import { isUntouched, listProfiles, loadLogo, saveLogo, updateLook, updateProfile } from "@/lib/device";
 import { loadMastery, rightNow } from "@/lib/training";
 
 // Save progress to a file and load it on another device. This is how an athlete changes phones
@@ -13,7 +13,8 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
   // makes in the shot tracker count as progress too, even before any training
   const [found, setFound] = useState(false);
   useEffect(() => {
-    const id = window.setTimeout(() => setFound(anySaved(loadProgress())), 0);
+    // a player that has been set up is worth backing up, even before any training
+    const id = window.setTimeout(() => setFound(anySaved(loadProgress()) || !isUntouched(listProfiles().active)), 0);
     return () => window.clearTimeout(id);
   }, [note]);
   const plain = "border border-white/25 px-4 py-2.5 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
@@ -51,6 +52,8 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     if (!saveProgress(after)) return setNote({ good: false, text: "This device would not save it. Private browsing turns saving off." });
     // the player card comes along too, unless this player already designed one here
     const mine = listProfiles().active;
+    // a brand new player here takes the nickname and number from the file as well
+    if (result.backup.athlete && isUntouched(mine) && (result.backup.athlete.name || result.backup.athlete.number)) updateProfile(mine.id, result.backup.athlete.name, result.backup.athlete.number);
     if (result.backup.athlete?.look && !mine.look) updateLook(mine.id, result.backup.athlete.look);
     if (result.backup.athlete?.logo && !loadLogo()) saveLogo(result.backup.athlete.logo);
     const terms = Object.keys(after.mastery.concepts).length;

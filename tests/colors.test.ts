@@ -1,28 +1,48 @@
-// A page that wears the athlete's jersey colors still has to be readable.
+// Coach T, 2026-11-30: any color an athlete picks has to be seen. If it cannot be, the nearest
+// shade that can be seen is drawn instead.
 import { describe, expect, it } from "vitest";
-import { accentFor, contrast } from "@/lib/colors";
+import { accentFor, contrast, nearestVisible, trimOn } from "@/lib/colors";
 
 const BG = "#0A0A0A";
-describe("jersey colors on a dark page", () => {
-  it("a bright jersey color is used as it is", () => {
+const some = ["#000000", "#FFFFFF", "#FF0000", "#00FF00", "#0000FF", "#1D4ED8", "#B91C1C", "#15803D", "#7C3AED", "#333333", "#808080", "#F7931A", "#3B2416", "#FACC15"];
+
+describe("a color that can already be seen is left alone", () => {
+  it("on the dark page", () => {
     expect(accentFor({ c1: "#F7931A", c2: "#0A0A0A" }).accent).toBe("#F7931A");
     expect(accentFor({ c1: "#FACC15", c2: "#1D4ED8" }).accent).toBe("#FACC15");
   });
-  it("a black or navy jersey falls back to the trim color", () => {
-    expect(accentFor({ c1: "#000000", c2: "#FACC15" }).accent).toBe("#FACC15");
-    expect(accentFor({ c1: "#0B1F4D", c2: "#FFFFFF" }).accent).toBe("#FFFFFF");
+  it("on the jersey", () => {
+    expect(trimOn({ c1: "#F7931A", c2: "#0A0A0A" })).toBe("#0A0A0A");
+    expect(trimOn({ c1: "#1D4ED8", c2: "#FACC15" })).toBe("#FACC15");
   });
-  it("when both are too dark, the jersey color is lightened until it can be read", () => {
-    const a = accentFor({ c1: "#7F1D1D", c2: "#000000" }).accent;
-    expect(a).not.toBe("#7F1D1D");
-    expect(contrast(a, BG)).toBeGreaterThanOrEqual(4.5);
+});
+
+describe("a color that cannot be seen moves to the nearest shade that can", () => {
+  it("a dark jersey on the dark page becomes a lighter shade of the same color, not a different color", () => {
+    const blue = accentFor({ c1: "#1D4ED8", c2: "#FACC15" }).accent;
+    expect(blue).not.toBe("#1D4ED8");
+    expect(contrast(blue, BG)).toBeGreaterThanOrEqual(4.5);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(blue.slice(i, i + 2), 16));
+    expect(b).toBeGreaterThan(r); // still blue
+    expect(b).toBeGreaterThan(g);
   });
-  it("whatever two colors are picked, the accent reads on the page and the ink reads on the accent", () => {
-    const some = ["#000000", "#FFFFFF", "#FF0000", "#00FF00", "#0000FF", "#1D4ED8", "#B91C1C", "#15803D", "#7C3AED", "#333333", "#808080", "#F7931A", "#3B2416"];
+  it("a number the same color as the jersey is nudged until it shows", () => {
+    for (const c of some) expect(contrast(trimOn({ c1: c, c2: c }), c), c).toBeGreaterThanOrEqual(3);
+  });
+  it("it stops at the first shade that reads, so it stays as close as it can", () => {
+    const near = nearestVisible("#7F1D1D", BG);
+    expect(contrast(near, BG)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(near, BG)).toBeLessThan(6.5); // not blown all the way out to white
+  });
+});
+
+describe("whatever two colors are picked", () => {
+  it("the page color reads on the page, the ink reads on it, and the number reads on the jersey", () => {
     for (const c1 of some) for (const c2 of some) {
       const { accent, ink } = accentFor({ c1, c2 });
       expect(contrast(accent, BG), `${c1} ${c2}`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(ink, accent), `${c1} ${c2} ink`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(trimOn({ c1, c2 }), c1), `${c1} ${c2} number`).toBeGreaterThanOrEqual(3);
     }
   });
 });
