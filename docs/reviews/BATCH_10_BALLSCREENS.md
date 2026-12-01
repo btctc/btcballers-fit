@@ -89,3 +89,26 @@ Judgment calls for Coach T:
 Still not built from this page: Snug, Spain Leak, Flat, Dive, Chin, Shake, Short Action, Roll and Replace, Wedge Roll, 77 Spain Veer. I have looked at Snug, Spain Leak and Flat and can build those next.
 
 Rescreen as a real choice in the lab against Under: Coach T said yes on 2026-11-30. Not built yet.
+
+## Update 2, same day: Rescreen in the lab, and three more plays
+
+**Rescreen is now a choice in the Pick and Roll Lab.** Tap 5 and pick Pocket pass, Lob or Rescreen. It is the eighth written choice. The grades are mine:
+
+| Coverage | Grade for Rescreen | Why |
+|---|---|---|
+| Under | Strong | He went under again and the second screen caught him. Shoot stays the one Optimal answer, because that is Coach T's ruling |
+| Low Drop, Drop (big up), Drop (in between) | Risky | Your defender was already behind you. Going back lets him out of jail |
+| Blitz | Poor | You dribble back into the trap |
+| Switch | Acceptable | They switch again and both mismatches are gone |
+
+Question for Coach T: should Rescreen be Optimal against Under, next to Shoot?
+
+**Three more 5 on 5 plays from the diagrams:**
+
+| Play | What the diagram shows | The three reads (Claude's) |
+|---|---|---|
+| Snug Pick and Roll | A ball screen low on the side, right next to the paint. 4 at the far block, 3 in the far corner, 2 high on the far side | Big steps out: 5 rolls one step to the rim. Drop: pull up at the free-throw line. 4's defender comes across: 4 at the rim |
+| Spain Leak | Ball screen at the top, 5 rolls, and 2 comes up the lane as if to back screen, then leaks out to the wing | 2's defender stays in: 2 for three. He follows and the big steps up: 5 on the roll. Corner comes up: skip to 4 |
+| Flat Pick and Roll | 5 sets a flat screen at the top and 1 can go either way | Defender leans right: go left. Leans left: go right. Big comes up: 5 down the middle |
+
+Snug (Logo), Spain Leak and Flat Pick and Roll are also new Study hall terms. Each has one source, so each is a draft.

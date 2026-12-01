@@ -142,6 +142,9 @@ const data: ConceptInput[] = [
   // Ball screen types added 2026-11-30 from the Action Dictionary's "every type of ballscreen"
   // page, at Coach T's request. Only Snake and Rescreen have a second source. The rest are
   // drafts with one source, waiting on a second source or Coach T.
+  { id: "flat-pick-and-roll", name: "Flat Pick and Roll", aliases: [], side: "offense", studyTerm: "Flat Pick and Roll", play: "flat-pnr", sources: [AD], related: ["ball-screen"] },
+  { id: "snug", name: "Snug", aliases: ["Logo"], side: "offense", studyTerm: "Snug (Logo)", play: "snug-pnr", sources: [AD], related: ["ball-screen", "roll"] },
+  { id: "spain-leak", name: "Spain Leak", aliases: [], side: "offense", studyTerm: "Spain Leak", play: "spain-leak", sources: [AD], related: ["spain"] },
   { id: "elbow-get", name: "Elbow Get", aliases: [], side: "offense", studyTerm: "Elbow Get", play: "elbow-get", sources: [AD], related: ["horns", "ball-screen"] },
   { id: "flip", name: "Flip", aliases: [], side: "offense", studyTerm: "Flip", sources: [AD], related: ["ball-screen", "ice"] },
   { id: "hawk", name: "Hawk", aliases: [], side: "offense", studyTerm: "Hawk", play: "hawk", sources: [AD], related: ["ucla", "ball-screen"] },

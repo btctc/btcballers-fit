@@ -2,13 +2,13 @@ import { expect, test } from "@playwright/test";
 import { expectOnScreen, fresh, reads } from "./helpers";
 
 test.describe("Pick and Roll Lab", () => {
-  test("the freeze shows the court, the shot clock and all seven written choices on one screen", async ({ page }) => {
+  test("the freeze shows the court, the shot clock and all eight written choices on one screen", async ({ page }) => {
     await fresh(page, "/lab");
     await page.getByRole("button", { name: /Start the lab/ }).click();
     await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
     await page.waitForTimeout(600);
     const choices = page.locator(".answer-pulse .grid button");
-    await expect(choices).toHaveCount(7);
+    await expect(choices).toHaveCount(8); // Rescreen was added 2026-11-30
     await expectOnScreen(page, choices, "choice");
     await expectOnScreen(page, page.locator("figure svg").first(), "court");
     // a new athlete gets the 30 second shot clock

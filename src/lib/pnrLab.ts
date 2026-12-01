@@ -26,6 +26,7 @@ export const choices = [
   { id: "drive", label: "Drive to the rim" },
   { id: "pocket", label: "Pocket pass to 5" },
   { id: "lob", label: "Lob to 5" },
+  { id: "rescreen", label: "Rescreen" },
   { id: "corner", label: "Pass to 2 (corner)" },
   { id: "flash", label: "Pass to 4" },
 ] as const;
@@ -61,6 +62,15 @@ const weak: Outcome = {
   steps: [{ say: "You swing it to 4 on the weak side. His defender never left him.", pass: "4" }],
   result: "The ball moved, but the screen gave you an advantage and you did not use it.",
 };
+// Rescreen: 5 turns around and sets a second ball screen the other way, and you come back over
+// it to the middle. Coach T approved adding it as a choice on 2026-11-30. The grades and the
+// result lines below are Claude's, waiting on Coach T. It is the answer for a defender who goes
+// under. Against anything else you are dribbling back toward a defender you had already beaten.
+const rescreen = (grade: Grade, x1: [number, number], x5: [number, number], result: string, more: Partial<Step> = {}): Outcome => ({
+  grade,
+  steps: [{ say: "5 turns around and sets the screen again, going the other way. You come back over it to the middle.", go: { "5": [322, 204], "1": [300, 178, 266, 232], "x1": x1, "x5": x5 }, screen: ["5"], ...more }],
+  result,
+});
 // you come off the screen with your defender trailing over the top
 const off: NonNullable<Step["go"]> = { "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184] };
 
@@ -74,6 +84,7 @@ export const coverages: Coverage[] = [
     where: "The open space is in front of the big, from the elbow down to the middle of the lane.",
     why: "The big is giving you everything in front of him to protect the rim. Score before you reach him: the floater, or the pull-up.",
     outcomes: {
+      rescreen: rescreen("Risky", [284, 204], [296, 352], "Your defender was stuck behind you. Going back the other way let him catch up. The floater was already there."),
       flash: weak,
       floater: {
         grade: "Optimal",
@@ -112,6 +123,7 @@ export const coverages: Coverage[] = [
     where: "The open space is behind the big, at the rim.",
     why: "The big can not guard you and the roller at once. He stepped up to you, so 5 is alone behind him. Throw it over the top.",
     outcomes: {
+      rescreen: rescreen("Risky", [284, 204], [300, 250], "Your defender was behind you and the big was up. Going back gave both of them time to get set."),
       flash: weak,
       lob: {
         grade: "Optimal",
@@ -150,6 +162,7 @@ export const coverages: Coverage[] = [
     where: "The open space is the gap between the big and your trailing defender.",
     why: "A big in between is guarding nobody yet. Hit 5 early through the gap, before the big can choose.",
     outcomes: {
+      rescreen: rescreen("Risky", [284, 204], [290, 286], "Your defender was behind you. Going back the other way let him catch up, and the big never had to choose."),
       flash: weak,
       pocket: {
         grade: "Optimal",
@@ -188,6 +201,7 @@ export const coverages: Coverage[] = [
     where: "The open space is behind the trap, in the middle of the floor: the nail and the elbows.",
     why: "Two on the ball means somebody is open. Find the opening: 5 on the short roll or a teammate flashing to the middle. Either one catches it with four attackers against three defenders.",
     outcomes: {
+      rescreen: rescreen("Poor", [290, 202], [300, 220], "Two defenders were already on the ball. Dribbling back kept you in the trap."),
       flash: {
         grade: "Optimal",
         steps: [{ say: "You pass out of the trap to 4 at the elbow. 5 dives to the rim.", go: { "5": [300, 280, 278, 378], "x5": [372, 206], "x4": [268, 352] }, pass: "4" }],
@@ -230,6 +244,7 @@ export const coverages: Coverage[] = [
     where: "There are two mismatches. One is at the rim, where 5 has a smaller defender behind him. The other is you against the big.",
     why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",
     outcomes: {
+      rescreen: rescreen("Acceptable", [286, 250], [306, 222], "They just switch again. You are back to your own defender and both mismatches are gone.", { swap: ["x1", "x5"] }),
       flash: weak,
       lob: {
         grade: "Optimal",
@@ -266,8 +281,9 @@ export const coverages: Coverage[] = [
     show: { say: "You come off the screen. Your defender slides under the screen to meet you on the other side.", go: { "1": [316, 152, 338, 168], "x1": [282, 214, 326, 226], "x5": [300, 236] } },
     when: "Your defender goes under the screen instead of chasing you over it.",
     where: "The open space is right where you are standing, behind the screen.",
-    why: "While your defender is under the screen, nobody can contest you. Shoot before he gets back. If you are not a shooter yet, have 5 turn and screen again the other way. That is a rescreen.",
+    why: "While your defender is under the screen, nobody can contest you. Shoot before he gets back. If you are not a shooter yet, call for the rescreen: 5 turns and screens again the other way.",
     outcomes: {
+      rescreen: rescreen("Strong", [322, 224], [304, 306], "He went under, so the second screen caught him. You are going downhill with a step. A shooter takes the open three first."),
       flash: weak,
       shoot: {
         grade: "Optimal",
@@ -376,13 +392,13 @@ export const pnrLab: Lab = {
     { at: "rim", label: "Drive to the rim", tag: "Drive", choice: "drive" },
     { at: "2", label: "Pass to 2 in the corner", choice: "corner" },
     { at: "4", label: "Pass to 4", choice: "flash" },
-    { at: "5", label: "Pass to 5", ask: { title: "Pass to 5. How?", options: [{ choice: "pocket", label: "Pocket pass" }, { choice: "lob", label: "Lob" }] } },
+    { at: "5", label: "Use 5", ask: { title: "5. What do you want?", options: [{ choice: "pocket", label: "Pocket pass" }, { choice: "lob", label: "Lob" }, { choice: "rescreen", label: "Rescreen" }] } },
     { at: "1", label: "Keep it and shoot", ask: { title: "You keep it. How?", options: [{ choice: "shoot", label: "Shoot" }, { choice: "floater", label: "Floater" }] } },
   ],
   tapHelp: [
     ["Yourself", "to shoot it."],
     ["The rim", "to drive."],
-    ["5, 2 or 4", "to pass."],
+    ["5, 2 or 4", "to pass. Tap 5 for a rescreen too."],
   ],
   steps: (c, choice) => labSteps(c as Coverage, choice as ChoiceId | undefined),
   stage: (c, choice) => labStage(c as Coverage, choice as ChoiceId | undefined),

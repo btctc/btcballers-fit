@@ -1608,6 +1608,131 @@ export const plays: Play[] = [
     entry: "Live ball",
   },
 
+  {
+    id: "snug-pnr",
+    name: "Snug Pick and Roll",
+    category: "half",
+    level: 2,
+    goal: "Run the pick and roll so close to the paint that the roller is one step from the rim.",
+    start: { "1": [93, 355], "2": [382, 190], "3": [480, 420], "4": [352, 402], "5": [182, 318] },
+    ball: "1",
+    steps: [
+      { say: "5 sets a ball screen for 1 low on the side, right next to the paint. A pick and roll this tight to the basket is called Snug.", go: { "5": [138, 338] }, screen: ["5"] },
+      { say: "1 dribbles off the screen toward the free-throw line. The defender on 5 steps out to stop the ball.", go: { "1": [150, 300, 206, 270], "x1": [128, 320, 178, 290], "x5": [216, 300] } },
+      { say: "5 rolls. He is one step from the rim. 1 passes to 5 for the layup.", go: { "5": [176, 372, 208, 398], "x5": [218, 296] }, pass: "5" },
+    ],
+    reads: {
+      from: 1,
+      options: [
+        { see: "The defender on 5 steps out to stop the ball", open: "5 rolls one step to the rim" },
+        {
+          see: "Drop: the defender on 5 stays back at the rim",
+          open: "1 pulls up at the free-throw line",
+          steps: [
+            { say: "1 dribbles off the screen toward the free-throw line. This time the defender on 5 stays back at the rim. This is Drop.", go: { "1": [150, 300, 206, 270], "x1": [128, 320, 178, 290], "x5": [214, 384] } },
+            { say: "Nobody is up on the ball. 1 pulls up at the free-throw line.", go: { "5": [176, 372, 192, 398] } },
+          ],
+          shot: "1",
+        },
+        {
+          see: "The defender on 4 comes across the lane to take the roll",
+          open: "4 is open on the other side of the rim",
+          steps: [
+            { say: "1 dribbles off the screen and the defender on 5 steps out. 5 rolls. This time the defender on 4 comes across the lane to take the roll.", go: { "1": [150, 300, 206, 270], "x1": [128, 320, 178, 290], "x5": [216, 300], "5": [176, 372, 208, 398], "x4": [238, 398] } },
+            { say: "4 is alone on the other side of the rim. 1 passes to 4 for the layup.", pass: "4" },
+          ],
+          shot: "4",
+        },
+      ],
+    },
+    shot: "5",
+    actions: ["Snug", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+  {
+    id: "spain-leak",
+    name: "Spain Leak",
+    category: "half",
+    level: 3,
+    goal: "Show the Spain pick and roll, then have the back screener leak out for a three instead of screening.",
+    start: { "1": [160, 150], "2": [253, 352], "3": [480, 420], "4": [20, 420], "5": [314, 230] },
+    ball: "1",
+    steps: [
+      { say: "5 sets a ball screen for 1.", go: { "5": [202, 166] }, screen: ["5"] },
+      { say: "1 dribbles off the screen to the right and 5 rolls. 2 comes up the lane as if to set the Spain back screen on the roller's defender.", go: { "1": [250, 150, 330, 186], "5": [226, 250, 222, 330], "x5": [250, 300], "2": [250, 292] } },
+      { say: "Instead of screening, 2 leaks out to the left wing. The defender on 2 stays in the lane to help on the roll.", go: { "2": [190, 250, 118, 196], "x2": [248, 352] } },
+      { say: "2 is alone. 1 passes back to 2 for the three.", pass: "2" },
+    ],
+    reads: {
+      from: 2,
+      options: [
+        { see: "The defender on 2 stays in the lane to help on the roll", open: "2 leaks out for the three" },
+        {
+          see: "The defender on 2 goes out with him and the big steps up to the ball",
+          open: "5 is open rolling to the rim",
+          steps: [
+            { say: "2 leaks out to the left wing. This time the defender on 2 goes with him, and the defender on 5 steps up to stop the ball.", go: { "2": [190, 250, 118, 196], "x2": [196, 262, 140, 214], "x5": [300, 214] } },
+            { say: "Nobody is left at the rim. 1 passes to 5 on the roll for the layup.", go: { "5": [226, 384], "x5": [304, 210] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+        {
+          see: "The defender on 4 comes up from the corner to take 2",
+          open: "4 is open in the corner",
+          steps: [
+            { say: "2 leaks out to the left wing and his defender stays in the lane. This time the defender on 4 comes up from the corner to take 2.", go: { "2": [190, 250, 118, 196], "x2": [248, 352], "x4": [96, 236] } },
+            { say: "4 is alone in the corner. 1 throws the skip pass to 4 for the three.", pass: "4" },
+          ],
+          shot: "4",
+        },
+      ],
+    },
+    shot: "2",
+    actions: ["Spain", "Spain Leak", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+  {
+    id: "flat-pnr",
+    name: "Flat Pick and Roll",
+    category: "half",
+    level: 1,
+    goal: "Set the ball screen flat at the top so the ballhandler can go whichever way the defender gives up.",
+    start: { "1": [250, 112], "2": [20, 420], "3": [480, 420], "4": [428, 214], "5": [250, 236] },
+    ball: "1",
+    steps: [
+      { say: "5 comes up and sets a flat screen at the top, square to the basket. 1 can go either way off it. That is a Flat pick and roll.", go: { "5": [250, 160] }, screen: ["5"] },
+      { say: "The defender on 1 leans to the right, so 1 goes left off the screen. The defender on 5 drops back. This is Drop.", go: { "1": [212, 150, 196, 216], "x1": [236, 150, 214, 188], "x5": [236, 300] } },
+      { say: "5 rolls. 1 pulls up at the left elbow.", go: { "5": [258, 260, 262, 360], "x5": [250, 340], "1": [190, 250] } },
+    ],
+    reads: {
+      from: 1,
+      options: [
+        { see: "The defender on 1 leans right and the big drops", open: "Go left and pull up at the elbow" },
+        {
+          see: "The defender on 1 leans left and the big drops",
+          open: "Go right and pull up at the other elbow",
+          steps: [
+            { say: "This time the defender on 1 leans to the left, so 1 goes right off the screen. The defender on 5 drops back.", go: { "1": [288, 150, 304, 216], "x1": [264, 150, 286, 188], "x5": [264, 300] } },
+            { say: "5 rolls. 1 pulls up at the right elbow.", go: { "5": [242, 260, 238, 360], "x5": [250, 340], "1": [310, 250] } },
+          ],
+          shot: "1",
+        },
+        {
+          see: "The defender on 5 comes up to stop the ball",
+          open: "5 is open rolling down the middle",
+          steps: [
+            { say: "1 goes left off the screen. This time the defender on 5 comes up to stop the ball.", go: { "1": [212, 150, 196, 216], "x1": [236, 150, 214, 188], "x5": [210, 252] } },
+            { say: "5 rolls straight down the middle behind the big. 1 passes to 5 for the layup.", go: { "5": [256, 260, 256, 372], "x5": [208, 248] }, pass: "5" },
+          ],
+          shot: "5",
+        },
+      ],
+    },
+    shot: "1",
+    actions: ["Flat Pick and Roll", "Ball screen", "Roll"],
+    entry: "Live ball",
+  },
+
   // ---------- coverages: one action, every way to guard it ----------
   {
     id: "cov-high-pnr",

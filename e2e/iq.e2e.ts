@@ -110,7 +110,7 @@ test.describe("Today's Training on the court", () => {
       if (await quiz.getByText("Watch the defense").or(quiz.getByText(/Read the floor/)).or(quiz.getByText("Your decision")).count()) {
         await expect(quiz.getByText("Your decision")).toBeVisible({ timeout: 20_000 });
         const choices = quiz.locator(".answer-pulse .grid button");
-        await expect(choices).toHaveCount(7);
+        expect([7, 8]).toContain(await choices.count()); // the side lab has seven choices, the high lab has eight
         if (page.viewportSize()!.height >= 660) await expectOnScreen(page, choices, "lab choice");
         await choices.first().click();
         sawLab = true;
