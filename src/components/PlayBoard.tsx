@@ -76,7 +76,11 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const n = steps.length;
   const reads = play.reads;
 
-  const [step, setStep] = useState(0);
+  const [stepAt, setStep] = useState(0);
+  // Reads on one play can have different numbers of steps. When a shorter read comes on while a
+  // longer one was on its last step, the old step number is past the end for one draw. Keep it
+  // on the floor so the page never asks for a step that is not there. (Coach T hit this on Flex, 2026-12-01.)
+  const step = Math.min(stepAt, n - 1);
   const [playing, setPlaying] = useState(false);
   const [done, setDone] = useState(false);
   const [started, setStarted] = useState(false);
@@ -89,10 +93,34 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   speedRef.current = speed;
   const board = useRef<HTMLDivElement>(null);
   // Bring the court to the top of the screen so the play and the question are seen together.
-  const toBoard = () => {
+  const settle = useRef(0);
+  const scrollToBoard = () => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     board.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    // A smooth scroll is dropped by the browser if the page changes height while it is moving,
+    // which happens when a second tap lands before the first scroll is done. Check once it should
+    // have arrived and put the court where it belongs. If the athlete scrolls by hand first, leave it.
+    window.clearTimeout(settle.current);
+    if (still) return;
+    const leave = () => window.clearTimeout(settle.current);
+    window.addEventListener("wheel", leave, { once: true, passive: true });
+    window.addEventListener("touchmove", leave, { once: true, passive: true });
+    settle.current = window.setTimeout(() => {
+      window.removeEventListener("wheel", leave);
+      window.removeEventListener("touchmove", leave);
+      board.current?.scrollIntoView({ behavior: "auto", block: "start" });
+    }, 900);
   };
+  useEffect(() => () => window.clearTimeout(settle.current), []);
+  // A tap that changes what is on the screen (Test me swaps the play notes for the question) also
+  // changes how tall the page is. Scrolling before that change is drawn left the court stuck part
+  // way, with an answer off the bottom of the screen. So a tap only asks for the scroll, and the
+  // scroll happens once the new screen is drawn. (CI run 110 on main, 2026-12-01.)
+  const [scrollAsk, setScrollAsk] = useState(0);
+  const toBoard = () => setScrollAsk((k) => k + 1);
+  useEffect(() => {
+    if (scrollAsk) scrollToBoard();
+  }, [scrollAsk]);
   const pendingRun = useRef(autoRun); // run from the top once the new read is on the board
   const [answered, setAnswered] = useState(0); // how many reads have been tested on this play
   const stopStep = useRef<number | null>(null); // freeze after this step, for the test
@@ -255,7 +283,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
 
   // Coming from "Next play": bring the new play to the top of the screen.
   useEffect(() => {
-    if (autoRun) toBoard();
+    if (autoRun) scrollToBoard();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

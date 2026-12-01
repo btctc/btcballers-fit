@@ -29,6 +29,28 @@ test.describe("5 on 5", () => {
     expect(saved.at(-1)).toMatchObject({ game: "5on5", timedOut: true, correct: false, mode: "captain" });
   });
 
+  test("a read with fewer steps does not break the page when a longer one was just on its last step", async ({ page }) => {
+    // Coach T hit this on Flex, 2026-12-01: the page said it could not load. Hammer has a 4 step
+    // play and two 3 step reads. With the shuffle pinned, the first test read is a 3 step one.
+    await page.addInitScript(() => {
+      Math.random = () => 0;
+    });
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+    const plays = page.locator("#plays");
+    await plays.getByRole("button", { name: /Start the game/ }).click();
+    await plays.locator("button[aria-pressed]", { hasText: /Hammer$/ }).click();
+    await plays.getByRole("button", { name: /Step 1/ }).click();
+    const nextStep = plays.getByRole("button", { name: "Next step" });
+    for (let i = 0; i < 6 && (await nextStep.isEnabled()); i++) await nextStep.click();
+    await expect(nextStep).toBeDisabled(); // the play is on its last step
+    await plays.getByRole("button", { name: /Step 2/ }).first().click();
+    await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText(/This page couldn/)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test("Study mode never runs out", async ({ page }) => {
     await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
     const plays = page.locator("#plays");

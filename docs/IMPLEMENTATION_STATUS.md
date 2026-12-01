@@ -2,6 +2,14 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: two 5 on 5 fixes (crash on a shorter read, court left part way down the screen)
+
+Not committed by Claude. Built on top of `6897f30`. Files: `src/components/PlayBoard.tsx`, `e2e/chalkboard.e2e.ts`.
+
+- Crash. Coach T got "This page couldn't load" on Flex. Reads on one play can have different numbers of steps (Flex is 5, 5 and 4). When a shorter read came on while a longer one sat on its last step, the page asked for a step that was not there. Eight plays could do it: Horns Flare Dive, Flex, Miami, Ram, Peja, Hammer, Short Action, 77 Spain Veer. The step number is now kept inside the read that is on the board. New browser test reproduces it on Hammer: it failed before the fix and passes after.
+- CI run 110 on `main` failed on the laptop test "a test read freezes with the court and every answer on one screen" (answer 3 at 732.9px on a 720px screen). The layout itself fits: once the page settles, the last answer ends at 477px of 720. The cause was the scroll. Tapping Test me while the page was still gliding down from Start the game left the court stuck part way. The scroll now happens after the new screen is drawn, and is checked once more 0.9 seconds later unless the athlete scrolls by hand. The test was not changed.
+- Evidence, build container only: the two tests above run 8 times each at both sizes, 32 of 32 passed. Before the fix the freeze test failed about half the time on its own.
+
 ## 2026-12-01: decision feedback on the court (labs)
 
 Not committed by Claude. Built on top of `532516b`. Files: `src/components/PnrLab.tsx`, `e2e/lab.e2e.ts`, and wording in `src/lib/pnrLab.ts`, `src/lib/sidePnrLab.ts`, `src/lib/plays.ts`, `src/lib/diagrams.ts`, `src/lib/quiz.ts`, `docs/reviews/PNR_LAB.md`.
