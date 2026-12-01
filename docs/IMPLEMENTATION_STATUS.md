@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: decision feedback on the court (labs)
+
+Not committed by Claude. Built on top of `532516b`. Files: `src/components/PnrLab.tsx`, `e2e/lab.e2e.ts`, and wording in `src/lib/pnrLab.ts`, `src/lib/sidePnrLab.ts`, `src/lib/plays.ts`, `src/lib/diagrams.ts`, `src/lib/quiz.ts`, `docs/reviews/PNR_LAB.md`.
+
+- After the grade, both labs have three ways to look back on the 2D court: What the defense showed (back to the freeze), Replay my choice, and the best play or plays. None of it is saved as an answer.
+- At the freeze a green ring marks what was open. Each ring is where the ball ends up in a best answer that was already written. No defender movement was added.
+- The panel now reads: You chose, grade, result, Coverage, Look for (the old When line), Open (the old Where line), Why, Best.
+- Fixed: finding the best play while exploring used to mark the coverage solved. Only a first answer solves it now.
+- Wording (Coach T, 2026-12-01): defenders "switch" players. "Trade" is no longer used for a switch. The IQ Game meaning of Switch now matches Study hall.
+- Run in the build container, not on a real device: `npm run check` passed (2,314 unit tests, lint 0 errors and 20 known warnings, build ok). `PW_CHROME=/usr/bin/google-chrome npx playwright test`: 166 passed, 2 skipped. One browser test is new.
+- Waiting on Coach T: is "Open" the right word for the ring, and does "Look for" need its own line per coverage.
+
 ## Where things stand right now
 
 Written 2026-11-29 at working-branch commit `b49551d`. **This section is the current truth.**

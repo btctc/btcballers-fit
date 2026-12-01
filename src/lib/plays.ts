@@ -26,7 +26,7 @@ export const categories: Record<Category, { name: string; about: string }> = {
 };
 
 type Go = [number, number] | [number, number, number, number];
-// swap: two defenders trade players on this step (a switch). From here on each one guards the
+// swap: two defenders switch players on this step. From here on each one guards the
 // other's player: he follows that player and is placed off that player, not his old one.
 export type Step = { say: string; go?: Record<string, Go>; pass?: string; screen?: string[]; swap?: [string, string] };
 // A read is one way the defense can play it and what that leaves open.
@@ -2066,7 +2066,7 @@ export const plays: Play[] = [
           shot: "5",
         },
         {
-          see: "Switch: the two defenders trade players",
+          see: "Switch: the two defenders switch players",
           open: "Throw it inside to 5 against the smaller defender",
           steps: [
             { say: "1 dribbles off the screen. This time the two defenders switch. The big is now on 1 and the guard is on 5.", swap: ["x1", "x5"], go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
@@ -2166,7 +2166,7 @@ export const plays: Play[] = [
           shot: "2",
         },
         {
-          see: "Switch: the two defenders trade players",
+          see: "Switch: the two defenders switch players",
           open: "The screener slips to the rim",
           steps: [
             { say: "2 comes off the screen. This time the two defenders switch.", swap: ["x4", "x2"], go: { "2": [434, 304, 396, 236], "x4": [414, 262], "x2": [464, 372] } },

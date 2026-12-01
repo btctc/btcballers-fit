@@ -239,8 +239,8 @@ export const coverages: Coverage[] = [
     id: "switch",
     concept: "Switch",
     name: "Switch",
-    show: { say: "You come off the screen. The two defenders trade players. The big is on you now, and your defender is on 5.", swap: ["x1", "x5"], go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
-    when: "The two defenders trade players. A big is guarding you and a guard is guarding 5.",
+    show: { say: "You come off the screen. The two defenders switch players. The big is on you now, and your defender is on 5.", swap: ["x1", "x5"], go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
+    when: "The two defenders switch players. A big is guarding you and a guard is guarding 5.",
     where: "There are two mismatches. One is at the rim, where 5 has a smaller defender behind him. The other is you against the big.",
     why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",
     outcomes: {

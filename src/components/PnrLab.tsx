@@ -7,7 +7,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
-import { at as spotAt } from "@/lib/courtMath";
+import { at as spotAt, type Point } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
@@ -155,11 +155,18 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
   const [camera, setCamera] = useState<CameraMode>("broadcast");
   const [no3D, setNo3D] = useState(false); // this device could not draw 3D
 
+  // Looking back after the grade (Coach T, 2026-11-30). The athlete can put the court back at the
+  // freeze, replay their own choice, or watch a best play. None of it is saved as an answer.
+  const [shown, setShown] = useState<string | null>(null); // a best play being watched. null: the athlete's own choice
+  const [look, setLook] = useState<"end" | "freeze">("end"); // freeze: the court is back where the defense showed its hand
+  const [rerun, setRerun] = useState(false); // a look-back replay is moving
+
   const coverage = coverages[order[at]];
-  const steps = useMemo(() => lab.steps(coverage, choice ?? undefined), [lab, coverage, choice]);
-  const stage = useMemo(() => lab.stage(coverage, choice ?? undefined), [lab, coverage, choice]);
+  const drawn = shown ?? choice; // what the court is drawing. The grade always belongs to `choice`.
+  const steps = useMemo(() => lab.steps(coverage, drawn ?? undefined), [lab, coverage, drawn]);
+  const stage = useMemo(() => lab.stage(coverage, drawn ?? undefined), [lab, coverage, drawn]);
   const routes = useMemo(() => sampleRoutes(stage.actors), [stage]);
-  const possession = useMemo(() => lab.possession(coverage, choice ?? undefined), [lab, coverage, choice]);
+  const possession = useMemo(() => lab.possession(coverage, drawn ?? undefined), [lab, coverage, drawn]);
   const n = steps.length;
 
   const [refs] = useState(makeStageRefs);
@@ -197,7 +204,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
   // redraw whenever the play changes (a new coverage, or a choice was made)
   useEffect(() => {
     paint();
-  }, [paint, view]);
+  }, [paint, view, look, rerun]);
 
   const show3D = () => {
     if (canDo3D()) setView("3d");
@@ -208,7 +215,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     setNo3D(true);
   }, []);
 
-  const playing = phase === "lead" || phase === "outcome";
+  const playing = phase === "lead" || phase === "outcome" || rerun;
   useEffect(() => {
     if (!playing) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -224,7 +231,8 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
         clock.current = end;
         setWait(0);
         paint();
-        setPhase(phase === "lead" ? "frozen" : "done");
+        if (rerun) setRerun(false); // a look-back replay ends where it is. The grade does not change.
+        else setPhase(phase === "lead" ? "frozen" : "done");
         return;
       }
       setWait(clock.current < 0 ? Math.ceil(-clock.current / 1000) : 0);
@@ -233,9 +241,15 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, phase, n, paint, FREEZE_AFTER]);
+  }, [playing, phase, rerun, n, paint, FREEZE_AFTER]);
 
   const toTop = () => top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const clearLook = () => {
+    setShown(null);
+    setLook("end");
+    setRerun(false);
+  };
 
   const start = () => {
     setOrder(shuffled(coverages.length));
@@ -243,6 +257,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     clock.current = -READ_FIRST;
     replaying.current = false;
     setChoice(null);
+    clearLook();
     setPhase("lead");
     toTop();
   };
@@ -251,10 +266,12 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     clock.current = FREEZE_AFTER * PERIOD; // pick up right where the play froze
     setPick(null);
     setChoice(id);
+    clearLook();
     setPhase("outcome");
     logRead({ game: "lab", play: lab.id, read: coverage.id, action: id, grade: coverage.outcomes[id].grade, concepts: [coverage.concept], format: "tap", kind: replaying.current ? "replay" : "assessment", timedOut: false, mode }, frozeAt.current);
     if (!replaying.current) tell(GRADE_SCORE[coverage.outcomes[id].grade] >= SUCCESS_AT);
-    if (coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
+    // Only a first answer can solve a coverage. Finding the best play while exploring does not count.
+    if (!replaying.current && coverage.outcomes[id].grade === "Optimal" && !solved.includes(coverage.id)) {
       setEarned((list) => [...list, coverage.id]);
       try {
         device.set(KEY, JSON.stringify([...solved, coverage.id]));
@@ -278,7 +295,24 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     replaying.current = true;
     setPick(null);
     setChoice(null);
+    clearLook();
     setPhase("frozen");
+  };
+
+  // ---- looking back, after the grade ----
+  // Put the court back at the freeze: this is what the defense showed.
+  const showFreeze = () => {
+    clock.current = (FREEZE_AFTER - 1) * PERIOD + MOVE;
+    setShown(null);
+    setRerun(false);
+    setLook("freeze");
+  };
+  // Run the play on from the freeze again: the athlete's own choice (null) or a best play.
+  const runFromFreeze = (id: string | null) => {
+    clock.current = FREEZE_AFTER * PERIOD;
+    setShown(id);
+    setLook("end");
+    setRerun(true);
   };
 
   const next = () => {
@@ -294,13 +328,50 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     clock.current = -READ_FIRST;
     replaying.current = false;
     setChoice(null);
+    clearLook();
     setPhase("lead");
   };
 
   // which step's words to show under the court
-  const step = phase === "lead" || phase === "outcome" ? Math.min(moving, n - 1) : phase === "done" ? n - 1 : FREEZE_AFTER - 1;
+  const lookingBack = phase === "done" && look === "freeze";
+  const step = phase === "lead" || phase === "outcome" || rerun ? Math.min(moving, n - 1) : phase === "done" && !lookingBack ? n - 1 : FREEZE_AFTER - 1;
   const outcome = choice ? coverage.outcomes[choice] : null;
-  const best = bestOf(lab, coverage).map((id) => choices.find((x) => x.id === id)!.label).join(", or ");
+  const bestIds = bestOf(lab, coverage);
+  const labelOf = (id: string) => choices.find((x) => x.id === id)!.label;
+  const best = bestIds.map(labelOf).join(", or ");
+  const otherBest = bestIds.filter((id) => id !== choice); // best plays the athlete did not pick
+  // What was open at the freeze. Nothing here is new basketball: each mark is where the ball ends
+  // up in a best answer that is already written, one mark per player who ends up with it.
+  const open = useMemo(() => {
+    const marks: { who: string; from: Point; to: Point }[] = [];
+    for (const id of bestIds) {
+      const s = lab.stage(coverage, id);
+      const who = s.ball[s.ball.length - 1].actor;
+      if (marks.some((m) => m.who === who)) continue;
+      const path = s.actors.find((a) => a.id === who)!.path;
+      marks.push({ who, from: spotAt(path, FREEZE_AFTER / lab.steps(coverage, id).length), to: spotAt(path, 1) });
+    }
+    return marks;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bestIds is worked out from lab and coverage
+  }, [lab, coverage, FREEZE_AFTER]);
+  const openMarks = lookingBack ? (
+    <g data-open-marks="" pointerEvents="none">
+      {open.map((m) => {
+        const far = Math.hypot(m.to[0] - m.from[0], m.to[1] - m.from[1]);
+        const moved = far > 30;
+        const word = far > 60 ? -33 : 44; // close to the player, the word goes under the ring so it stays off the names
+        return (
+          <g key={m.who}>
+            {moved ? <line x1={m.from[0]} y1={m.from[1]} x2={m.to[0]} y2={m.to[1]} stroke="#34D399" strokeWidth="3" strokeDasharray="4 8" strokeLinecap="round" opacity="0.8" /> : null}
+            <circle className="court-zone" cx={m.to[0]} cy={m.to[1]} r="25" fill="rgba(52,211,153,0.16)" stroke="#34D399" strokeWidth="3.5" />
+            <text x={m.to[0]} y={m.to[1] + word} textAnchor="middle" fontSize="15" fontWeight="800" fill="#34D399" stroke="#0D1016" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke">
+              Open
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  ) : null;
   const asking = phase === "frozen";
   // where the tap targets sit: on the players as they stand at the freeze, and on the rim
   const here = (id: string): [number, number] => spotAt(stage.actors.find((a) => a.id === id)!.path, 1);
@@ -324,6 +395,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
     `min-h-[2.25rem] border px-3 text-sm font-semibold transition ${on ? "border-btc-orange bg-btc-orange text-btc-black" : "border-white/25 bg-btc-black/80 text-btc-white hover:border-btc-orange hover:text-btc-orange"}`;
   const option = "border border-white/25 bg-btc-dim px-3 py-2 text-left text-sm font-semibold sm:py-2.5 sm:text-[0.95rem] leading-tight transition hover:border-btc-orange hover:text-btc-orange sm:px-4 sm:text-base";
   const main = "bg-btc-orange px-5 py-3 text-base font-semibold text-btc-black transition hover:bg-btc-white";
+  const look2 = (on: boolean) => `min-h-[2.5rem] border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-emerald-400 text-emerald-300" : "border-white/30 hover:border-btc-orange hover:text-btc-orange"}`;
   const plain = "border border-white/25 px-5 py-3 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
 
   return (
@@ -365,7 +437,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
               {in3D ? (
                 <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. ${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               ) : (
-                <CourtStage play={stage} refs={refs} you="1" labelSide={lab.youSide ? { "1": lab.youSide } : undefined} over={targets} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+                <CourtStage play={stage} refs={refs} you="1" labelSide={lab.youSide ? { "1": lab.youSide } : undefined} over={targets ?? openMarks} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               )}
               {/* the view switch sits on the court, so it never pushes the question down the page */}
               <div className={`absolute right-2 top-2 ${SHOW_3D ? "flex" : "hidden"}`} role="group" aria-label="Court view">
@@ -389,6 +461,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
             <figcaption className={`min-h-[3.5rem] border-t border-white/10 px-4 py-3 text-[0.95rem] leading-snug text-btc-white ${asking ? "max-sm:hidden" : ""}`}>
               {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
               {phase === "ready" || (phase === "lead" && wait > 0) ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
+              {lookingBack ? <span className="text-emerald-300"> The green ring is what was open.</span> : null}
             </figcaption>
           </figure>
         </div>
@@ -487,7 +560,8 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
             </div>
           ) : outcome ? (
             <div className="quiz-in border border-white/15 bg-btc-black p-4 sm:p-5">
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="label text-btc-orange">You chose: {labelOf(choice!)}</div>
+              <div className="mt-2 flex flex-wrap items-center gap-3">
                 <span className={`mono border-2 px-3 py-1 text-sm font-semibold uppercase tracking-wider ${gradeStyle[outcome.grade]}`}>{outcome.grade}</span>
                 <span className="text-sm text-btc-white/70">{gradeNote[outcome.grade]}</span>
               </div>
@@ -501,17 +575,42 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
                   Try a different choice
                 </button>
               </div>
+              {/* Look back at it on the court. Watching never changes a grade and is never saved. */}
+              {in3D ? null : (
+                <div className="mt-3 border-t border-white/10 pt-3" role="group" aria-label="See it on the court">
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={showFreeze} aria-pressed={lookingBack} className={look2(lookingBack)}>
+                      What the defense showed
+                    </button>
+                    <button type="button" onClick={() => runFromFreeze(null)} className={look2(false)}>
+                      Replay my choice
+                    </button>
+                    {otherBest.map((id) => (
+                      <button key={id} type="button" onClick={() => runFromFreeze(id)} aria-pressed={shown === id} className={look2(shown === id)}>
+                        {otherBest.length === 1 ? "Show the best play" : `Best play: ${labelOf(id)}`}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-2 text-sm text-btc-white/70" aria-live="polite">
+                    {lookingBack
+                      ? "On the court: the freeze. The green ring is what was open."
+                      : shown
+                        ? `On the court: a best play, ${labelOf(shown)}. Watching it does not change your grade.`
+                        : "On the court: your choice."}
+                  </p>
+                </div>
+              )}
               <dl className="mt-4 grid gap-2 border-t border-white/10 pt-4 text-[0.95rem] leading-snug">
                 <div className="grid grid-cols-[4.5rem_1fr] gap-2">
                   <dt className="label pt-0.5 text-btc-orange">Coverage</dt>
                   <dd className="font-semibold">{coverage.name}</dd>
                 </div>
                 <div className="grid grid-cols-[4.5rem_1fr] gap-2">
-                  <dt className="label pt-0.5 text-btc-orange">When</dt>
+                  <dt className="label pt-0.5 text-btc-orange">Look for</dt>
                   <dd className="text-btc-white/85">{coverage.when}</dd>
                 </div>
                 <div className="grid grid-cols-[4.5rem_1fr] gap-2">
-                  <dt className="label pt-0.5 text-btc-orange">Where</dt>
+                  <dt className="label pt-0.5 text-btc-orange">Open</dt>
                   <dd className="text-btc-white/85">{coverage.where}</dd>
                 </div>
                 <div className="grid grid-cols-[4.5rem_1fr] gap-2">

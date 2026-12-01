@@ -122,7 +122,7 @@ const coverages: LabCoverage[] = [
     id: "switch",
     concept: "Switch",
     name: "Switch",
-    show: { say: "The two defenders trade players. The big steps out to take you, and your defender takes 5.", swap: ["x1", "x5"], go: { "1": YOU, "x5": [400, 240], "x1": [372, 216] } },
+    show: { say: "The two defenders switch players. The big steps out to take you, and your defender takes 5.", swap: ["x1", "x5"], go: { "1": YOU, "x5": [400, 240], "x1": [372, 216] } },
     when: "The big is guarding you now. A guard is guarding 5.",
     where: "There are two mismatches. 5 has a smaller defender on him. You have a slower defender on you.",
     why: "A switch gives you two things to attack. Get it to 5 with a guard on his back, or take the slower big off the dribble yourself. Either is the right play.",

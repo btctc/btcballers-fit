@@ -111,7 +111,7 @@ export const levels: Level[] = [
         situation: "The defense uses _____ on the wing to keep the offense from cleanly entering their pet action.", like: "deny" },
       { term: "Help", meaning: "A rotation that supports a teammate who has been beaten.", pillar: "defense",
         situation: "Once the on-ball defender is beaten, the low man _____ at the rim and the next defender must rotate to the corner.", like: "help" },
-      { term: "Switch", meaning: "Defenders trade assignments, usually on a screen.", pillar: "defense",
+      { term: "Switch", meaning: "Defenders exchange assignments, usually on a screen.", pillar: "defense",
         situation: "If the defense _____, the offense must quickly decide whether to attack the mismatch or force a second rotation.", like: "switch" },
       { term: "Double Team", meaning: "Two defenders converge on one offensive player.", pillar: "defense",
         situation: "Once the ball sticks in the post, the second defender times the _____ to force a rushed decision before the kick-out.", like: "trap" },

@@ -163,7 +163,7 @@ export const diagrams = {
     ball: [{ until: 0.24, actor: "1" }, { until: 1, actor: "3" }],
   },
   switch: {
-    label: "On the ball screen, the two defenders trade who they are guarding.",
+    label: "On the ball screen, the two defenders switch who they are guarding.",
     actors: [
       o("1", [[250, 150, 0], [250, 150, 0.28], [326, 186, 0.62], [352, 236, 1]]),
       o("5", [[315, 275, 0], [288, 168, 0.26], [288, 168, 0.5], [290, 292, 1]]),

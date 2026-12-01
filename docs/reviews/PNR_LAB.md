@@ -59,7 +59,7 @@ Shown after every choice, right or wrong.
 | Drop, big steps up | The big comes up toward you to stop the ball. | The open space is behind the big, at the rim. | The big can not guard you and the roller at once. He stepped up to you, so 5 is alone behind him. Throw it over the top. |
 | Drop, big in between | The big is in between. He has not come up to you and he has not gone back to the rim. | The open space is the gap between the big and your trailing defender. | A big in between is guarding nobody yet. Hit 5 early through the gap, before the big can choose. |
 | Blitz | The big jumps out above the screen. Two defenders are on the ball. | The open space is behind the trap, in the middle of the floor near the free-throw line. | Two on the ball means one of your teammates is open. 5 on the short roll gets it with four attackers against three defenders. |
-| Switch | The two defenders trade players. A big is guarding you and a guard is guarding 5. | There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him. | 5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best. |
+| Switch | The two defenders switch players. A big is guarding you and a guard is guarding 5. | There are two mismatches. The best one is at the rim, where 5 has a smaller defender behind him. | 5 rolling with a guard on his back is the closest, easiest shot. You beating the big off the dribble is the next best. |
 | Under | Your defender goes under the screen instead of chasing you over it. | The open space is right where you are standing, behind the screen. | While your defender is under the screen, nobody can contest you. Shoot before he gets back. |
 
 ## Coach T's rulings, 2026-11-29

@@ -33,6 +33,41 @@ test.describe("Pick and Roll Lab", () => {
     expect(await reads(page)).toHaveLength(2);
   });
 
+  test("after the grade the athlete can look back on the court, and exploring is never scored", async ({ page }) => {
+    await fresh(page, "/lab", { "btc-clock-mode-v1": "study" });
+    await page.getByRole("button", { name: /Start the lab/ }).click();
+    await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
+    await page.waitForTimeout(500);
+    // the corner pass is never the best play, so there is always a better one to look at
+    await page.locator("[aria-label='Pass to 2 in the corner']").click();
+    await expect(page.getByRole("button", { name: /Try a different choice/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("You chose: Pass to 2 (corner)")).toBeVisible();
+    const marks = page.locator("[data-open-marks] circle");
+    await expect(marks).toHaveCount(0);
+    // back to the freeze, with what was open marked on the court
+    await page.getByRole("button", { name: "What the defense showed" }).click();
+    await expect(page.getByText(/On the court: the freeze/)).toBeVisible();
+    expect(await marks.count()).toBeGreaterThan(0);
+    await page.getByRole("button", { name: "Replay my choice" }).click();
+    await expect(page.getByText("On the court: your choice.")).toBeVisible();
+    await expect(marks).toHaveCount(0);
+    await page.getByRole("button", { name: /Show the best play|Best play:/ }).first().click();
+    await expect(page.getByText(/does not change your grade/)).toBeVisible();
+    // the grade on screen still belongs to the athlete's own choice
+    await expect(page.getByText("You chose: Pass to 2 (corner)")).toBeVisible();
+    await page.waitForTimeout(3000);
+    expect(await reads(page)).toHaveLength(1); // looking back saved nothing
+    // now explore to the best play. It is a replay, and it does not solve the coverage.
+    const best = (await page.locator("dt", { hasText: "Best" }).locator("xpath=following-sibling::dd").innerText()).split(", or ")[0];
+    await page.getByRole("button", { name: /Try a different choice/ }).click();
+    await page.locator(".answer-pulse button", { hasText: best }).first().click();
+    await expect(page.getByRole("button", { name: /Next coverage/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("Optimal", { exact: true })).toBeVisible();
+    const saved = await reads(page);
+    expect(saved.map((r) => r.kind)).toEqual(["assessment", "replay"]);
+    expect(await page.evaluate(() => window.localStorage.getItem("btc-pnr-lab-v1"))).toBeNull();
+  });
+
   test("the choices can be reached and chosen with the keyboard", async ({ page, isMobile }) => {
     test.skip(isMobile, "keyboards are a laptop thing");
     await fresh(page, "/lab", { "btc-clock-mode-v1": "study" });
