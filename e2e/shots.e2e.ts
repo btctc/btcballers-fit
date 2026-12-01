@@ -290,8 +290,38 @@ test.describe("Shot tracker", () => {
     await expect(mix.locator('[data-shot="ft"]')).toHaveText("100");
     await expect(mix.locator('[data-shot="rim"]')).toHaveText("0");
     await expect(mix).toContainText("Most made: Mid-range, 400 of 500.");
-    await mix.getByRole("button", { name: "This month" }).click();
-    await expect(mix).toContainText("No makes tracked this month yet.");
+    // Coach T, 2026-12-01: any month, one step at a time. It opens on this month.
+    const month = mix.getByTestId("mix-month");
+    const name = (d: Date) => d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const now = new Date();
+    await month.click();
+    await expect(month).toHaveText(name(now));
+    await expect(mix).toContainText(`No makes tracked in ${name(now)}.`);
+    await expect(mix.getByRole("button", { name: "The month after" })).toBeDisabled(); // never past this month
+    await mix.getByRole("button", { name: "The month before" }).click();
+    await expect(month).toHaveText(name(new Date(now.getFullYear(), now.getMonth() - 1, 1)));
+    // back to the month the makes are in, and no further
+    const back = mix.getByRole("button", { name: "The month before" });
+    for (let i = 0; i < 40 && (await back.isEnabled()); i++) await back.click();
+    await expect(month).toHaveText("January 2026");
+    await expect(mix).toContainText("Most made: Mid-range, 400 of 500.");
+    await mix.getByRole("button", { name: "All time" }).click();
+    await expect(mix.locator('[data-shot="mid"]')).toHaveText("400");
+  });
+  test("My progress shows the shot mix beside the makes, all time only", async ({ page }) => {
+    await fresh(page, "/progress", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "m1", day: "2026-01-05", cat: "mid", n: 400, at: 1 }, { id: "m2", day: "2026-01-06", cat: "ft", n: 100, at: 2 }] } });
+    const mix = page.getByTestId("shot-mix");
+    await expect(mix.getByRole("heading", { name: "My shot mix" })).toBeVisible();
+    await expect(mix.locator('[data-shot="mid"]')).toHaveText("400");
+    await expect(mix).toContainText("Most made: Mid-range, 400 of 500.");
+    await expect(mix.getByRole("button")).toHaveCount(0); // no buttons here. The months are on Shots.
+    // the makes chart is under the player card, and on a laptop the shot mix is beside them
+    const card = (await page.getByTestId("player-card").first().boundingBox())!;
+    const chart = (await page.getByTestId("makes-chart").boundingBox())!;
+    const box = (await mix.boundingBox())!;
+    expect(chart.y).toBeGreaterThanOrEqual(card.y + card.height - 1);
+    if ((page.viewportSize()?.width ?? 0) >= 768) expect(box.x).toBeGreaterThan(chart.x + chart.width - 1);
+    else expect(box.y).toBeGreaterThanOrEqual(chart.y + chart.height - 1);
   });
   test("the card on Shots shows the shooting badges the athlete has earned", async ({ page }) => {
     await fresh(page, "/shots");

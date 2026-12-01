@@ -1,6 +1,7 @@
 import MakesChart from "@/components/MakesChart";
 import MyBadges from "@/components/MyBadges";
 import MyCard from "@/components/MyCard";
+import MyShotMix from "@/components/MyShotMix";
 import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
 import { conceptFor } from "@/lib/concepts";
 import { termHref } from "@/lib/playbookLinks";
@@ -27,9 +28,13 @@ export default function Page() {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-6 md:pt-8">
       {/* who this is, and the work they have put in, before the detail */}
+      {/* Coach T, 2026-12-01: the makes sit under the player card, and the shot mix (all time) sits beside them */}
       <div className="mb-4 grid gap-3 md:grid-cols-2">
-        <MyCard />
-        <MakesChart />
+        <div className="grid content-start gap-3">
+          <MyCard />
+          <MakesChart />
+        </div>
+        <MyShotMix />
       </div>
       <ProgressBoard canon={canon}>
         <MyBadges />

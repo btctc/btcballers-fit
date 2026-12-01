@@ -2,6 +2,16 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: shot mix on My progress, and any month on Shots
+
+Not committed by Claude. Built on top of `541d814`. Files: `src/components/ShotMix.tsx`, `src/components/MyShotMix.tsx` (new), `src/app/progress/page.tsx`, `e2e/shots.e2e.ts`.
+
+- My progress: the makes number and 14-day chart now sit under the player card. My shot mix is beside them on a laptop and under them on a phone. There it is all time only, with no buttons.
+- Shots: My shot mix keeps All time, and "This month" became a month with arrows, like "December 2026". It steps back as far as the athlete's first makes and never past this month.
+- Both read the same makes, so they cannot disagree.
+- My progress order (Coach T, same day): badges now come before the "Saved on this device only. My progress." part. Changing devices is still last. One file: `src/components/ProgressBoard.tsx`.
+- The old shot mix test was changed in the open, because "This month" is gone. One browser test is new (My progress layout).
+
 ## 2026-12-01: three small changes from Coach T's phone
 
 Not committed by Claude. Built on top of `a34392c`. Files: `src/components/ProgressBackup.tsx`, `src/components/InstallGuide.tsx`, `src/components/TrainToday.tsx`, `src/components/MakesToday.tsx`, `src/app/globals.css`, `e2e/player.e2e.ts`, `e2e/domains.e2e.ts`.
