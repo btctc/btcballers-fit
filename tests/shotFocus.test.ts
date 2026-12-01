@@ -64,7 +64,12 @@ describe("today's focus", () => {
     expect(focusSize(90000, 150)).toBe(75);
     expect(focusSize(90000, 60)).toBe(30);
     expect(focusSize(0, 150)).toBe(25);
-    expect(focusSize(90000, 10)).toBe(10);
+    expect(focusSize(90000, 10)).toBe(5);
+    // small and unusual goals: never over half, whatever the goal is
+    for (const goal of [2, 3, 7, 9, 11, 19, 23, 37, 61, 149, 151, 333, 5000]) for (const total of [0, 600, 90000]) expect(focusSize(total, goal), `goal ${goal}`).toBeLessThanOrEqual(goal / 2);
+    expect(focusSize(90000, 23)).toBe(10);
+    expect(focusSize(90000, 7)).toBe(3);
+    expect(focusSize(90000, 1)).toBe(1); // a goal of 1 still asks for 1
   });
 });
 

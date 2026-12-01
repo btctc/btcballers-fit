@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { EMPTY_STORE } from "@/lib/mastery";
 import { loadProgress, makeBackup, mergeProgress, readBackup, saveProgress, whoseBackup, withoutCheckins, type Progress } from "@/lib/backup";
-import { adoptUid, ensureUid, listProfiles, newUid, parseRegistry, UID } from "@/lib/device";
+import { addProfile, adoptUid, ensureUid, listProfiles, newUid, parseRegistry, UID } from "@/lib/device";
+import { secondsLeft } from "@/components/ShotClock";
 import { achievements } from "@/lib/achievements";
 import { plays, toStage, UNREVIEWED_PLAYS } from "@/lib/plays";
 import { addCheckIn, addMakes, career, EMPTY_SHOTS } from "@/lib/shots";
@@ -196,5 +197,32 @@ describe("how players move", () => {
       });
       expect(bent, id).toBe(true);
     }
+  });
+});
+
+describe("identity from the start", () => {
+  it("a new player has a permanent identity the moment they are added, and no two match", () => {
+    fakeDevice();
+    const a = addProfile("Mia", "3", 1)!;
+    const b = addProfile("Zain", "10", 2)!;
+    const all = listProfiles().all;
+    expect(all).toHaveLength(3);
+    for (const p of all) expect(p.uid, p.name).toMatch(UID); // the first player too
+    expect(new Set(all.map((p) => p.uid)).size).toBe(3);
+    expect(all.find((p) => p.id === a.id)!.uid).toBe(a.uid);
+    expect(b.uid).not.toBe(a.uid);
+  });
+});
+
+describe("one clock", () => {
+  it("the number shown and the deadline come from the same start", () => {
+    const start = 5000;
+    expect(secondsLeft(30, start, start)).toBe(30);
+    expect(secondsLeft(30, start, start + 999)).toBe(30);
+    expect(secondsLeft(30, start, start + 1000)).toBe(29);
+    expect(secondsLeft(30, start, start + 29_999)).toBe(1);
+    expect(secondsLeft(30, start, start + 30_000)).toBe(0); // zero exactly when the game's own timer fires
+    expect(secondsLeft(30, start, start + 99_000)).toBe(0);
+    expect(secondsLeft(30, start, start - 500)).toBe(30); // never shows more than the full clock
   });
 });

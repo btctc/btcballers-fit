@@ -367,7 +367,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
           <div className={`border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
             <GameBar exit="The play" onExit={leaveTest} title={play.name} right={
                 <>
-                  {onClock && quiz.frozen && quiz.pick === null && seconds !== null ? <ShotClock key={`${option}-${answered}-${mode}`} seconds={seconds} /> : null}
+                  {onClock && quiz.frozen && quiz.pick === null && seconds !== null ? <ShotClock key={`${option}-${answered}-${mode}`} seconds={seconds} from={frozeAt} /> : null}
                   <span>
                     Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}
                   </span>

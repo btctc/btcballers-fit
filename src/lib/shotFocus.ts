@@ -36,10 +36,12 @@ const label = (cat: ShotCat) => SHOT_CATS.find((c) => c.id === cat)!.label.toLow
 
 // How many makes to ask for. Shorter for an athlete who is just starting.
 // Codex review, 2026-11-30: the focus is part of the daily goal, so it is never more than half
-// of the goal the athlete set, to the nearest 5, and never under 10.
+// of the goal the athlete set, whatever that goal is. (A goal of 1 still asks for 1.)
 export const focusSize = (careerTotal: number, goal = Infinity) => {
   const byCareer = careerTotal < 500 ? 25 : careerTotal < 5000 ? 50 : 100;
-  return Math.min(byCareer, Math.max(10, Math.round(goal / 2 / 5) * 5));
+  // half the goal, rounded DOWN so it can never go over. Tidy fives once there is room for them.
+  const half = Math.floor(goal / 2);
+  return Math.min(byCareer, Math.max(1, half >= 10 ? Math.floor(half / 5) * 5 : half));
 };
 
 export type Focus = { cat: ShotCat; makes: number; why: string; from: "read" | "neglected" | "starter" };

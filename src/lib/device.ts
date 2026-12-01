@@ -94,7 +94,10 @@ export function parseRegistry(raw: string | null): Registry {
 const registry = (): Registry => parseRegistry(ls()?.getItem(REGISTRY_KEY) ?? null);
 const writeRegistry = (r: Registry): boolean => {
   try {
-    ls()!.setItem(REGISTRY_KEY, JSON.stringify(r));
+    // every athlete has a permanent identity from the moment they exist (Codex review, 2026-11-30)
+    const taken = new Set(r.profiles.map((p) => p.uid).filter(Boolean));
+    const withIds = { ...r, profiles: r.profiles.map((p) => { if (p.uid) return p; let uid = newUid(); while (taken.has(uid)) uid = newUid(); taken.add(uid); return { ...p, uid }; }) };
+    ls()!.setItem(REGISTRY_KEY, JSON.stringify(withIds));
     window.dispatchEvent(new Event(CHANGED));
     return true;
   } catch {
@@ -178,7 +181,7 @@ const newId = () => Array.from({ length: 10 }, () => "abcdefghijklmnopqrstuvwxyz
 export function addProfile(name: string, number: string, now: number): Profile | null {
   const r = registry();
   if (r.profiles.length >= MAX_PROFILES) return null;
-  const p: Profile = { id: newId(), name: cleanName(name) || `Player ${r.profiles.length + 1}`, number: cleanNumber(number), createdAt: now };
+  const p: Profile = { id: newId(), name: cleanName(name) || `Player ${r.profiles.length + 1}`, number: cleanNumber(number), createdAt: now, uid: newUid() };
   return writeRegistry({ ...r, active: p.id, profiles: [...r.profiles, p] }) ? p : null;
 }
 export function updateProfile(id: string, name: string, number: string): boolean {

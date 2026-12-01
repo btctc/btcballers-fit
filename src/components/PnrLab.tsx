@@ -350,7 +350,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
           right={
             <>
               {/* the shot clock lives in the bar, the same place in every game */}
-              {asking && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+              {asking && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} from={frozeAt} /> : null}
               <span>
                 <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} solved
               </span>
@@ -429,7 +429,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
                   <button type="button" onClick={rewatch} className="border border-white/30 px-2.5 py-1 text-sm font-semibold transition hover:border-btc-orange hover:text-btc-orange">
                     Watch again
                   </button>
-                  {session && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} /> : null}
+                  {session && seconds !== null ? <ShotClock key={`${coverage.id}-${at}`} seconds={seconds} from={frozeAt} /> : null}
                 </div>
               </div>
               {seconds !== null ? (

@@ -307,13 +307,13 @@ test.describe("My Player", () => {
       for await (const c of stream) parts.push(c as Buffer);
       return Buffer.concat(parts).toString("utf8");
     };
+    const slim = await grab(); // private notes stay out unless the athlete turns them on
+    expect(slim).not.toContain("felt great today");
+    await page.getByLabel(/Include my private How do I feel\? notes/).check();
     const full = await grab();
     expect(full).toContain("felt great today");
     expect(JSON.parse(full).athlete.uid).toMatch(/^[a-z0-9]{12,24}$/);
     expect(JSON.parse(full).athlete.featured).toEqual(["first-bucket"]);
-    await page.getByLabel(/Put my How do I feel\? notes in the file/).uncheck();
-    const slim = await grab();
-    expect(slim).not.toContain("felt great today");
     expect(JSON.parse(slim).athlete.uid).toBe(JSON.parse(full).athlete.uid); // the same athlete every time
     // the same file on a brand new device sets that device up as the same athlete, with no question asked
     await fresh(page, "/progress");

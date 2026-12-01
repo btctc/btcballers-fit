@@ -2,10 +2,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
 import { nearestVisible } from "@/lib/colors";
-import { DEFAULT_LOOK, loadLogo, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
+import { DEFAULT_LOOK, ensureUid, loadLogo, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 
 // Who is training on this device right now. Always in the top bar, so nobody logs makes on a
 // brother's or sister's record by mistake. Tapping it opens My Player.
@@ -19,6 +19,12 @@ export default function PlayerChip() {
     const r = parseRegistry(raw || null);
     return r.profiles.find((p) => p.id === r.active) ?? r.profiles[0];
   }, [raw]);
+  // an athlete from before identities existed gets theirs the first time the app opens
+  useEffect(() => {
+    if (me.uid) return;
+    const id = window.setTimeout(() => ensureUid(me.id), 0);
+    return () => window.clearTimeout(id);
+  }, [me.id, me.uid]);
   const look = me.look ?? DEFAULT_LOOK;
   const logo = useSyncExternalStore(onProfileChange, loadLogo, () => "");
   return (

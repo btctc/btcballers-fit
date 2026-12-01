@@ -12,7 +12,8 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
   const [note, setNote] = useState<{ good: boolean; text: string } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   // Codex review, 2026-11-30: the athlete chooses whether their private notes go in the file.
-  const [withNotes, setWithNotes] = useState(true);
+  // Private by default: the notes stay out unless the athlete turns this on.
+  const [withNotes, setWithNotes] = useState(false);
   // a file that belongs to someone else waits here until the athlete says yes or no
   const [waiting, setWaiting] = useState<Backup | null>(null);
   // makes in the shot tracker count as progress too, even before any training
@@ -56,6 +57,9 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     if (!result.ok) return setNote({ good: false, text: result.why });
     loadMastery();
     const me = listProfiles().active;
+    // one athlete, one player: a file that belongs to another player already on this device goes to them
+    const twin = result.backup.athlete?.uid ? listProfiles().all.find((p) => p.uid === result.backup.athlete!.uid && p.id !== me.id) : undefined;
+    if (twin) return setNote({ good: false, text: `This backup belongs to ${twin.name}, who is already a player on this device. Switch to ${twin.name} in My Player, then load it there.` });
     const owner = whoseBackup(result.backup.athlete, { uid: me.uid, name: me.name, number: me.number, untouched: isUntouched(me), hasProgress: anySaved(loadProgress()) });
     // someone else's file, or one that does not say whose it is: nothing is added until they say yes
     if (owner === "other") {
@@ -82,6 +86,15 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
     if (from?.look && !mine.look) updateLook(mine.id, from.look);
     if (from?.logo && !loadLogo()) saveLogo(from.logo);
     if (from?.featured?.length && !parseFeatured(featuredRaw()).length) saveFeatured(from.featured);
+    // read everything back: say so if any part of the player card did not stick
+    const now = listProfiles().active;
+    const missed = [
+      from && setUp && from.name && now.name !== from.name ? "nickname" : "",
+      from?.look && !now.look ? "player design" : "",
+      from?.logo && !loadLogo() ? "logo" : "",
+      from?.featured?.length && !parseFeatured(featuredRaw()).length ? "featured badges" : "",
+    ].filter(Boolean);
+    if (missed.length) return setNote({ good: false, text: `Your makes and answers loaded, but this device did not save your ${missed.join(", ")}. Free some space and load the file again.` });
     const terms = Object.keys(after.mastery.concepts).length;
     const added = after.reads.length - before.reads.length;
     const who = !setUp && from?.name && from.name !== listProfiles().active.name ? ` It was saved by ${from.name} and is now part of ${listProfiles().active.name}.` : "";
@@ -119,7 +132,7 @@ export default function ProgressBackup({ hasProgress }: { hasProgress: boolean }
       </div>
       <label className="mt-3 flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-base text-btc-white/85">
         <input type="checkbox" checked={withNotes} onChange={(e) => setWithNotes(e.target.checked)} className="h-5 w-5 accent-btc-orange" />
-        Put my How do I feel? notes in the file. Turn this off if someone else will see the file.
+        Include my private How do I feel? notes. Leave this off if anyone else will see the file.
       </label>
       {waiting ? (
         <div role="alertdialog" aria-labelledby="whose" className="mt-3 border-2 border-btc-orange bg-btc-orange/10 p-4" data-testid="backup-ask">
