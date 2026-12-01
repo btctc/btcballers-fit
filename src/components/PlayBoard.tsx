@@ -1,5 +1,6 @@
 "use client";
 
+import GameBar from "@/components/GameBar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { categories, plays, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
@@ -282,7 +283,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const main = "bg-btc-orange px-5 py-2.5 text-sm font-semibold text-btc-black transition hover:bg-btc-white disabled:opacity-40 disabled:hover:bg-btc-orange";
 
   return (
-    <div ref={board} className="grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div ref={board} className="game-top grid min-w-0 gap-x-6 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* The buttons, the court and the controls are sized to fit one screen together.
           The court shrinks on a short window so nothing is pushed below the fold. */}
       <div className={`board-col min-w-0 lg:sticky lg:top-24 lg:self-start ${quiz ? "is-test" : ""}`}>
@@ -362,14 +363,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
       <div className="min-w-0">
         {quiz && reads ? (
           <div className={`border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
-            <div className="flex items-center justify-between gap-3">
-              <div className="label text-btc-orange">
-                {play.name} · Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}
-              </div>
-              <button type="button" onClick={leaveTest} className="mono text-xs text-btc-white/60 underline-offset-4 transition hover:text-btc-orange hover:underline">
-                Back to the play
-              </button>
-            </div>
+            <GameBar exit="The play" onExit={leaveTest} title={play.name} right={<span>Read {Math.min(totalReads, answered + (quiz.pick === null ? 1 : 0))} of {totalReads}</span>} />
             {!quiz.frozen && quiz.pick === null ? (
               <>
                 <p className="display mt-2 text-3xl leading-tight md:text-4xl">Watch the defense.</p>

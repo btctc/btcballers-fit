@@ -1,5 +1,6 @@
 "use client";
 
+import GameBar from "@/components/GameBar";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
@@ -350,7 +351,21 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
         </div>
       </div>
 
-      <div ref={top} className={`${session ? "" : "mt-6 "}grid min-w-0 scroll-mt-16 gap-x-6 gap-y-3 md:scroll-mt-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
+      {/* the same bar as every other game, while a coverage is being played */}
+      {!session && phase !== "ready" ? (
+        <GameBar
+          className="mt-4"
+          exit="Coverages"
+          onExit={() => window.location.assign(window.location.pathname)}
+          title={coverage.name}
+          right={
+            <span>
+              <span className="text-btc-orange">{solved.filter((id) => coverages.some((c) => c.id === id)).length}</span> of {coverages.length} solved
+            </span>
+          }
+        />
+      ) : null}
+      <div ref={top} className={`${session ? "" : phase === "ready" ? "mt-6 " : "mt-2 "}game-top grid min-w-0 gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-y-4`}>
         <div className={`board-col min-w-0 ${phase === "ready" ? "" : session ? "is-lab is-session" : "is-lab"}`}>
           <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${asking ? "border-btc-orange" : "border-white/10"}`}>
             <div className="relative">

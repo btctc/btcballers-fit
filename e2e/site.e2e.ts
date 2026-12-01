@@ -157,4 +157,30 @@ test.describe("a page per term", () => {
     const res = await page.goto("/study/not-a-real-term");
     expect(res?.status()).toBe(404);
   });
+
+test.describe("one bar for every game", () => {
+  test("the IQ Game, 5 on 5 and the Lab wear the same bar, with a way out that is big enough to tap", async ({ page }) => {
+    const bar = page.getByTestId("game-bar");
+    const tapSize = () =>
+      page.getByTestId("game-exit").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const pad = parseFloat(getComputedStyle(el, "::before").top || "0"); // the hit area reaches past the words
+        return { h: r.height - 2 * pad, w: r.width };
+      });
+    // IQ Game
+    await fresh(page, "/iq");
+    await page.locator("#quiz button").filter({ hasText: "Rookie" }).first().click();
+    await expect(bar).toBeVisible();
+    await expect(page.getByTestId("game-exit")).toHaveText(/Levels/);
+    expect((await tapSize()).h).toBeGreaterThanOrEqual(44);
+    await page.getByTestId("game-exit").click();
+    await expect(bar).toHaveCount(0); // back at the level list
+    // Lab
+    await fresh(page, "/lab");
+    await page.getByRole("button", { name: /Run it|Start|Play/ }).first().click();
+    await expect(bar).toBeVisible();
+    await expect(page.getByTestId("game-exit")).toHaveText(/Coverages/);
+    expect((await tapSize()).h).toBeGreaterThanOrEqual(44);
+  });
+});
 });

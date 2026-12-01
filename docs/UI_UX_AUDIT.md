@@ -67,3 +67,12 @@ New things to know:
 - On a laptop the rail takes 80px of width. Every one-screen browser test still passes at 1280x720.
 - Not tested: phone landscape, browser zoom, a screen reader, WebKit, Firefox, any real device.
 
+## The shared game bar, 2026-11-30 (late)
+
+Finding 10, first slice. One component, `src/components/GameBar.tsx`, is now the top row of the IQ Game, the Film Room (it runs inside the IQ Game), the 5 on 5 test and the Lab: the way out on the left, what you are playing in the middle, score or progress on the right.
+
+- The way out is a 44px or taller tap target in every game. It was a 17px line of text in the IQ Game and 5 on 5, and the Lab had no way out at all.
+- Every game scrolls to the same place, just under the 49px top bar. The empty band above a game is gone.
+- Every one-screen browser test still passes at 393x660 and 1280x720.
+
+Still open in finding 10: the pre-game screens still differ (Chalkboard intro, Lab how-to, IQ level list), and the clock is not in the bar yet. Findings 5 and 7 are untouched.

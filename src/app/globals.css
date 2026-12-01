@@ -485,7 +485,7 @@ body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
   /* during a test on a phone the question sits under the court, so the court gives up more room */
   .board-col.is-test { max-width: max(13rem, calc((100dvh - 29rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
   /* the Pick and Roll Lab keeps a slightly bigger court, because the athlete taps on it */
-  .board-col.is-lab { max-width: max(13rem, calc((100dvh - 26.5rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
+  .board-col.is-lab { max-width: max(13rem, calc((100dvh - 28.25rem - var(--ticker-h, 0px) - var(--dock-h, 0px)) * 1.385)); }
   /* a lab round inside Today's Training sits under the session's own bar, so the court gives up a little more */
   .board-col.is-lab.is-session { max-width: max(13rem, calc((100dvh - 28.5rem) * 1.385)); }
 }
@@ -581,3 +581,7 @@ body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
 @keyframes badge-pop { 0% { transform: scale(0.6) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: none; } }
 .badge-pop { animation: badge-pop 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .badge-pop { animation: none; } }
+
+/* Every game lands in the same place when it scrolls into view: just under the app's top bar,
+   with no empty band above it. (The games used to leave room for the taller website menu.) */
+.game-top { scroll-margin-top: calc(3.0625rem + env(safe-area-inset-top, 0px) + 0.375rem); }

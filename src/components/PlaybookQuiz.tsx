@@ -1,5 +1,6 @@
 "use client";
 
+import GameBar from "@/components/GameBar";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayDiagram from "@/components/PlayDiagram";
 import PnrLab from "@/components/PnrLab";
@@ -910,36 +911,37 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const wasRight = round.kind === "choice" && picked === round.answer;
 
   return (
-    <div ref={topRef} className={`${shell} scroll-mt-24 max-md:scroll-mt-[3.75rem]`}>
-      <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-2.5 sm:px-8 sm:py-4">
-        <button
-          type="button"
-          onClick={() => {
-            clearTimeout(timer.current);
-            setView("levels");
-          }}
-          className="label whitespace-nowrap transition hover:text-btc-orange"
-        >
-          &larr; Levels
-        </button>
-        <div className="label hidden whitespace-nowrap text-btc-white/80 sm:block">
-          {training ? level.rank : <>Level {levelIndex + 1} &middot; {level.rank}</>}
-        </div>
-        <div className="flex items-center gap-4 whitespace-nowrap">
-          <span className={`mono text-sm ${tally.streak >= 3 ? "text-btc-orange" : "text-btc-white/50"}`}>
-            <span key={tally.streak} className={tally.streak >= 3 ? "quiz-pop inline-block" : "inline-block"}>
-              {tally.streak}
-            </span>{" "}
-            streak
-          </span>
-          <span className="mono text-sm text-btc-orange">
-            <span key={tally.xp} className={tally.xp ? "quiz-pop inline-block" : "inline-block"}>
-              {tally.xp}
-            </span>{" "}
-            XP
-          </span>
-        </div>
-      </div>
+    <div ref={topRef} className={`${shell} game-top`}>
+      <GameBar
+        className="border-b border-white/10 px-4 py-2.5 sm:px-8 sm:py-4"
+        exit="Levels"
+        onExit={() => {
+          clearTimeout(timer.current);
+          setView("levels");
+        }}
+        title={
+          <>
+            <span className="max-sm:hidden">{training ? "" : `Level ${levelIndex + 1} · `}</span>
+            {level.rank}
+          </>
+        }
+        right={
+          <>
+            <span className={tally.streak >= 3 ? "text-btc-orange" : "text-btc-white/60"}>
+              <span key={tally.streak} className={tally.streak >= 3 ? "quiz-pop inline-block" : "inline-block"}>
+                {tally.streak}
+              </span>{" "}
+              streak
+            </span>
+            <span className="text-btc-orange">
+              <span key={tally.xp} className={tally.xp ? "quiz-pop inline-block" : "inline-block"}>
+                {tally.xp}
+              </span>{" "}
+              XP
+            </span>
+          </>
+        }
+      />
 
       <div className="flex gap-1 px-4 pt-3 sm:px-8 sm:pt-4" aria-hidden="true">
         {rounds.map((_, n) => (
