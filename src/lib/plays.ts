@@ -113,7 +113,7 @@ export const plays: Play[] = [
       { say: "1 passes to 2 on the wing.", pass: "2" },
       { say: "2 passes into 5 in the post.", pass: "5" },
       { say: "2 does not stand and watch. 2 goes and screens for 1. This is the split.", go: { "2": [362, 202] }, screen: ["2"] },
-      { say: "1 cuts off the screen out to the wing. On the weak side, 3 and 4 trade places so their defenders cannot help.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x1": [384, 214] } },
+      { say: "1 cuts off the screen out to the wing. On the weak side, 3 and 4 exchange so their defenders cannot help.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x1": [384, 214] } },
       { say: "5 passes out to 1 for the open three.", pass: "1" },
     ],
     reads: {
@@ -124,7 +124,7 @@ export const plays: Play[] = [
           see: "Both defenders go with the cutter",
           open: "The screener slips to the rim, wide open",
           steps: [
-            { say: "1 cuts off the screen. This time the defender on 2 jumps out at 1, and the defender on 1 stays with 1 too. 3 and 4 still trade places on the weak side.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x2": [416, 274], "x1": [392, 196, 410, 236] } },
+            { say: "1 cuts off the screen. This time the defender on 2 jumps out at 1, and the defender on 1 stays with 1 too. 3 and 4 still exchange on the weak side.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x2": [416, 274], "x1": [392, 196, 410, 236] } },
             { say: "Two defenders are on 1 and nobody is on 2. 2 slips to the rim and 5 passes to 2 for the layup.", go: { "2": [332, 282, 284, 392], "x2": [418, 272] }, pass: "2" },
           ],
           shot: "2",
@@ -133,7 +133,7 @@ export const plays: Play[] = [
           see: "The defender on 3 leaves to trap the post",
           open: "The skip pass to 3 on the weak side",
           steps: [
-            { say: "1 cuts off the screen and 3 and 4 trade places. This time the defender on 3 leaves 3 and runs at 5 to trap the post.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x3": [230, 330, 298, 380] } },
+            { say: "1 cuts off the screen and 3 and 4 exchange. This time the defender on 3 leaves 3 and runs at 5 to trap the post.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x3": [230, 330, 298, 380] } },
             { say: "5 sees the trap coming. Nobody is on 3, so 5 throws the skip pass to 3 for the open three.", pass: "3" },
           ],
           shot: "3",

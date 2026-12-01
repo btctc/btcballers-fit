@@ -67,6 +67,10 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Delay is the five-out series that starts with a pass to the trailing big at the top. It is not
     the slow-the-clock meaning.
   - Loop, Knife and X-Cut are terms he uses. Keep them even though no published source lists them.
+  - Defenders switch players. Do not say they trade players. (2026-12-01)
+  - Two offensive players changing spots is an Exchange. If one of them screens for the other after
+    passing the other way, it is a Screen Away. Do not say they trade places. (2026-12-01)
+  - In the labs, the green ring at the freeze is labeled "Open". (2026-12-01)
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in
   the review files. Do not label content as approved by him.
 - Every play shows the defense and has at least three reads.

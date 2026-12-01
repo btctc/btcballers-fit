@@ -12,7 +12,8 @@ Not committed by Claude. Built on top of `532516b`. Files: `src/components/PnrLa
 - Fixed: finding the best play while exploring used to mark the coverage solved. Only a first answer solves it now.
 - Wording (Coach T, 2026-12-01): defenders "switch" players. "Trade" is no longer used for a switch. The IQ Game meaning of Switch now matches Study hall.
 - Run in the build container, not on a real device: `npm run check` passed (2,314 unit tests, lint 0 errors and 20 known warnings, build ok). `PW_CHROME=/usr/bin/google-chrome npx playwright test`: 166 passed, 2 skipped. One browser test is new.
-- Waiting on Coach T: is "Open" the right word for the ring, and does "Look for" need its own line per coverage.
+- Coach T, 2026-12-01: "Open" is the right word for the ring. Post Splits now says 3 and 4 exchange on the weak side, not trade places. Nobody screens there, so it is an Exchange and not a Screen Away. Both rulings are in `CLAUDE.md`.
+- Still open: does "Look for" need its own line per coverage.
 
 ## Where things stand right now
 
