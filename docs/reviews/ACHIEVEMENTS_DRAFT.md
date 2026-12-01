@@ -59,3 +59,22 @@ Only one badge name is basketball slang that is not already in the Study hall: *
 4. **No streak badge.** Left out on purpose. "Ten Big Days" counts total days, so a missed day costs nothing.
 5. **No check-in badge.** Left out on purpose (rule 5).
 6. **Names.** "It Stuck", "Sees the Floor", "Walking Playbook" and "Knows the Language" are plain names I made up. Swap in your own.
+
+## Update, 2026-11-30 evening: a collection, with real badges
+
+Status: Draft. Coach review required.
+
+What changed:
+- The collection moved to My progress. My Player shows the earned ones and links to the rest.
+- Every badge is now a drawn insignia. Each family has its own shape: a round medal for Shooting, a shield for Knowledge, a hexagon for Reads.
+- Every badge has a tier that sets its metal: Bronze, Silver, Gold, Diamond.
+- The edge of a badge that is not earned yet lights up as the athlete gets closer.
+- "Next badge" names the one closest to being earned and how many to go.
+- A badge says New the first time it is seen after being earned.
+- Three more total-makes badges, because an athlete is already past 10,000: 25,000 (Gold), 50,000 (Diamond), 100,000 (Diamond). That makes 21.
+
+How a new badge is added: one line in `src/lib/achievements.ts` (name, family, how to earn it, the number, the tier, the picture). Badges are worked out from the athlete's record every time, so an athlete who has already done the work gets a new badge the moment it ships.
+
+Open for Coach T:
+1. The message with the badge direction named five badge families but the list did not come through. The app has three today. Send the five names and what goes in each.
+2. Tiers are Claude's call. Check that the right ones are Gold and Diamond.

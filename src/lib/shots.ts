@@ -60,6 +60,18 @@ export const shiftDay = (day: string, by: number) => {
   const [y, m, d] = day.split("-").map(Number);
   return dayKey(new Date(y, m - 1, d + by));
 };
+// One month as the calendar draws it: blank cells first so day 1 lands under its weekday
+// (Sunday first), then every day of the month. `month` is "YYYY-MM".
+export const monthOf = (day: string) => day.slice(0, 7);
+export const shiftMonth = (month: string, by: number) => {
+  const [y, m] = month.split("-").map(Number);
+  return dayKey(new Date(y, m - 1 + by, 1)).slice(0, 7);
+};
+export function monthDays(month: string): { blanks: number; days: string[] } {
+  const [y, m] = month.split("-").map(Number);
+  const count = new Date(y, m, 0).getDate();
+  return { blanks: new Date(y, m - 1, 1).getDay(), days: Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`) };
+}
 export const newEntryId = (at: number) => `${at.toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 // ---- counting ----

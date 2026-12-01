@@ -1,20 +1,97 @@
-import type { Achievement, Group } from "@/lib/achievements";
+"use client";
+
+import { useEffect, useState } from "react";
+import BadgeIcon from "@/components/BadgeIcon";
+import { nextUp, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
+import { device } from "@/lib/device";
 
 const GROUPS: Group[] = ["Shooting", "Knowledge", "Reads"];
 const n = (x: number) => x.toLocaleString("en-US");
+// what goes on a number badge: 1K, 10K, 25K
+const short = (a: Achievement) => (a.icon === "stack" ? `${a.target / 1000}K` : "");
+// The badges this athlete has already been shown as earned, kept on the device with the rest
+// of their record. It is only there so a newly earned badge can say New once.
+const SEEN_KEY = "btc-badges-seen-v1";
+const readSeen = (): string[] => {
+  try {
+    const got: unknown = JSON.parse(device.get(SEEN_KEY) ?? "[]");
+    return Array.isArray(got) ? got.filter((x): x is string => typeof x === "string").slice(0, 200) : [];
+  } catch {
+    return [];
+  }
+};
 
-// Every badge, earned or not, with how to earn it and how far along the athlete is.
+// The badge collection. Coach T, 2026-11-30: real badges an athlete collects, each with a
+// picture that matches what it is for, kept in My progress.
 export default function TrophyCase({ list }: { list: Achievement[] }) {
+  const have = list.filter((a) => a.earned);
+  const next = nextUp(list);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const earnedIds = have.map((a) => a.id).join(",");
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const ids = earnedIds ? earnedIds.split(",") : [];
+      const seen = readSeen();
+      setFresh(ids.filter((x) => !seen.includes(x)));
+      device.set(SEEN_KEY, JSON.stringify(ids)); // a badge that went back after a fixed number can be New again
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [earnedIds]);
   return (
-    <section className="mt-6" aria-labelledby="badges">
-      <h2 id="badges" className="display text-3xl">
-        Badges
-      </h2>
-      <div className="mt-2 border border-white/15 bg-btc-black p-4">
-        <h3 className="text-lg font-semibold">What is a badge?</h3>
-        <p className="mt-1 text-base leading-relaxed text-btc-white/85">A badge is an award for real work. You earn one when you reach a number, like 500 free throws made or 25 terms learned.</p>
-        <h3 className="mt-3 text-lg font-semibold">How they work</h3>
-        <ul className="mt-1 space-y-1.5 text-base leading-relaxed text-btc-white/85">
+    <section className="mt-6" aria-labelledby="badges" data-testid="trophy-case">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <h2 id="badges" className="display text-3xl">
+          Badges
+        </h2>
+        <p className="text-base text-btc-white/85">
+          <span className="mono text-xl font-bold text-btc-orange" data-testid="badges-have">{have.length}</span> of {list.length} collected
+        </p>
+      </div>
+      <div className="mt-2 h-2 bg-white/10" aria-hidden="true">
+        <div className="h-full bg-btc-orange" style={{ width: `${(have.length / Math.max(1, list.length)) * 100}%` }} />
+      </div>
+
+      {next ? (
+        <div className="mt-3 flex items-center gap-3 border-2 border-btc-orange bg-btc-orange/10 p-3" data-testid="next-badge">
+          <BadgeIcon icon={next.icon} tier={next.tier} group={next.group} earned={false} share={next.have / next.target} label={short(next)} className="h-16 w-16 shrink-0" />
+          <div className="min-w-0">
+            <div className="label text-btc-orange">Next badge</div>
+            <div className="text-lg font-semibold leading-tight">{next.name}</div>
+            <p className="text-sm text-btc-white/80">
+              {next.how} <span className="mono font-semibold text-btc-white">{n(next.target - next.have)}</span> to go.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 border-2 border-btc-orange bg-btc-orange/10 p-3 text-lg font-semibold">Every badge collected.</p>
+      )}
+
+      {GROUPS.map((g) => {
+        const mine = list.filter((a) => a.group === g);
+        return (
+          <div key={g} className="mt-5">
+            <h3 className="label text-btc-orange">
+              {g} <span className="text-btc-white/65">{mine.filter((a) => a.earned).length} of {mine.length}</span>
+            </h3>
+            <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {mine.map((a) => (
+                <li key={a.id} className={`relative flex flex-col items-center border p-3 text-center ${a.earned ? "border-btc-orange/70 bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
+                  {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
+                  <BadgeIcon icon={a.icon} tier={a.tier} group={a.group} earned={a.earned} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
+                  <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
+                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? `${TIER_NAMES[a.tier]} · Earned` : `${n(a.have)} / ${n(a.target)}`}</span>
+                  <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+
+      <details className="mt-5 border border-white/15 bg-btc-black p-4">
+        <summary className="cursor-pointer text-lg font-semibold">What is a badge?</summary>
+        <p className="mt-2 text-base leading-relaxed text-btc-white/85">A badge is an award for real work. You earn one when you reach a number, like 500 free throws made or 25 terms learned.</p>
+        <ul className="mt-2 space-y-1.5 text-base leading-relaxed text-btc-white/85">
           <li>
             <span className="font-semibold text-btc-orange">Shooting</span> badges come from the makes you log in Shots.
           </li>
@@ -24,34 +101,13 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
           <li>
             <span className="font-semibold text-btc-orange">Reads</span> badges come from right decisions in the Film Room, the Lab and 5 on 5.
           </li>
-          <li>Each badge shows what to do and how far along you are. It turns on by itself when you get there.</li>
+          <li>Each family has its own shape: a medal for Shooting, a shield for Knowledge, a hexagon for Reads.</li>
+          <li>The edge of a badge lights up as you get closer. It turns on by itself when you get there.</li>
+          <li>The color is how hard it was: Bronze, Silver, Gold, then Diamond.</li>
           <li>Badges come from your real record. Fix a wrong number and the badge can go back.</li>
           <li>Nothing is given for just opening the app. You earn every one.</li>
         </ul>
-      </div>
-      {GROUPS.map((g) => (
-        <div key={g} className="mt-4">
-          <h3 className="label text-btc-orange">{g}</h3>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            {list
-              .filter((a) => a.group === g)
-              .map((a) => (
-                <li key={a.id} className={`border p-3 ${a.earned ? "border-btc-orange bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className={`text-lg font-semibold ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
-                    <span className={`label ${a.earned ? "text-btc-orange" : "text-btc-white/55"}`}>{a.earned ? "Earned" : `${n(a.have)} / ${n(a.target)}`}</span>
-                  </div>
-                  <p className="mt-0.5 text-sm text-btc-white/70">{a.how}</p>
-                  {a.earned ? null : (
-                    <div className="mt-2 h-1.5 bg-white/10" aria-hidden="true">
-                      <div className="h-full bg-btc-orange" style={{ width: `${(a.have / a.target) * 100}%` }} />
-                    </div>
-                  )}
-                </li>
-              ))}
-          </ul>
-        </div>
-      ))}
+      </details>
     </section>
   );
 }

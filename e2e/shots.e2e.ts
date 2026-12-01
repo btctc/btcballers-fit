@@ -255,4 +255,35 @@ test.describe("Shot tracker", () => {
     await expect(page.getByText(/Backup loaded/)).toBeVisible();
     expect(total(await saved(page), "mid")).toBe(5); // the 50 did not come back
   });
+  test("a calendar shows the makes for every day of the month, and a tapped day opens", async ({ page }) => {
+    const now = new Date();
+    const pad = (v: number) => String(v).padStart(2, "0");
+    const month = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    const first = `${month}-01`;
+    const entries = [{ id: "c1", day: first, cat: "mid", n: 160, at: 1 }];
+    if (now.getDate() > 1) entries.push({ id: "c2", day: `${month}-${pad(now.getDate())}`, cat: "ft", n: 40, at: 2 });
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries } });
+    const cal = page.getByTestId("makes-calendar");
+    await expect(cal.getByTestId("month-total")).toHaveText(now.getDate() > 1 ? "200" : "160");
+    const day1 = cal.getByRole("button", { name: /1: 160 makes, goal met$/ }).first();
+    await expect(day1).toBeVisible();
+    await expect(cal.getByRole("button", { name: "The month before" })).toBeVisible();
+    await expect(cal.getByRole("button", { name: "The month after" })).toBeDisabled(); // no logging in the future
+    await day1.click();
+    await expect(day1).toHaveClass(/outline-2/); // the tracker is now on that day
+    await cal.getByRole("button", { name: "The month before" }).click();
+    await expect(cal.getByTestId("month-total")).toHaveText("0");
+  });
+  test("the shot mix graph says what it shows, one point for each kind of shot", async ({ page }) => {
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "m1", day: "2026-01-05", cat: "mid", n: 400, at: 1 }, { id: "m2", day: "2026-01-06", cat: "ft", n: 100, at: 2 }] } });
+    const mix = page.getByTestId("shot-mix");
+    await expect(mix.getByRole("heading", { name: "My shot mix" })).toBeVisible();
+    await expect(mix.getByText(/The farther a point is from the middle/)).toBeVisible();
+    await expect(mix.locator('[data-shot="mid"]')).toHaveText("400");
+    await expect(mix.locator('[data-shot="ft"]')).toHaveText("100");
+    await expect(mix.locator('[data-shot="rim"]')).toHaveText("0");
+    await expect(mix).toContainText("Most made: Mid-range, 400 of 500.");
+    await mix.getByRole("button", { name: "This month" }).click();
+    await expect(mix).toContainText("No makes logged this month yet.");
+  });
 });

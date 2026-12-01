@@ -56,7 +56,7 @@ test.describe("Playbook home", () => {
     await page.locator("header").getByRole("link", { name: /Playbook/ }).click();
     await expect(page).toHaveURL(/\/playbook$/);
     await expect(page.locator("header").getByRole("link", { name: "Programs" })).toHaveCount(0); // the app does not wear the website's menu
-    await page.locator("header").getByRole("link", { name: "BTC Ballers site" }).click();
+    await page.getByRole("link", { name: "Back to the BTC Ballers website" }).click();
     await expect(page).toHaveURL(/\/$/);
   });
   test("the quote bar is on the website and not in the app", async ({ page }) => {

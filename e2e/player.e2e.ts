@@ -130,11 +130,20 @@ test.describe("My Player", () => {
       "btc-shots-v1": { v: 2, goal: 250, checkins: {}, entries: [{ id: "s1", day: "2026-01-05", cat: "ft", n: 500, at: 1 }, { id: "s2", day: "2026-01-05", cat: "rim", n: 6000, at: 2 }] },
     });
     await expect(page.getByTestId("player-card")).toContainText("Sixth Man");
+    // the earned ones ride along on My Player, and the whole collection is in My progress
+    await expect(page.getByTestId("badge-strip")).toContainText("of 21");
+    await page.getByRole("link", { name: "See every badge" }).click();
+    await expect(page).toHaveURL(/\/progress#badges$/);
     const badge = (name: string) => page.locator("li", { has: page.getByText(name, { exact: true }) });
     await expect(badge("Charity Stripe")).toHaveAttribute("data-earned", "yes");
     await expect(badge("Made the Team")).toHaveAttribute("data-earned", "yes");
     await expect(badge("Earned the Line")).toHaveAttribute("data-earned", "no"); // 6,000 layups do not unlock threes
     await expect(badge("Earned the Line")).toContainText("500 / 5,000");
+    await expect(page.getByTestId("next-badge")).toBeVisible();
+    await expect(badge("Charity Stripe")).toContainText("New"); // just earned, so it says so once
+    await page.reload();
+    await expect(badge("Charity Stripe")).toHaveAttribute("data-earned", "yes");
+    await expect(badge("Charity Stripe")).not.toContainText("New");
     await expect(badge("Knows the Language")).toHaveAttribute("data-earned", "no");
   });
 
@@ -156,6 +165,10 @@ test.describe("My Player", () => {
     await page.getByLabel("Choose a logo picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
     await expect(page.getByText("Logo added. It stays on this device.")).toBeVisible();
     await expect(page.getByTestId("player-card").getByAltText("Team logo")).toBeVisible();
+    // Coach T, 2026-11-30: the logo is big on the card and rides in the top bar next to the player
+    const size = await page.getByTestId("player-card").getByAltText("Team logo").boundingBox();
+    expect(size!.width).toBeGreaterThanOrEqual(64);
+    await expect(page.getByTestId("chip-logo")).toBeVisible();
     expect(await page.evaluate(() => window.localStorage.getItem("btc-logo-v1"))).toMatch(/^data:image\/png;base64,/);
     expect(sent, "a logo must never be sent anywhere").toEqual([]);
     await page.getByRole("button", { name: "Remove logo" }).click();
@@ -242,9 +255,8 @@ test.describe("My Player", () => {
   });
 
   test("the badges explain themselves", async ({ page }) => {
-    await fresh(page, "/player");
-    await expect(page.getByRole("heading", { name: "What is a badge?" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "How they work" })).toBeVisible();
+    await fresh(page, "/progress");
+    await page.getByText("What is a badge?").click();
     await expect(page.getByText(/It turns on by itself when you get there\./)).toBeVisible();
   });
 });

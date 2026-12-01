@@ -1,6 +1,6 @@
 // Achievements are worked out from the athlete's own records. STATUS: Draft, Coach review required.
 import { describe, expect, it } from "vitest";
-import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, titleFor } from "@/lib/achievements";
+import { achievements, BIG_DAY, DEFS, factsFrom, LADDER, nextUp, titleFor } from "@/lib/achievements";
 import type { Progress } from "@/lib/backup";
 import { EMPTY_STORE } from "@/lib/mastery";
 import { addMakes, EMPTY_SHOTS, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
@@ -95,5 +95,23 @@ describe("read badges", () => {
   it("lab coverages are counted across every lab", () => {
     const labs = { "btc-pnr-lab-v1": ["a", "b", "c", "d", "e", "f"], "btc-lab-side-pnr-v1": ["a", "b", "c", "d"] };
     expect(earned({ ...none, labs })).toEqual(["coverage-10"]);
+  });
+});
+
+describe("the collection", () => {
+  it("every badge has a tier and a picture, and the makes ladder goes past 10,000", () => {
+    for (const d of DEFS) {
+      expect([1, 2, 3, 4], d.id).toContain(d.tier);
+      expect(d.icon.length, d.id).toBeGreaterThan(2);
+    }
+    const p = { ...none, shots: makes(makes(none.shots, "mid", 13_000), "mid", 13_000, "2026-11-29") }; // a day tops out at 20,000
+    expect(earned(p)).toEqual(expect.arrayContaining(["makes-10k", "makes-25k"]));
+    expect(earned(p)).not.toContain("makes-50k");
+  });
+  it("names the badge closest to being earned", () => {
+    const p = { ...none, shots: makes(none.shots, "ft", 450) };
+    expect(nextUp(achievements(p))?.id).toBe("charity-stripe"); // 450 of 500
+    expect(nextUp(achievements(none))).not.toBeNull();
+    expect(nextUp(achievements(none).map((a) => ({ ...a, earned: true })))).toBeNull();
   });
 });

@@ -145,6 +145,8 @@ const data: ConceptInput[] = [
   { id: "flat-pick-and-roll", name: "Flat Pick and Roll", aliases: [], side: "offense", studyTerm: "Flat Pick and Roll", play: "flat-pnr", sources: [AD], related: ["ball-screen"] },
   { id: "snug", name: "Snug", aliases: ["Logo"], side: "offense", studyTerm: "Snug (Logo)", play: "snug-pnr", sources: [AD], related: ["ball-screen", "roll"] },
   { id: "spain-leak", name: "Spain Leak", aliases: [], side: "offense", studyTerm: "Spain Leak", play: "spain-leak", sources: [AD], related: ["spain"] },
+  { id: "short-action", name: "Short", aliases: ["Short Action"], side: "offense", studyTerm: "Short (Short Action)", play: "short-action", sources: [AD], related: ["blitz", "short-roll"] },
+  { id: "wedge-roll", name: "Wedge Roll", aliases: [], side: "offense", studyTerm: "Wedge Roll", play: "wedge-roll", sources: [AD], related: ["wedge", "ram"] },
   { id: "elbow-get", name: "Elbow Get", aliases: [], side: "offense", studyTerm: "Elbow Get", play: "elbow-get", sources: [AD], related: ["horns", "ball-screen"] },
   { id: "flip", name: "Flip", aliases: [], side: "offense", studyTerm: "Flip", sources: [AD], related: ["ball-screen", "ice"] },
   { id: "hawk", name: "Hawk", aliases: [], side: "offense", studyTerm: "Hawk", play: "hawk", sources: [AD], related: ["ucla", "ball-screen"] },
@@ -152,7 +154,7 @@ const data: ConceptInput[] = [
   { id: "inverted-pick-and-roll", name: "Inverted Pick and Roll", aliases: [], side: "offense", studyTerm: "Inverted Pick and Roll", play: "inverted-pnr", sources: [AD], related: ["ball-screen"] },
   { id: "nash", name: "Nash", aliases: [], side: "offense", studyTerm: "Nash", play: "nash", sources: [AD], related: ["empty", "pistol"] },
   { id: "rescreen", name: "Rescreen", aliases: ["Re-screen"], side: "offense", studyTerm: "Rescreen (Re-screen)", gameTerm: "Rescreen", diagram: "rescreen", status: "source-supported", sources: [AD, BD], related: ["under", "twist"] },
-  { id: "roll-and-replace", name: "Roll and Replace", aliases: [], side: "offense", studyTerm: "Roll and Replace", sources: [BD], related: ["roll", "shake"] },
+  { id: "roll-and-replace", name: "Roll and Replace", aliases: [], side: "offense", studyTerm: "Roll and Replace", play: "roll-and-replace", sources: [BD, AD], related: ["roll", "shake"] },
   { id: "snake", name: "Snake", aliases: [], side: "offense", studyTerm: "Snake", gameTerm: "Snake", diagram: "snake", status: "source-supported", sources: [AD, BD], related: ["drop", "jail"] },
   { id: "spread-pick-and-roll", name: "Spread Pick and Roll", aliases: [], side: "offense", studyTerm: "Spread Pick and Roll", diagram: "spreadPnr", sources: [AD], related: ["ball-screen", "angle"] },
   // Coach T, 2026-11-30: "putting the defender behind you and keeping him there on pick and roll."

@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayerCard from "@/components/PlayerCard";
-import TrophyCase from "@/components/TrophyCase";
+import BadgeIcon from "@/components/BadgeIcon";
 import { achievements, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
 import { addProfile, DEFAULT_LOOK, HAIRS, inApp, loadLogo, MAX_NAME, MAX_PROFILES, onProfileChange, parseRegistry, profilesRaw, removeLogo, saveLogo, SKINS, switchProfile, updateLook, updateProfile, type Look } from "@/lib/device";
@@ -230,7 +231,34 @@ export default function PlayerHub() {
         <p className="mt-3 text-sm text-btc-white/65">Use a nickname, not your full name.</p>
       </section>
 
-      {earned.list.length ? <TrophyCase list={earned.list} /> : null}
+      {/* Coach T, 2026-11-30: the badge collection lives in My progress. Here is what is earned so far. */}
+      {earned.list.length ? (
+        <section className="mt-6 border border-white/15 bg-btc-black p-4" aria-label="Badges" data-testid="badge-strip">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="display text-2xl">
+              Badges <span className="mono text-lg text-btc-orange">{earned.list.filter((a) => a.earned).length}</span>
+              <span className="text-lg text-btc-white/70"> of {earned.list.length}</span>
+            </h2>
+            <Link href="/progress#badges" className="inline-flex min-h-[2.75rem] items-center text-base font-semibold text-btc-orange underline underline-offset-4">
+              See every badge
+            </Link>
+          </div>
+          {earned.list.some((a) => a.earned) ? (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {earned.list
+                .filter((a) => a.earned)
+                .map((a) => (
+                  <li key={a.id} title={a.name}>
+                    <BadgeIcon icon={a.icon} tier={a.tier} group={a.group} earned share={1} label={a.icon === "stack" ? `${a.target / 1000}K` : ""} className="h-14 w-14" />
+                    <span className="sr-only">{a.name}</span>
+                  </li>
+                ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-base text-btc-white/75">None yet. Log makes or play the IQ Game to earn your first one.</p>
+          )}
+        </section>
+      ) : null}
 
       {reg.profiles.length > 1 ? (
         <section className="mt-6">

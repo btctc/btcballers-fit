@@ -132,9 +132,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
           <div className="flex items-center gap-1 sm:gap-2">
             <PlayerChip />
-            <a href={siteHref} className="app-site-link inline-flex min-h-[2.75rem] items-center px-2 text-sm font-semibold text-btc-white/75 transition-colors duration-150 hover:text-btc-orange">
-              BTC Ballers site
-            </a>
             <button
               ref={menuBtn}
               type="button"

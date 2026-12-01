@@ -34,14 +34,14 @@ test.describe("two addresses, one site", () => {
     await expect(page.locator("header").getByRole("link", { name: "Programs" })).toHaveCount(0);
   });
 
-  test("from the app's address, both links back to the website really go to the website", async ({ page }) => {
+  test("from the app's address, the link back to the website really goes to the website", async ({ page }) => {
     await page.goto(`${APP}/playbook`);
-    await page.locator("header").getByRole("link", { name: "BTC Ballers site" }).click();
-    await expect(page).toHaveURL(`${SITE}/`);
-    await expect(page.locator("header").getByRole("link", { name: "Programs" })).toBeVisible();
+    // Coach T, 2026-11-30: the way back is in the footer only. The top bar is for the player.
+    await expect(page.locator("header").getByRole("link", { name: "BTC Ballers site" })).toHaveCount(0);
     await page.goto(`${APP}/study`);
     await page.getByRole("link", { name: "Back to the BTC Ballers website" }).click();
     await expect(page).toHaveURL(`${SITE}/`);
+    await expect(page.locator("header").getByRole("link", { name: "Programs" })).toBeVisible();
   });
 
   test("the business address still opens the business website", async ({ page }) => {

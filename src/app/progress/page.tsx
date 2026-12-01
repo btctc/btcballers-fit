@@ -1,4 +1,5 @@
 import MakesChart from "@/components/MakesChart";
+import MyBadges from "@/components/MyBadges";
 import MyCard from "@/components/MyCard";
 import ProgressBoard, { type Canon } from "@/components/ProgressBoard";
 import { conceptFor } from "@/lib/concepts";
@@ -31,6 +32,7 @@ export default function Page() {
         <MakesChart />
       </div>
       <ProgressBoard canon={canon} />
+      <MyBadges />
     </div>
   );
 }

@@ -112,3 +112,25 @@ Question for Coach T: should Rescreen be Optimal against Under, next to Shoot?
 | Flat Pick and Roll | 5 sets a flat screen at the top and 1 can go either way | Defender leans right: go left. Leans left: go right. Big comes up: 5 down the middle |
 
 Snug (Logo), Spain Leak and Flat Pick and Roll are also new Study hall terms. Each has one source, so each is a draft.
+
+## Update 3, same day: the last seven diagrams on the page
+
+Status of every item below: Draft. The actions come from the diagrams. The reads are written by Claude and need Coach T's review. Nothing here is Coach-approved.
+
+| Play | What the diagram shows | Reads (what the defense does, what is open) |
+|---|---|---|
+| Chin Ball Screen | 5 back screens for 2 (the chin screen), then ball screens for 1 | Drop: 1 pulls up. Big comes up: 5 on the roll. 2's defender stops the roll: 2 at the rim |
+| Dive Pick and Roll | 1 dribbles at 4 like a drag, 4 dives, 1 turns back off a screen from 5 | Drop: 1 pulls up. Big comes up: 5 on the roll. 4's defender stops the roll: 4 at the rim |
+| Roll and Replace | 5 rolls, 4 comes up from the rim to the slot | 4's defender stays in: 4 for three. He goes out: 5 on the roll. Corner comes in: skip to 2 |
+| Shake Pick and Roll | 2 lifts from the corner to the wing behind the ball during the pick and roll | 2's defender stops the roll: 2 for three. He goes with 2: 5 on the roll. 4's defender comes across: 4 for three |
+| Short Action | Against a trap, 4 flashes to the ball side, takes the pass and feeds the roller | 4's defender goes with him: 4 feeds 5. He stays back: 4 shoots. Corner comes up: 4 swings to 3 |
+| Wedge Roll | 2 wedge screens for 5, who sets a ball screen on the wing and rolls | 5's defender caught: 5 on the roll. 2's defender takes the roll: 2 at the top. 5's defender gets through and drops: 1 pulls up |
+| 77 Spain Veer | Double drag, 2 back screens for 4, then 5 down screens for 2 | 2's defender caught: 2 for three. 4's defender caught: 4 on the roll. Switch on the down screen: 5 at the free-throw line |
+
+New Study hall terms: Short (Short Action) and Wedge Roll. Roll and Replace now plays its own play.
+
+Judgment calls for Coach T:
+1. The page gives no caption for Shake or Short Action beyond the drawing. Shake is built as the corner lift behind the ball. Short is built as the answer to a trap.
+2. Short Action shows the defense trapping. If you teach Short against a hedge as well, say so and the first step text changes.
+3. In 77 Spain Veer the diagram is from the left side, with 2 starting in the left corner. It is built that way.
+4. Chin and Dive already exist as terms. They were left as they are. Only the plays are new.

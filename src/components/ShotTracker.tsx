@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
+import MakesCalendar from "@/components/MakesCalendar";
+import ShotMix from "@/components/ShotMix";
 import { accentFor, nearestVisible } from "@/lib/colors";
 import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -85,6 +87,11 @@ export default function ShotTracker() {
   const openFeel = () => {
     setAsking(true);
     window.setTimeout(() => feelBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  // a day tapped on the calendar opens at the top of the page, where the makes are
+  const pickDay = (d: string) => {
+    setDay(d);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const [fixing, setFixing] = useState<ShotCat | null>(null); // the shot whose total is being corrected
   const picker = useRef<HTMLInputElement>(null);
@@ -483,6 +490,9 @@ export default function ShotTracker() {
           ) : null}
         </div>
       </section>
+
+      {day ? <MakesCalendar store={store} today={today} day={day} onPick={pickDay} /> : null}
+      {day ? <ShotMix store={store} today={today} /> : null}
 
       <section className="mt-4 text-sm text-btc-white/65">
         <p>Makes are saved on this device and are part of your backup file on My progress.</p>
