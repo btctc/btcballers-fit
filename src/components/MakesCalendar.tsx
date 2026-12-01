@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- small faces that ship with the app */
 "use client";
 
 import { useMemo, useState } from "react";
@@ -50,6 +51,8 @@ export default function MakesCalendar({ store, today, day, onPick }: { store: Sh
           const hit = made >= store.goal;
           const later = d > today;
           const date = Number(d.slice(8));
+          // Coach T, 2026-11-30: the face from that day's last check-in rides on the day. Device only.
+          const felt = store.checkins[d]?.at(-1)?.f;
           const fill = hit ? "bg-[var(--accent)] text-[var(--accent-ink)]" : made > 0 ? "bg-[color-mix(in_srgb,var(--accent)_32%,#0A0A0A)] text-btc-white" : "bg-white/5 text-btc-white/65";
           return (
             <button
@@ -57,17 +60,18 @@ export default function MakesCalendar({ store, today, day, onPick }: { store: Sh
               type="button"
               disabled={later}
               onClick={() => onPick(d)}
-              aria-label={`${WEEK[new Date(y, m - 1, date).getDay()]}, ${MONTHS[m - 1]} ${date}: ${n(made)} ${made === 1 ? "make" : "makes"}${hit ? ", goal met" : ""}`}
+              aria-label={`${WEEK[new Date(y, m - 1, date).getDay()]}, ${MONTHS[m - 1]} ${date}: ${n(made)} ${made === 1 ? "make" : "makes"}${hit ? ", goal met" : ""}${felt ? `, felt ${felt}` : ""}`}
               aria-current={d === today ? "date" : undefined}
-              className={`flex aspect-square min-h-[2.75rem] min-w-0 flex-col items-center justify-center leading-none transition-opacity duration-150 hover:opacity-80 disabled:opacity-30 ${fill} ${d === day ? "outline outline-2 outline-offset-1 outline-btc-white" : d === today ? "outline outline-1 outline-white/60" : ""}`}
+              className={`relative flex aspect-square min-h-[2.75rem] min-w-0 flex-col items-center justify-center leading-none transition-opacity duration-150 hover:opacity-80 disabled:opacity-30 ${fill} ${d === day ? "outline outline-2 outline-offset-1 outline-btc-white" : d === today ? "outline outline-1 outline-white/60" : ""}`}
             >
+              {felt ? <img src={`/faces/${felt}.png`} alt="" className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white sm:h-6 sm:w-6" data-feel={felt} /> : null}
               <span className="mono text-[0.7rem] font-semibold sm:text-xs">{date}</span>
               {made > 0 ? <span className="display mt-0.5 text-sm sm:text-xl">{made >= 10000 ? `${Math.round(made / 1000)}K` : made}</span> : null}
             </button>
           );
         })}
       </div>
-      <p className="mt-3 text-sm text-btc-white/65">Full color means you made your daily goal of {n(store.goal)}. Tap a day to see it or fix it.</p>
+      <p className="mt-3 text-sm text-btc-white/65">Full color means you made your daily goal of {n(store.goal)}. Tap a day to see it or fix it. A face is how you said you felt that day. It stays on this device.</p>
     </section>
   );
 }

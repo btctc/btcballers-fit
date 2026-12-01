@@ -262,10 +262,11 @@ test.describe("Shot tracker", () => {
     const first = `${month}-01`;
     const entries = [{ id: "c1", day: first, cat: "mid", n: 160, at: 1 }];
     if (now.getDate() > 1) entries.push({ id: "c2", day: `${month}-${pad(now.getDate())}`, cat: "ft", n: 40, at: 2 });
-    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries } });
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: { [first]: [{ f: "confident", why: "hit my goal", at: 5, makes: 160 }] }, entries } });
     const cal = page.getByTestId("makes-calendar");
+    await expect(cal.locator('[data-feel="confident"]')).toHaveCount(1); // the day wears the face from its check-in
     await expect(cal.getByTestId("month-total")).toHaveText(now.getDate() > 1 ? "200" : "160");
-    const day1 = cal.getByRole("button", { name: /1: 160 makes, goal met$/ }).first();
+    const day1 = cal.getByRole("button", { name: /1: 160 makes, goal met, felt confident$/ }).first();
     await expect(day1).toBeVisible();
     await expect(cal.getByRole("button", { name: "The month before" })).toBeVisible();
     await expect(cal.getByRole("button", { name: "The month after" })).toBeDisabled(); // no logging in the future
