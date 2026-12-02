@@ -7,7 +7,8 @@ import { quoteFor } from "@/lib/dailyQuote";
 import { dayKey } from "@/lib/shots";
 import { courtRoundsFor, SESSION_SIZES } from "@/lib/todaysTraining";
 import { loadMastery, masteryRaw, onReadsChange, rightNow } from "@/lib/training";
-import { onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
+import { nearestVisible } from "@/lib/colors";
+import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
 
 // The first thing on the Playbook: start today's training. One tap and the athlete is working
 // on what they need. The line under the heading is read from this device, and says nothing
@@ -31,6 +32,12 @@ export default function TrainToday() {
     const me = reg.profiles.find((p) => p.id === reg.active) ?? reg.profiles[0];
     return me && !/^Player \d+$/.test(me.name) ? me.name : "";
   }, [who]);
+  // the bar beside the line of the day is the main color of the athlete's player card
+  const jersey = useMemo(() => {
+    const reg = parseRegistry(who || null);
+    const me = reg.profiles.find((p) => p.id === reg.active) ?? reg.profiles[0];
+    return nearestVisible((me?.look ?? DEFAULT_LOOK).c1, "#0A0A0A", 3);
+  }, [who]);
   // Coach T, 2026-12-02: one line a day, picked from the date on this device.
   const [quote, setQuote] = useState("");
   useEffect(() => {
@@ -50,8 +57,9 @@ export default function TrainToday() {
         Today&apos;s training{nickname ? <> for {nickname}</> : null}.
       </h2>
       {quote ? (
-        <p className="mt-2 max-w-2xl border-l-4 border-btc-orange pl-3 text-lg font-semibold leading-snug text-btc-white md:text-xl" data-testid="daily-quote">
-          {quote}
+        <p className="mt-2 max-w-2xl border-l-4 pl-3 text-lg font-semibold italic leading-snug text-btc-white md:text-xl" style={{ borderColor: jersey }} data-testid="daily-quote">
+          {/* quotation marks around the line. A line that already has marks inside gets single ones there. */}
+          &ldquo;{quote.replace(/"([^"]*)"/g, "\u2018$1\u2019")}&rdquo;
         </p>
       ) : null}
       <p className="mt-2 hidden max-w-2xl text-base leading-relaxed text-btc-white/85 sm:block md:text-lg">Terms, Film Room reads and pick and roll decisions in one session, built from what you need.</p>

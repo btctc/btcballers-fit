@@ -42,18 +42,17 @@ function ballAt(c: Clip, t: number): Point {
   return me();
 }
 
-// The workout on the court, moving: one rep at a time, in the order the workout is shot. The
-// shooter wears the number of the part being shown, and every part's spot stays marked. Drawn on
-// the same court and with the same player, ball and path the plays use. With motion turned off
-// it holds still on the first rep.
-// `from` is the part it starts on. `onPick` makes every numbered spot a button (Coach T,
-// 2026-12-02: people expect to tap a spot and see it again).
-// `deep` shows the three-point version of a workout that has one.
-function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick }: { w: Workout; small?: boolean; deep?: boolean; from?: number; onPart?: (i: number) => void; onPick?: (i: number) => void }) {
+// The workout on the court, moving. Coach T, 2026-12-02: the court stays clear. It shows one
+// action at a time and nothing else, so there is never a crowd of numbers to sort out.
+//   only   the one part to show, over and over (both sides of the floor when it has two).
+//          Without it, every part plays in order: that is the small picture on a card.
+//   deep   the three-point version of a workout that has one.
+// Drawn on the same court and with the same player, ball and path the plays use. With motion
+// turned off it holds still on the first rep.
+function WorkoutCourt({ w, deep = false, only }: { w: Workout; deep?: boolean; only?: number }) {
   const [refs] = useState(makeStageRefs);
-  const spots = useMemo(() => w.stages.map((s) => (deep && s.three ? s.three.spot : s.spot)), [w, deep]);
-  const reps = useMemo(() => w.stages.flatMap((s, part) => (deep && s.three ? s.three.clips : s.clips).map((clip) => ({ part, clip }))), [w, deep]);
-  const [k, setK] = useState(() => Math.max(0, reps.findIndex((r) => r.part === from)));
+  const reps = useMemo(() => w.stages.flatMap((s, part) => (only === undefined || only === part ? (deep && s.three ? s.three.clips : s.clips).map((clip) => ({ part, clip })) : [])), [w, deep, only]);
+  const [k, setK] = useState(0); // counts up for ever, so a part with a single rep still plays again
   const rep = reps[k % reps.length];
   const play = useMemo(() => {
     const me = String(rep.part + 1);
@@ -67,10 +66,6 @@ function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick
   }, [rep]);
   const clipMs = rep.clip.ms ?? CLIP_MS;
   const routes = useMemo(() => sampleRoutes(play.actors), [play]);
-
-  useEffect(() => {
-    onPart?.(rep.part);
-  }, [rep.part, onPart]);
 
   useEffect(() => {
     const svg = refs.svg;
@@ -89,7 +84,7 @@ function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick
       if (last) clock += Math.min(now - last, 50);
       last = now;
       paint(Math.min(1, clock / clipMs));
-      if (clock >= clipMs + HOLD_MS) return setK((n) => (n + 1) % reps.length);
+      if (clock >= clipMs + HOLD_MS) return setK((n) => n + 1);
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
@@ -115,14 +110,14 @@ function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick
       inView.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [play, routes, refs, rep, reps.length, clipMs]);
+  }, [play, routes, refs, rep, k, clipMs]);
 
   return (
     <div data-testid="workout-court" data-part={rep.part + 1} data-rep={k}>
       <CourtStage
         play={play}
         refs={refs}
-        label={`${w.name}: ${w.stages.map((s, i) => `${i + 1}, ${s.name}`).join(". ")}.`}
+        label={`${w.name}: ${w.stages[rep.part].name}. ${w.stages[rep.part].say}`}
         under={
           <g>
             {/* a screen the shooter comes off: a short bar, the way a coach draws it */}
@@ -131,35 +126,6 @@ function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick
                 <path d="M-17 0H17" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
               </g>
             ) : null}
-            {w.stages.map((s, i) => (
-              <g
-                key={s.id}
-                {...(onPick
-                  ? {
-                      role: "button",
-                      tabIndex: 0,
-                      "aria-label": `Show part ${i + 1}: ${s.name}`,
-                      onClick: () => onPick(i),
-                      onKeyDown: (e: React.KeyboardEvent) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          onPick(i);
-                        }
-                      },
-                      style: { cursor: "pointer" },
-                    }
-                  : {})}
-              >
-                {/* a finger-sized place to tap, around a small number */}
-                {onPick ? <circle cx={spots[i][0]} cy={spots[i][1]} r="30" fill="transparent" /> : null}
-                <g opacity={i === rep.part ? 0 : 0.7}>
-                  <circle cx={spots[i][0]} cy={spots[i][1]} r={small ? 17 : 13} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
-                  <text x={spots[i][0]} y={spots[i][1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 15} fontWeight="800" fill="#FFFFFF">
-                    {i + 1}
-                  </text>
-                </g>
-              </g>
-            ))}
           </g>
         }
       />
@@ -192,17 +158,23 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
   const [part, setPart] = useState<Partial<Record<ShotCat, string>> | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [note, setNote] = useState("");
-  const [showing, setShowing] = useState(0); // the part the court is showing right now
-  // Tapping a number on the court, or a part in the list, plays that part from its first rep.
-  const [cue, setCue] = useState({ part: 0, n: 0 });
-  const replay = (part: number) => setCue((c) => ({ part, n: c.n + 1 }));
-  const courtBox = useRef<HTMLDivElement>(null); // on a phone the list is under the court, so a tap in the list brings the court back
+  // The one action the court is showing. Tap an action to pick it. On a phone the court stays
+  // at the top while the list scrolls under it, and the action in the middle of the screen plays.
+  const [showing, setShowing] = useState(0);
+  const rows = useRef<(HTMLLIElement | null)[]>([]);
+  const scrolling = useRef(false); // a tap wins until the page is scrolled again
+  const tapped = useRef(0);
+  const pick = (part: number) => {
+    tapped.current = Date.now(); // the page may still be settling from the scroll that brought the row into reach
+    scrolling.current = false;
+    setShowing(part);
+  };
   const list = useMemo(() => WORKOUTS.filter((w) => w.mode === mode), [mode]);
   const w = WORKOUTS.find((x) => x.id === openId) ?? null;
 
   const open = (id: string) => {
     setOpenId(id);
-    setCue({ part: 0, n: 0 });
+    pick(0);
     setDoneId(newDoneId(Date.now()));
     setArmed(false);
     setPart(null);
@@ -245,6 +217,29 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
     const done = saveWorkout((s) => undoWorkout(s, result.id, Date.now()), result.id);
     if (done.store.workouts?.find((x) => x.id === result.id)?.undone) setResult({ ...result, undone: true });
   };
+
+  useEffect(() => {
+    if (!openId) return;
+    const onScroll = () => {
+      if (Date.now() - tapped.current > 700) scrolling.current = true;
+    };
+    // the action whose row crosses the middle of the screen
+    const watch = new IntersectionObserver(
+      (hits) => {
+        if (!scrolling.current) return;
+        const hit = hits.find((h) => h.isIntersecting);
+        const at = hit ? rows.current.indexOf(hit.target as HTMLLIElement) : -1;
+        if (at >= 0) setShowing(at);
+      },
+      { rootMargin: "-55% 0px -44% 0px" },
+    );
+    for (const row of rows.current) if (row) watch.observe(row);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [openId, vol]);
 
   const pill = (on: boolean) => `min-h-[2.75rem] border px-4 text-base font-semibold transition-colors duration-150 ${on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-white/25 hover:border-[var(--accent)] hover:text-[var(--accent)]"}`;
   const plain = "min-h-[2.75rem] border border-white/25 px-4 text-base font-semibold transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)]";
@@ -339,14 +334,26 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
           </div>
         ) : null}
         <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <div ref={courtBox} className="mx-auto w-full max-w-md scroll-mt-16">
-            <WorkoutCourt key={`${w.id}-${deep}-${cue.part}-${cue.n}`} w={w} deep={deep} from={cue.part} onPart={setShowing} onPick={replay} />
-            <p className="mt-1 text-center text-sm text-btc-white/70">Tap a number to watch that part again.</p>
+          {/* on a phone the court stays put under the app bar while the actions scroll past */}
+          <div className="sticky top-[calc(3.0625rem+env(safe-area-inset-top,0px))] z-10 mx-auto w-full max-w-md self-start bg-btc-black pb-1 md:top-16">
+            <div className="flex items-baseline justify-between gap-3 pb-1">
+              <span className="text-base font-semibold" data-testid="workout-showing">
+                {showing + 1}. {w.stages[showing].name}
+              </span>
+              <span className="text-sm text-btc-white/70">Tap an action to watch it.</span>
+            </div>
+            <WorkoutCourt key={`${w.id}-${deep}-${showing}`} w={w} deep={deep} only={showing} />
           </div>
           <ol className="grid content-start gap-2">
             {w.stages.map((s, i) => (
-              <li key={s.id} aria-current={i === showing ? "step" : undefined}>
-                <button type="button" onClick={() => { replay(i); courtBox.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className={`flex w-full items-start gap-3 border p-3 text-left transition-colors duration-200 hover:border-[var(--accent)] ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-label={`Show part ${i + 1}: ${s.name}, ${s[vol]} makes`} data-testid={`workout-part-${i + 1}`}>
+              <li
+                key={s.id}
+                ref={(el) => {
+                  rows.current[i] = el;
+                }}
+                aria-current={i === showing ? "step" : undefined}
+              >
+                <button type="button" onClick={() => pick(i)} className={`flex w-full items-start gap-3 border p-3 text-left transition-colors duration-200 hover:border-[var(--accent)] ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-label={`Show part ${i + 1}: ${s.name}, ${s[vol]} makes`} data-testid={`workout-part-${i + 1}`}>
                   <span className="mono flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-bold text-[var(--accent-ink)]">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
@@ -438,7 +445,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             <li key={x.id}>
               <button type="button" onClick={() => open(x.id)} className="flex h-full w-full items-center gap-3 border border-white/20 p-3 text-left transition-colors duration-150 hover:border-[var(--accent)]" data-testid={`workout-card-${x.id}`}>
                 <span className="block w-24 shrink-0 sm:w-28" aria-hidden="true">
-                  <WorkoutCourt w={x} small />
+                  <WorkoutCourt w={x} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="display block text-2xl leading-tight"><WorkoutName w={x} /></span>

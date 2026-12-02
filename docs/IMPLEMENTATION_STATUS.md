@@ -2,6 +2,17 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: a clear court, and the line of the day in the athlete's color
+
+Not committed by Claude. Files: `src/components/Workouts.tsx`, `src/components/TrainToday.tsx`, `e2e/shots.e2e.ts`.
+
+- Coach T: the court was too busy. Now it shows one action at a time and nothing else. No numbers sit on the court.
+- Tap an action in the list to watch it. It plays over and over, from both sides when it has two.
+- The court stays at the top of the screen while the list scrolls, and the action in the middle of the screen plays. A tap wins until the page is scrolled again.
+- The name of the action showing is written above the court.
+- The cards still play the whole workout through, on a clear court.
+- The line of the day has quotation marks, is in italics, and the bar beside it is the main color of the athlete's player card (moved to the nearest shade that can be seen on black, if it has to be).
+
 ## 2026-12-02: the two rebounder workouts (build 3 of 3), and a line of the day
 
 Not committed by Claude. Review document: `docs/reviews/SHOOTING_WORKOUTS.md`. STATUS: Coach review required.

@@ -342,12 +342,26 @@ test.describe("Shot tracker", () => {
     const court = open.getByTestId("workout-court");
     await expect(court).toHaveAttribute("data-rep", "0");
     await expect(court).not.toHaveAttribute("data-rep", "0", { timeout: 8000 });
-    // tapping a part in the list, or its number on the court, plays that part
+    // The court is clear: one action at a time, and it stays on its first part until another is picked
+    await expect(court).toHaveAttribute("data-part", "1");
+    await expect(court.locator("svg text")).toHaveCount(1); // the shooter's number and nothing else
+    // tapping an action shows that action, and only that one, over and over
     await open.getByTestId("workout-part-6").click();
     await expect(court).toHaveAttribute("data-part", "6");
-    await court.getByRole("button", { name: "Show part 2: Floaters" }).click();
-    await expect(court).toHaveAttribute("data-part", "2");
-    await expect(open.getByTestId("workout-part-2").locator("xpath=..")).toHaveAttribute("aria-current", "step");
+    await expect(open.getByTestId("workout-showing")).toHaveText("6. Free throws");
+    await expect(court).not.toHaveAttribute("data-rep", "0", { timeout: 8000 });
+    await expect(court).toHaveAttribute("data-part", "6");
+    await expect(open.getByTestId("workout-part-6").locator("xpath=..")).toHaveAttribute("aria-current", "step");
+    // scrolling the list picks the action in the middle of the screen, and the court stays in view
+    await open.getByTestId("workout-part-1").click();
+    if ((page.viewportSize()?.width ?? 0) < 500) {
+      await page.waitForTimeout(800); // a tap wins for a moment, so a finger still settling does not undo it
+      await page.mouse.wheel(0, 250);
+      await page.mouse.wheel(0, 250);
+      await expect(court).not.toHaveAttribute("data-part", "1");
+      await expect(court).toBeInViewport({ ratio: 0.9 });
+      await page.mouse.wheel(0, -500);
+    }
     const go = page.getByTestId("workout-complete");
     await expect(go).toHaveText("Complete Workout · +150 Makes");
     // half volume is offered, and says its own number
@@ -434,6 +448,14 @@ test.describe("Shot tracker", () => {
 
   test("the line of the day shows on Today", async ({ page }) => {
     await fresh(page, "/playbook");
-    await expect(page.getByTestId("daily-quote")).not.toBeEmpty();
+    const line = page.getByTestId("daily-quote");
+    await expect(line).toHaveText(/^\u201C.{8,}\u201D$/);
+    // the bar beside it is the main color of the athlete's card
+    await page.goto("/player?setup=1");
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey color").fill("#22c55e");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.goto("/playbook");
+    await expect(line).toHaveCSS("border-left-color", "rgb(34, 197, 94)");
   });
 });
