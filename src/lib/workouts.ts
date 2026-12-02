@@ -78,8 +78,10 @@ const ACTIONS: { id: string; name: string; full: number; half: number; say: stri
     name: "Pass and relocate",
     full: 10,
     half: 5,
-    say: "Start at the top with the ball. Pass to the slot, relocate to the far wing, catch it back and shoot.",
-    at: (f) => ({ spot: mirror(f.wing), clips: bothSides({ path: [[f.top[0], f.top[1], 0], [f.top[0], f.top[1], 0.2], [500 - f.wing[0], f.wing[1], 0.6], [500 - f.wing[0], f.wing[1], 1]], passer: [335, 168], give: { at: 0.06, land: 0.2 }, pass: { at: 0.44, land: 0.62 }, shot: 0.74, ms: 3200 }) }),
+    // Coach T, 2026-12-02: the shooter starts in one slot with the ball and the passer is in the
+    // other. The shooter passes across, relocates to the wing on their own side, and gets it back.
+    say: "Start in the slot with the ball. Pass to the other slot, relocate to the wing on your side, catch it back and shoot.",
+    at: (f) => ({ spot: f.wing, clips: bothSides({ path: [[f.slot[0], f.slot[1], 0], [f.slot[0], f.slot[1], 0.22], [f.wing[0], f.wing[1], 0.56], [f.wing[0], f.wing[1], 1]], passer: [165, 168], give: { at: 0.06, land: 0.22 }, pass: { at: 0.42, land: 0.6 }, shot: 0.72, ms: 3200 }) }),
   },
   { id: "transition", name: "Transition", full: 10, half: 5, say: "Run into the slot, catch and shoot. The pass comes out from under the rim.", at: (f) => ({ spot: f.slot, clips: bothSides(cutTo([352, 110], f.slot, UNDER)) }) },
   {
@@ -124,9 +126,10 @@ const ACTIONS: { id: string; name: string; full: number; half: number; say: stri
     full: 10,
     half: 5,
     say: "Start at the top of the key. Flare off the screen to the wing, catch the skip pass and shoot. The pass comes from the far slot.",
+    // Coach T, 2026-12-02: the flare is out and a little higher than the other wing shots.
     at: (f, deep) => {
-      const [by, screen]: Point[] = deep ? [[350, 176], [338, 200]] : [[322, 252], [310, 276]];
-      return { spot: [f.wing[0], f.wing[1] - 36], clips: bothSides({ path: [[f.top[0], f.top[1], 0], [f.top[0], f.top[1], 0.1], [by[0], by[1], 0.34], [f.wing[0], f.wing[1], 0.56], [f.wing[0], f.wing[1], 1]], passer: [165, 168], screen: { at: screen, turn: across(f.top, by) }, pass: { at: 0.4, land: 0.6 }, shot: 0.72, ms: 3200 }) };
+      const [by, screen, to]: Point[] = deep ? [[366, 162], [354, 186], [436, 234]] : [[340, 236], [328, 260], [388, 274]];
+      return { spot: to, clips: bothSides({ path: [[f.top[0], f.top[1], 0], [f.top[0], f.top[1], 0.1], [by[0], by[1], 0.34], [to[0], to[1], 0.56], [to[0], to[1], 1]], passer: [165, 168], screen: { at: screen, turn: across(f.top, by) }, pass: { at: 0.4, land: 0.6 }, shot: 0.72, ms: 3200 }) };
     },
   },
 ];
@@ -177,7 +180,7 @@ export const WORKOUTS: Workout[] = [
     stages: [
       { id: "rim", name: "Rim finishes", cat: "rim", full: 20, half: 10, say: "Finish at the rim. Use both hands and both sides.", spot: [250, 384], clips: bothSides(move([168, 282], [234, 394], 0.56)) },
       { id: "floaters", name: "Floaters", cat: "floater", full: 20, half: 10, say: "Floaters in the lane. Both hands.", spot: [250, 332], clips: bothSides(move([212, 208], [240, 330], 0.56)) },
-      { id: "mid-set", name: "Mid-range, stationary", cat: "mid", full: 30, half: 15, say: "Set shots from mid-range. Move around the floor.", spot: [122, 292], clips: [stand([122, 292]), stand([378, 292]), stand([104, 392])] },
+      { id: "mid-set", name: "Mid-range, stationary", cat: "mid", full: 30, half: 15, say: "Catch and shoot from mid-range. Move around the floor.", spot: [122, 292], clips: [stand([122, 292]), stand([378, 292]), stand([104, 392])] },
       { id: "mid-dribble", name: "Mid-range, off the dribble", cat: "mid", full: 30, half: 15, say: "One or two dribbles into a mid-range shot. Go both ways.", spot: [334, 286], clips: bothSides(move([362, 212], [334, 286])) },
       // Coach T, 2026-12-01: it is a reverse pivot.
       { id: "mid-move", name: "Mid-range, on the move", cat: "mid", full: 30, half: 15, say: "Pass to yourself, catch, reverse pivot, shoot.", spot: [182, 262], clips: bothSides({ path: [[250, 198, 0], [250, 198, 0.14], [182, 262, 0.5], [182, 262, 1]], toss: { at: 0.08, to: [182, 262], land: 0.3, catch: 0.5 }, shot: 0.7 }) },

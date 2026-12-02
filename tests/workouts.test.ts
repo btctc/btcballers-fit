@@ -127,6 +127,15 @@ describe("shooting workouts: Coach T's numbers", () => {
       const c = first(id);
       expect(Math.sign(c.passer![0] - 250) * Math.sign(c.path[c.path.length - 1][0] - 250), id).toBe(-1);
     }
+    // pass and relocate: the shooter starts in a slot with the ball, the passer is in the other slot, and the shot is from the wing on the shooter's own side
+    const relo = first("relocate");
+    expect(relo.give).toBeTruthy();
+    expect(relo.path[0].slice(0, 2)).toEqual([325, 240]);
+    expect(relo.passer).toEqual([165, 168]);
+    expect(Math.sign(relo.path[0][0] - 250)).toBe(Math.sign(relo.path[relo.path.length - 1][0] - 250));
+    // the flare catch is higher up the floor than the other wing shots
+    expect(first("flare").path[4][1]).toBeLessThan(first("lift").path[3][1]);
+    expect(btc.stages[2].say).toBe("Catch and shoot from mid-range. Move around the floor.");
     // the drag is dribbled, not passed: slot to the far elbow, across the middle
     const drag = first("drag");
     expect(drag.pass).toBeUndefined();

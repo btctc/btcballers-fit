@@ -41,7 +41,7 @@ Coach T's numbers, used exactly:
 |---|------|-----------|------|------|------------|
 | 1 | Rim finishes | Rim | 20 | 10 | From outside the elbow to the rim, one rep from each side |
 | 2 | Floaters | Floaters | 20 | 10 | From above the elbow into the lane, shot from about 8 feet, one rep from each side |
-| 3 | Mid-range, stationary | Mid-range | 30 | 15 | Standing shots from a wing, the other wing and a baseline spot |
+| 3 | Mid-range, stationary | Mid-range | 30 | 15 | Catch and shoot from a wing, the other wing and a baseline spot |
 | 4 | Mid-range, off the dribble | Mid-range | 30 | 15 | From the slot down to a shot near the elbow, one rep each way |
 | 5 | Mid-range, on the move | Mid-range | 30 | 15 | The ball is passed out in front, the shooter runs to it, catches and shoots, one rep each way |
 | 6 | Free throws | Free throws | 20 | 10 | Standing at the line |
@@ -71,12 +71,12 @@ Coach T's numbers and his own words for each action, 2026-12-02. Every action pl
 | 1 | Five-spot catch and shoot | 25 | 11 | Corner, wing, top, wing, corner | Under the rim |
 | 2 | Lift | 10 | 5 | Corner up to the wing | Top of the key |
 | 3 | Drift | 10 | 5 | Wing down to the corner | Under the rim (drive and drift) |
-| 4 | Pass and relocate | 10 | 5 | Starts at the top with the ball, passes, relocates to the wing | The slot on the other side from that wing |
+| 4 | Pass and relocate | 10 | 5 | Starts in a slot with the ball, passes across, relocates to the wing on the same side | The other slot |
 | 5 | Transition | 10 | 5 | Runs into the slot | Under the rim, rebounds |
 | 6 | Drag screen | 10 | 5 | Dribbles from one slot off the screen, across the middle, to the far elbow | Under the rim, rebounds only |
 | 7 | Jab step | 5 | 4 | On the wing: catch, jab, shoot | Under the rim, rebounds |
 | 8 | Screen the screener | 10 | 5 | Corner, sets a back screen at the wing, then comes to the top of the key | Dunker spot on the same side |
-| 9 | Flare screen | 10 | 5 | Top of the key, flares off the screen to the wing | The slot on the other side (a skip pass) |
+| 9 | Flare screen | 10 | 5 | Top of the key, flares off the screen to the wing, out and a little higher than the other wing shots | The slot on the other side (a skip pass) |
 
 Three-point version: the same nine actions moved back behind the line. On the drag screen the shot moves from the far elbow to the far slot.
 
@@ -100,7 +100,7 @@ Judgment calls that need your word:
 
 - Every workout is animated on the same court the plays use, with the same player, ball and path. One rep plays at a time, in the order the workout is shot. The shooter wears the number of the part being shown and that part is outlined in the list.
 - With motion turned off on the device, the court holds still on the first rep.
-- The rebounder is drawn as a player marked P. A pass flies from them to where the shooter is going.
+- The shooter is drawn as the athlete's own player face, not a numbered circle, so no one reads the number as a position. The rebounder is a circle marked P. A pass flies from them to where the shooter is going.
 - Tap any number on the court or any part in the list to watch it again.
 - Tests check every rep in both versions: in bounds, nobody moves faster than a player can run, the ball is in the right hands, the shooter has stopped before the ball leaves, the shot is from the right range (behind the line for threes), and a screen never stands on the shooter's path.
 

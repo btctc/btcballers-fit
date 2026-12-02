@@ -2,6 +2,17 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: fixes from Coach T's phone
+
+Not committed by Claude. Files: `src/components/Workouts.tsx`, `src/components/CourtStage.tsx`, `src/components/Avatar.tsx`, `src/lib/workouts.ts`, `tests/workouts.test.ts`, `e2e/shots.e2e.ts`, `docs/reviews/SHOOTING_WORKOUTS.md`.
+
+- **The shaking while scrolling.** The line above the court grew to two lines for a long name ("8. Screen the screener"), which moved the list, which changed the action, which shrank the line again. That line is now always one line high. The action is picked from where the list is on every scroll, and only changes once the next action is well inside the reading line.
+- **More than one box lit.** A tapped box kept its hover outline on a phone. The hover outline is gone. Only the action that is playing is outlined.
+- **The shooter is the athlete's own player face**, with a ring in their jersey color, in place of the orange numbered circle. `CourtStage` gained an optional `faces` prop for this and draws every play exactly as before without it.
+- **BTC Ballers 150, part 3** says "Catch and shoot from mid-range" (it said set shots).
+- **Pass and relocate:** the shooter starts in one slot with the ball, the passer is in the other slot, and the shooter relocates to the wing on their own side.
+- **Flare screen:** the screen and the catch are out and a little higher.
+
 ## 2026-12-02: a clear court, and the line of the day in the athlete's color
 
 Not committed by Claude. Files: `src/components/Workouts.tsx`, `src/components/TrainToday.tsx`, `e2e/shots.e2e.ts`.

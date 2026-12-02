@@ -344,7 +344,8 @@ test.describe("Shot tracker", () => {
     await expect(court).not.toHaveAttribute("data-rep", "0", { timeout: 8000 });
     // The court is clear: one action at a time, and it stays on its first part until another is picked
     await expect(court).toHaveAttribute("data-part", "1");
-    await expect(court.locator("svg text")).toHaveCount(1); // the shooter's number and nothing else
+    await expect(court.locator("svg").first()).not.toHaveText(/[0-9]/); // no numbers on the court at all
+    await expect(court.getByTestId("workout-shooter").getByRole("img", { name: "Player avatar" })).toBeVisible(); // the shooter is the athlete's own player
     // tapping an action shows that action, and only that one, over and over
     await open.getByTestId("workout-part-6").click();
     await expect(court).toHaveAttribute("data-part", "6");
@@ -360,6 +361,18 @@ test.describe("Shot tracker", () => {
       await page.mouse.wheel(0, 250);
       await expect(court).not.toHaveAttribute("data-part", "1");
       await expect(court).toBeInViewport({ ratio: 0.9 });
+      // only the action that is playing is lit, and the page holds still: no action flips back and forth
+      await expect(open.locator('li[aria-current="step"]')).toHaveCount(1);
+      const seen: string[] = [];
+      for (let i = 0; i < 12; i += 1) {
+        await page.mouse.wheel(0, 40);
+        await page.waitForTimeout(90);
+        seen.push((await court.getAttribute("data-part")) ?? "");
+      }
+      expect(seen.map(Number)).toEqual([...seen].map(Number).sort((a, b) => a - b)); // it only ever moves forward on the way down
+      const lit = await open.locator("li button").evaluateAll((els) => els.filter((el) => getComputedStyle(el).borderColor !== "rgba(255, 255, 255, 0.15)").length);
+      expect(lit).toBe(1);
+      await page.mouse.wheel(0, -480);
       await page.mouse.wheel(0, -500);
     }
     const go = page.getByTestId("workout-complete");

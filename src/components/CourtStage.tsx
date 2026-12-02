@@ -91,9 +91,10 @@ type Props = {
   under?: ReactNode; // drawn below the players
   over?: ReactNode; // drawn above the players
   extra?: number; // extra room under the baseline, for an inbounder
+  faces?: Record<string, ReactNode>; // a player drawn as something other than the numbered circle, by id
 };
 
-export default function CourtStage({ play, refs, label, names = {}, you, labelSide = {}, under, over, extra = 0 }: Props) {
+export default function CourtStage({ play, refs, label, names = {}, you, labelSide = {}, under, over, extra = 0, faces = {} }: Props) {
   return (
     <svg
       ref={(el) => {
@@ -180,7 +181,9 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
             >
               {a.id === you ? <circle className="read-you" r="21" fill="none" stroke="#FFFFFF" strokeWidth="2" /> : null}
               {names[a.id] ? <circle r="20" fill="none" stroke="#F4942A" strokeWidth="2.5" /> : null}
-              {a.team === "offense" ? (
+              {faces[a.id] ? (
+                faces[a.id]
+              ) : a.team === "offense" ? (
                 <>
                   <circle r="15" fill="#F4942A" stroke="#0A0A0A" strokeWidth="2" />
                   <text textAnchor="middle" dy="5.5" fontSize="16" fontWeight="800" fill="#0A0A0A">

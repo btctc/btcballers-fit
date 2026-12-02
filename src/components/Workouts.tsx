@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Avatar from "@/components/Avatar";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import SessionDone, { DonePanel } from "@/components/SessionDone";
 import { achievements } from "@/lib/achievements";
+import { DEFAULT_LOOK, onProfileChange, parseRegistry, profilesRaw, type Look } from "@/lib/device";
 import { at, lerp, type Point, type Stop } from "@/lib/courtMath";
 import { loadProgress } from "@/lib/backup";
 import { career, dayTotal, makesOn, roadTo3, SHOT_CATS, threesUnlocked, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
@@ -49,13 +51,16 @@ function ballAt(c: Clip, t: number): Point {
 //   deep   the three-point version of a workout that has one.
 // Drawn on the same court and with the same player, ball and path the plays use. With motion
 // turned off it holds still on the first rep.
-function WorkoutCourt({ w, deep = false, only }: { w: Workout; deep?: boolean; only?: number }) {
+//   look   the athlete's own player. The shooter is drawn as their face, not as a numbered circle,
+//          so nobody reads the number as a position (Coach T, 2026-12-02).
+function WorkoutCourt({ w, deep = false, only, look }: { w: Workout; deep?: boolean; only?: number; look?: Look }) {
+  const clip = useId();
   const [refs] = useState(makeStageRefs);
   const reps = useMemo(() => w.stages.flatMap((s, part) => (only === undefined || only === part ? (deep && s.three ? s.three.clips : s.clips).map((clip) => ({ part, clip })) : [])), [w, deep, only]);
   const [k, setK] = useState(0); // counts up for ever, so a part with a single rep still plays again
   const rep = reps[k % reps.length];
   const play = useMemo(() => {
-    const me = String(rep.part + 1);
+    const me = "me";
     const them = rep.clip.passer;
     return {
       // the rebounder is drawn like a teammate, with a P
@@ -117,6 +122,20 @@ function WorkoutCourt({ w, deep = false, only }: { w: Workout; deep?: boolean; o
       <CourtStage
         play={play}
         refs={refs}
+        faces={{
+          me: (
+            <g data-testid="workout-shooter">
+              <clipPath id={clip}>
+                <circle r="19" />
+              </clipPath>
+              <circle r="21" fill="#FFFFFF" stroke="#0A0A0A" strokeWidth="2" />
+              <g clipPath={`url(#${clip})`}>
+                <Avatar look={look} number="" face box={{ x: -20, y: -19, size: 40 }} />
+              </g>
+              <circle r="20" fill="none" stroke={(look ?? DEFAULT_LOOK).c1} strokeWidth="3" />
+            </g>
+          ),
+        }}
         label={`${w.name}: ${w.stages[rep.part].name}. ${w.stages[rep.part].say}`}
         under={
           <g>
@@ -147,6 +166,11 @@ function WorkoutName({ w, big = false }: { w: Workout; big?: boolean }) {
 type Result = { id: string; w: Workout; vol: Volume; kind: "full" | "partial" | "marked"; makes: number; day: string; fresh: string[]; undone?: boolean };
 
 export default function Workouts({ store, day, onRecorded, summaryRef }: { store: ShotStore; day: string; onRecorded: () => void; summaryRef: React.RefObject<HTMLDivElement | null> }) {
+  const who = useSyncExternalStore(onProfileChange, profilesRaw, () => "");
+  const look = useMemo(() => {
+    const reg = parseRegistry(who || null);
+    return (reg.profiles.find((p) => p.id === reg.active) ?? reg.profiles[0])?.look ?? DEFAULT_LOOK;
+  }, [who]);
   const [mode, setMode] = useState<Mode>("solo");
   const [vol, setVol] = useState<Volume>("full");
   const [wantDeep, setWantDeep] = useState(false); // the three-point version, once the line is earned
@@ -162,11 +186,9 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
   // at the top while the list scrolls under it, and the action in the middle of the screen plays.
   const [showing, setShowing] = useState(0);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
-  const scrolling = useRef(false); // a tap wins until the page is scrolled again
   const tapped = useRef(0);
   const pick = (part: number) => {
     tapped.current = Date.now(); // the page may still be settling from the scroll that brought the row into reach
-    scrolling.current = false;
     setShowing(part);
   };
   const list = useMemo(() => WORKOUTS.filter((w) => w.mode === mode), [mode]);
@@ -218,28 +240,37 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
     if (done.store.workouts?.find((x) => x.id === result.id)?.undone) setResult({ ...result, undone: true });
   };
 
+  // Coach T, 2026-12-02: scrolling has to be smooth. Nothing on the page changes size when the
+  // action changes, and the action only changes once the next one is well inside the reading
+  // line, so it cannot flip back and forth between two actions.
+  const courtBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!openId) return;
-    const onScroll = () => {
-      if (Date.now() - tapped.current > 700) scrolling.current = true;
+    let frame = 0;
+    const choose = () => {
+      frame = 0;
+      if (Date.now() - tapped.current < 700) return; // a tap wins while the page settles
+      const court = courtBox.current?.getBoundingClientRect();
+      const list = rows.current.filter((r): r is HTMLLIElement => !!r).map((r) => r.getBoundingClientRect());
+      if (!court || !list.length) return;
+      // the reading line: just under the court on a phone, a little down the screen when the list sits beside it
+      const beside = list[0].left >= court.right - 4;
+      const line = beside ? Math.max(court.top + 40, window.innerHeight * 0.3) : court.bottom + 56;
+      const EDGE = 14;
+      let at = list.findIndex((r) => line >= r.top + EDGE && line <= r.bottom - EDGE);
+      if (at < 0 && line < list[0].top + EDGE) at = 0;
+      if (at < 0 && line > list[list.length - 1].bottom - EDGE) at = list.length - 1;
+      if (at >= 0) setShowing(at);
     };
-    // the action whose row crosses the middle of the screen
-    const watch = new IntersectionObserver(
-      (hits) => {
-        if (!scrolling.current) return;
-        const hit = hits.find((h) => h.isIntersecting);
-        const at = hit ? rows.current.indexOf(hit.target as HTMLLIElement) : -1;
-        if (at >= 0) setShowing(at);
-      },
-      { rootMargin: "-55% 0px -44% 0px" },
-    );
-    for (const row of rows.current) if (row) watch.observe(row);
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(choose);
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      watch.disconnect();
+      cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [openId, vol]);
+  }, [openId]);
 
   const pill = (on: boolean) => `min-h-[2.75rem] border px-4 text-base font-semibold transition-colors duration-150 ${on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-white/25 hover:border-[var(--accent)] hover:text-[var(--accent)]"}`;
   const plain = "min-h-[2.75rem] border border-white/25 px-4 text-base font-semibold transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)]";
@@ -333,16 +364,15 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             {threesUnlocked(store) ? null : <span className="text-sm text-btc-white/75">Threes open when you have Earned the Line.</span>}
           </div>
         ) : null}
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <p className="mt-3 text-sm text-btc-white/70">Scroll the list or tap an action to watch it.</p>
+        <div className="mt-1 grid gap-4 md:grid-cols-2">
           {/* on a phone the court stays put under the app bar while the actions scroll past */}
-          <div className="sticky top-[calc(3.0625rem+env(safe-area-inset-top,0px))] z-10 mx-auto w-full max-w-md self-start bg-btc-black pb-1 md:top-16">
-            <div className="flex items-baseline justify-between gap-3 pb-1">
-              <span className="text-base font-semibold" data-testid="workout-showing">
-                {showing + 1}. {w.stages[showing].name}
-              </span>
-              <span className="text-sm text-btc-white/70">Tap an action to watch it.</span>
+          <div ref={courtBox} className="sticky top-[calc(3.0625rem+env(safe-area-inset-top,0px))] z-10 mx-auto w-full max-w-md self-start bg-btc-black pb-1 md:top-16">
+            {/* one line, always the same height, so the page never jumps when the action changes */}
+            <div className="h-7 truncate text-base font-semibold leading-7" data-testid="workout-showing">
+              {showing + 1}. {w.stages[showing].name}
             </div>
-            <WorkoutCourt key={`${w.id}-${deep}-${showing}`} w={w} deep={deep} only={showing} />
+            <WorkoutCourt key={`${w.id}-${deep}-${showing}`} w={w} deep={deep} only={showing} look={look} />
           </div>
           <ol className="grid content-start gap-2">
             {w.stages.map((s, i) => (
@@ -353,7 +383,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
                 }}
                 aria-current={i === showing ? "step" : undefined}
               >
-                <button type="button" onClick={() => pick(i)} className={`flex w-full items-start gap-3 border p-3 text-left transition-colors duration-200 hover:border-[var(--accent)] ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-label={`Show part ${i + 1}: ${s.name}, ${s[vol]} makes`} data-testid={`workout-part-${i + 1}`}>
+                <button type="button" onClick={() => pick(i)} className={`flex w-full items-start gap-3 border p-3 text-left transition-colors duration-200 ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-label={`Show part ${i + 1}: ${s.name}, ${s[vol]} makes`} data-testid={`workout-part-${i + 1}`}>
                   <span className="mono flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-bold text-[var(--accent-ink)]">{i + 1}</span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
@@ -445,7 +475,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             <li key={x.id}>
               <button type="button" onClick={() => open(x.id)} className="flex h-full w-full items-center gap-3 border border-white/20 p-3 text-left transition-colors duration-150 hover:border-[var(--accent)]" data-testid={`workout-card-${x.id}`}>
                 <span className="block w-24 shrink-0 sm:w-28" aria-hidden="true">
-                  <WorkoutCourt w={x} />
+                  <WorkoutCourt w={x} look={look} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="display block text-2xl leading-tight"><WorkoutName w={x} /></span>

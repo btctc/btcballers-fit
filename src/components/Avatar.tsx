@@ -73,7 +73,8 @@ function HairFront({ look }: { look: Look }) {
 }
 
 // face: just the head, for small spots like the top bar.
-export default function Avatar({ look, number, className, face = false }: { look?: Look; number: string; className?: string; face?: boolean }) {
+// box: where to draw it when it sits inside another drawing, such as the court.
+export default function Avatar({ look, number, className, face = false, box }: { look?: Look; number: string; className?: string; face?: boolean; box?: { x: number; y: number; size: number } }) {
   const picked = look ?? DEFAULT_LOOK;
   const skin = SKINS[picked.skin] ?? SKINS[DEFAULT_LOOK.skin];
   // What is drawn is always visible: the trim and number show on the jersey, and the hair shows
@@ -81,7 +82,7 @@ export default function Avatar({ look, number, className, face = false }: { look
   const l = { ...picked, hairColor: nearestVisible(picked.hairColor, skin, 1.6) };
   const trim = trimOn(picked);
   return (
-    <svg viewBox={face ? "34 14 132 132" : "0 0 200 220"} className={className} role="img" aria-label={`Player avatar${number ? `, number ${number}` : ""}`}>
+    <svg viewBox={face ? "34 14 132 132" : "0 0 200 220"} className={className} {...(box ? { x: box.x, y: box.y, width: box.size, height: box.size } : {})} role="img" aria-label={`Player avatar${number ? `, number ${number}` : ""}`}>
       <HairBack look={l} />
       {/* jersey */}
       <path d="M22 220 C22 176 50 158 84 152 L116 152 C150 158 178 176 178 220 Z" fill={l.c1} stroke="#0A0A0A" strokeOpacity="0.35" strokeWidth="2" />
