@@ -31,7 +31,7 @@ including files the website does not link to.
 | midnight-madness.jpg | Midnight Madness | Same |
 | about-bench.jpg | Bench shot | Same if children are visible |
 | coach-t.jpg | Coach T one on one | Same if a child is visible |
-| logo.png, favicon.ico, og-image.png, og-quiz.png | Brand marks | Coach T to confirm who designed the logo and that he owns it outright |
+| logo.png, favicon.ico, og-image.png, og-quiz.png, og-iq.png | Brand marks. og-iq.png is the share picture (2026-12-02, says btcballers.training). og-quiz.png is the same picture, kept so old links still load it. | Coach T to confirm who designed the logo and that he owns it outright |
 
 I did not look at the photos to identify anyone and nothing here names a child.
 

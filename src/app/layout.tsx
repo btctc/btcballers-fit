@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     description: "Believe. Train. Compete. It's bigger than basketball.",
     url: "https://btcballers.fit",
     siteName: "BTC Ballers",
-    images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
+    images: [{ url: "/og-iq.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
     locale: "en_US",
     type: "website",
   },
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "BTC Ballers - Basketball training in Dallas",
     description: "Believe. Train. Compete. It's bigger than basketball.",
-    images: ["/og-quiz.png"],
+    images: ["/og-iq.png"],
   },
   icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
   // lets an iPhone or iPad open BTC Ballers IQ full screen once it is added to the home screen

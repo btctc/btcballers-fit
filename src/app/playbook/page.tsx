@@ -21,14 +21,14 @@ export const metadata = {
     description: shareText,
     url: "https://btcballers.training/playbook",
     siteName: "BTC Ballers IQ",
-    images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
+    images: [{ url: "/og-iq.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }],
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: shareTitle,
     description: shareText,
-    images: ["/og-quiz.png"],
+    images: ["/og-iq.png"],
   },
 };
 

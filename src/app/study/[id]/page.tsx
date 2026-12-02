@@ -20,8 +20,8 @@ export async function generateMetadata({ params }: Props) {
     title,
     description: t.definition,
     alternates: { canonical: `https://btcballers.training${termHref(t.id)}` },
-    openGraph: { title, description: t.definition, url: `https://btcballers.training${termHref(t.id)}`, siteName: "BTC Ballers IQ", images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Playbook" }], type: "article" },
-    twitter: { card: "summary_large_image", title, description: t.definition, images: ["/og-quiz.png"] },
+    openGraph: { title, description: t.definition, url: `https://btcballers.training${termHref(t.id)}`, siteName: "BTC Ballers IQ", images: [{ url: "/og-iq.png", width: 1200, height: 630, alt: "The BTC Ballers Playbook" }], type: "article" },
+    twitter: { card: "summary_large_image", title, description: t.definition, images: ["/og-iq.png"] },
   };
 }
 

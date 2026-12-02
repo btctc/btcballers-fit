@@ -10,8 +10,8 @@ export const metadata = {
   title,
   description,
   alternates: { canonical: "https://btcballers.training/install" },
-  openGraph: { title, description, url: "https://btcballers.training/install", siteName: "BTC Ballers IQ", images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }], type: "website" },
-  twitter: { card: "summary_large_image", title, description, images: ["/og-quiz.png"] },
+  openGraph: { title, description, url: "https://btcballers.training/install", siteName: "BTC Ballers IQ", images: [{ url: "/og-iq.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }], type: "website" },
+  twitter: { card: "summary_large_image", title, description, images: ["/og-iq.png"] },
 };
 
 const facts = [

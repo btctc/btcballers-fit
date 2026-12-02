@@ -2,12 +2,19 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: the share picture says btcballers.training
+
+Not committed by Claude. Files: `public/og-iq.png` (new), `public/og-quiz.png`, the eight pages that name the share picture, `docs/MEDIA_INVENTORY.md`.
+
+- The share picture now prints btcballers.training. It used to print btcballers.fit/playbook. Nothing else on the picture changed.
+- The picture has a new file name, og-iq.png, so apps that saved the old picture fetch the new one. og-quiz.png holds the same new picture so an old link never loads a missing file.
+- Cannot be fixed from here: a preview already sitting in someone's messages stays as it was sent.
+
 ## 2026-12-02: the install link's picture, and "You" in the lab
 
 Not committed by Claude. Files: `src/app/install/page.tsx`, `src/components/CourtFace.tsx` (new), `src/components/PnrLab.tsx`, `e2e/lab.e2e.ts`.
 
 - A shared install link now shows the "How well do you know the game?" picture, as a large card. It used to show the app icon. The page still opens on the install steps.
-- Not changed: the picture itself still prints the old address, btcballers.fit/playbook. Waiting on Coach T.
 - In the Pick and Roll Lab, "You" is drawn as the athlete's own player, the same face the shooting workouts use. The words on the page still call the ballhandler 1 where they did before.
 
 ## 2026-12-02: the badge artwork
