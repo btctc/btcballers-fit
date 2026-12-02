@@ -2,6 +2,23 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: workout integrity, from the Codex review of 7385a26
+
+Not committed by Claude. Files: `src/lib/workouts.ts`, `src/lib/shots.ts`, `src/components/Workouts.tsx`, `src/components/ShotTracker.tsx`, `tests/workouts.test.ts`, `e2e/shots.e2e.ts`. No basketball content changed.
+
+| Finding | What changed |
+|---|---|
+| 1. A full workout must go in whole | Every kind of shot has to be added in full, or nothing is added and the workout is not recorded. The same holds for a part of a workout. |
+| 2. A stronger save check | `workoutIsWhole` checks the record and every entry it should have: id, day, kind of shot and number. The screen only says it worked when that passes. |
+| 3. Undo must be whole | If any correction cannot go in whole, nothing changes, the workout still counts, and the screen says why. |
+| 4. History is kept as it was | Each finished workout now stores its split by kind of shot, whether it was the three-point version, and the workout's version number. Workouts saved earlier tonight have none of these and still read fine. |
+| 5. Repeat protection on Already tracked | It asks the same one question as the main button when the workout was finished in the last 10 minutes. |
+| 6. Another day is said out loud | When the day showing is not today, a line at the button reads "This goes on Yesterday, not today." |
+| 7. Check-in after every workout | Already true. No change. |
+
+- Also fixed, found while reviewing: a seventh check-in in one day did nothing and said nothing. It now says the day is full.
+- Findings 8 (badges lost at the 1,500-read cap), 9 (naming the screen marker in the equipment line) and 10 (storage limits that cut silently on a merge) are not in this change. 8 and 9 wait on Coach T. 10 gets a written review first.
+
 ## 2026-12-02: fixes from Coach T's phone
 
 Not committed by Claude. Files: `src/components/Workouts.tsx`, `src/components/CourtStage.tsx`, `src/components/Avatar.tsx`, `src/lib/workouts.ts`, `tests/workouts.test.ts`, `e2e/shots.e2e.ts`, `docs/reviews/SHOOTING_WORKOUTS.md`.

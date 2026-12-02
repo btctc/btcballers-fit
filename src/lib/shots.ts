@@ -55,7 +55,12 @@ export type ShotEntry = { id: string; day: string; cat: ShotCat; n: number; at: 
 //           "marked": the makes were already tracked by hand, so none were added.
 //   makes   how many makes this workout added to the record. 0 for "marked".
 //   undone  the athlete took it back. The makes were corrected with minus entries ("u:" ids).
-export type WorkoutDone = { id: string; w: string; vol: "full" | "half"; kind: "full" | "partial" | "marked"; day: string; at: number; makes: number; undone?: boolean };
+// What was done is written down as it was on the day, so changing a workout later can never
+// rewrite an old one (Codex review, 2026-12-02):
+//   by      the makes it added in each kind of shot
+//   deep    it was the three-point version
+//   ver     which version of the workout it was
+export type WorkoutDone = { id: string; w: string; vol: "full" | "half"; kind: "full" | "partial" | "marked"; day: string; at: number; makes: number; undone?: boolean; by?: DayMakes; deep?: boolean; ver?: number };
 export const MAX_WORKOUTS = 5000;
 export type ShotStore = { v: 2; entries: ShotEntry[]; goal: number; checkins: Record<string, CheckIn[]>; workouts?: WorkoutDone[] };
 export const EMPTY_SHOTS: ShotStore = { v: 2, entries: [], goal: DEFAULT_GOAL, checkins: {} };
@@ -239,11 +244,13 @@ function cleanWorkouts(raw: unknown): WorkoutDone[] {
   const seen = new Set<string>();
   for (const x of raw.slice(0, MAX_WORKOUTS)) {
     if (!x || typeof x !== "object") continue;
-    const { id, w, vol, kind, day, at, makes, undone } = x as Record<string, unknown>;
+    const { id, w, vol, kind, day, at, makes, undone, by, deep, ver } = x as Record<string, unknown>;
+    const split: DayMakes = {};
+    if (by && typeof by === "object") for (const c of SHOT_CATS) if (whole((by as Record<string, unknown>)[c.id], MAX_DAY)) split[c.id] = whole((by as Record<string, unknown>)[c.id], MAX_DAY);
     if (typeof id !== "string" || !DONE_ID.test(id) || seen.has(id) || typeof w !== "string" || !WORKOUT_ID.test(w) || typeof day !== "string" || !DAY.test(day)) continue;
     if ((vol !== "full" && vol !== "half") || (kind !== "full" && kind !== "partial" && kind !== "marked")) continue;
     seen.add(id);
-    out.push({ id, w, vol, kind, day, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0, makes: whole(makes, MAX_DAY), ...(undone === true ? { undone: true } : {}) });
+    out.push({ id, w, vol, kind, day, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0, makes: whole(makes, MAX_DAY), ...(undone === true ? { undone: true } : {}), ...(Object.keys(split).length ? { by: split } : {}), ...(deep === true ? { deep: true } : {}), ...(whole(ver, 1000) ? { ver: whole(ver, 1000) } : {}) });
   }
   return out;
 }

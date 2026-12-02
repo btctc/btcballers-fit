@@ -459,6 +459,64 @@ test.describe("Shot tracker", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 
+  test("workouts say when they are going on another day, ask before a repeat of Already tracked, and say so when Undo cannot be done", async ({ page }) => {
+    await fresh(page, "/shots");
+    const saved = () => page.evaluate(() => JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "") ?? "{}"));
+    // today: nothing extra by the button
+    await page.getByTestId("workout-card-pull-up-50").click();
+    await expect(page.getByTestId("workout-day")).toHaveCount(0);
+    // complete it, then "Already tracked" a minute later is asked about once
+    await page.getByTestId("workout-complete").click();
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await page.getByTestId("workout-done").getByRole("button", { name: "Done", exact: true }).click();
+    await page.getByTestId("workout-card-pull-up-50").click();
+    await page.getByTestId("workout-mark").click();
+    await expect(page.getByTestId("workout-mark")).toContainText("You finished this one a few minutes ago.");
+    expect((await saved()).workouts).toHaveLength(1);
+    await page.getByTestId("workout-mark").click();
+    await expect(page.getByTestId("workout-done")).toContainText("No makes were added");
+    expect((await saved()).workouts).toHaveLength(2);
+    // the record keeps the split and the version
+    expect((await saved()).workouts[0]).toMatchObject({ by: { mid: 50 }, ver: 1, makes: 50 });
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await page.getByTestId("workout-done").getByRole("button", { name: "Done", exact: true }).click();
+
+    // yesterday: the button area says so, and the makes go on yesterday
+    await page.getByRole("button", { name: "The day before" }).click();
+    await page.getByTestId("workout-card-btc-150").click();
+    await expect(page.getByTestId("workout-day")).toHaveText("This goes on Yesterday, not today.");
+    await page.getByTestId("workout-complete").click();
+    const done = page.getByTestId("workout-done");
+    await expect(done).toContainText("150 makes added to your record.");
+    const s = await saved();
+    const days = [...new Set(s.entries.map((e: { day: string }) => e.day))].sort() as string[];
+    expect(days).toHaveLength(2);
+    expect(s.workouts[2].day).toBe(days[0]);
+    // the day's mid-range is then fixed by hand, so Undo cannot take all 90 back: it says so and changes nothing
+    await page.evaluate(() => {
+      const key = Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "";
+      const st = JSON.parse(window.localStorage.getItem(key) ?? "{}");
+      st.entries.push({ id: "fix1", day: st.workouts[2].day, cat: "mid", n: -60, at: 5 });
+      window.localStorage.setItem(key, JSON.stringify(st));
+    });
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await page.getByTestId("workout-undo").click();
+    await expect(page.getByTestId("workout-undo-failed")).toContainText("This could not be taken back, so nothing changed.");
+    const after = await saved();
+    expect(after.workouts[2].undone).toBeUndefined();
+    expect(after.entries.some((e: { id: string }) => e.id.startsWith("u:"))).toBe(false);
+  });
+
+  test("a seventh check-in in one day says why it was not saved", async ({ page }) => {
+    const today = await page.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, entries: [], checkins: { [today]: Array.from({ length: 6 }, (_, i) => ({ f: "happy", why: "good day", at: 1000 + i, makes: 0 })) } } });
+    await page.getByRole("button", { name: "Check in", exact: true }).click();
+    await page.getByRole("radio", { name: "hopeful" }).click();
+    await page.getByLabel("Why hopeful?").fill("one more");
+    await page.getByRole("button", { name: "Save check-in" }).click();
+    await expect(page.getByTestId("checkin-full")).toContainText("This day already has 6 check-ins");
+  });
+
   test("the line of the day shows on Today", async ({ page }) => {
     await fresh(page, "/playbook");
     const line = page.getByTestId("daily-quote");

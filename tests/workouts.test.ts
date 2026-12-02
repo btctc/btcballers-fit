@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { achievements, WORKOUT_LEVELS } from "@/lib/achievements";
 import { EMPTY_STORE } from "@/lib/mastery";
 import { at } from "@/lib/courtMath";
-import { addMakes, career, EMPTY_SHOTS, makesOn, mergeShots, parseShots, roadTo3, type ShotStore } from "@/lib/shots";
-import { completeWorkout, completions, makesOf, markWorkout, partialWorkout, timesDone, totalOf, undoWorkout, RIM, workoutById, WORKOUTS } from "@/lib/workouts";
+import { addMakes, career, EMPTY_SHOTS, MAX_DAY, MAX_ENTRIES, makesOn, mergeShots, parseShots, roadTo3, type ShotStore } from "@/lib/shots";
+import { completeWorkout, completions, makesOf, markWorkout, partialWorkout, timesDone, totalOf, undoWorkout, workoutIsWhole, RIM, workoutById, WORKOUTS } from "@/lib/workouts";
 
 const DAY = "2026-12-01";
 const pull = workoutById("pull-up-50")!;
@@ -162,7 +162,7 @@ describe("shooting workouts: one tap, one workout", () => {
     const s = completeWorkout(EMPTY_SHOTS, btc, "full", "aaaaaa01", DAY, 1);
     expect(makesOn(s, DAY)).toEqual({ rim: 20, floater: 20, mid: 90, ft: 20, three: 0 });
     expect(career(s).total).toBe(150);
-    expect(s.workouts).toEqual([{ id: "aaaaaa01", w: "btc-150", vol: "full", kind: "full", day: DAY, at: 1, makes: 150 }]);
+    expect(s.workouts).toEqual([{ id: "aaaaaa01", w: "btc-150", vol: "full", kind: "full", day: DAY, at: 1, makes: 150, by: { rim: 20, floater: 20, mid: 90, ft: 20 }, ver: 1 }]);
   });
   it("a double tap, a repeated call or the same backup twice is still one workout", () => {
     const once = completeWorkout(EMPTY_SHOTS, btc, "full", "aaaaaa01", DAY, 1);
@@ -216,6 +216,64 @@ describe("shooting workouts: part of one, already tracked, and taking it back", 
     const s = completeWorkout(EMPTY_SHOTS, btc, "half", "aaaaaa01", DAY, 1);
     expect(career(s).total).toBe(75);
     expect(timesDone(s, "btc-150")).toBe(0);
+  });
+});
+
+describe("shooting workouts: nothing is half saved (Codex review, 2026-12-02)", () => {
+  const nearlyFull = addMakes(EMPTY_SHOTS, DAY, "mid", MAX_DAY - 40, 1, "big"); // the day has room for 40 more mid-range makes
+
+  it("a full workout that cannot go in whole adds nothing and is not recorded", () => {
+    // BTC Ballers 150 needs 90 mid-range. Only 40 fit. The rim, floater and free throw makes would fit, and still nothing is added.
+    expect(completeWorkout(nearlyFull, btc, "full", "aaaaaa01", DAY, 2)).toBe(nearlyFull);
+    expect(completeWorkout(nearlyFull, pull, "full", "aaaaaa02", DAY, 2)).toBe(nearlyFull);
+    // the same workout on a day with room goes in whole
+    expect(career(completeWorkout(nearlyFull, btc, "full", "aaaaaa03", "2026-12-02", 2)).total).toBe(MAX_DAY - 40 + 150);
+    // a record with no room left for entries takes nothing
+    const full: ShotStore = { ...EMPTY_SHOTS, entries: Array.from({ length: MAX_ENTRIES }, (_, i) => ({ id: `e${i}`, day: "2020-01-01", cat: "ft" as const, n: 1, at: i })) };
+    expect(completeWorkout(full, pull, "full", "aaaaaa04", DAY, 2)).toBe(full);
+  });
+  it("a part that cannot go in whole adds nothing either", () => {
+    expect(partialWorkout(nearlyFull, btc, "full", { rim: 5, mid: 60 }, "aaaaaa01", DAY, 2)).toBe(nearlyFull);
+    expect(career(partialWorkout(nearlyFull, btc, "full", { rim: 5, mid: 40 }, "aaaaaa02", DAY, 2)).total).toBe(MAX_DAY + 5);
+  });
+  it("the record keeps what was done, as it was done: the split, the range and the version", () => {
+    const five = workoutById("five-spot-50")!;
+    let earned: ShotStore = EMPTY_SHOTS;
+    for (let i = 0; i < 2; i += 1) earned = addMakes(earned, `2026-11-0${i + 1}`, "mid", 2500, i + 1, `m${i}`);
+    const s = completeWorkout(completeWorkout(earned, btc, "full", "aaaaaa01", DAY, 5), five, "half", "aaaaaa02", DAY, 6, true);
+    expect(s.workouts![0]).toMatchObject({ by: { rim: 20, floater: 20, mid: 90, ft: 20 }, ver: 1, makes: 150 });
+    expect(s.workouts![0].deep).toBeUndefined();
+    expect(s.workouts![1]).toMatchObject({ by: { three: 25 }, deep: true, ver: 1, vol: "half" });
+    // it all survives being saved, read back and merged with a copy of itself
+    expect(parseShots(JSON.stringify(s))).toEqual(s);
+    expect(mergeShots(s, parseShots(JSON.stringify(s))).workouts).toEqual(s.workouts);
+    // a bad split in a file is dropped, not trusted
+    expect(parseShots(JSON.stringify({ ...s, workouts: [{ ...s.workouts![0], by: { rim: -4, mid: "lots", nope: 9 }, ver: "two" }] })).workouts![0]).toEqual({ ...s.workouts![0], by: undefined, ver: undefined });
+  });
+  it("is only called whole when every entry is there: the right id, day, kind and number", () => {
+    const s = completeWorkout(EMPTY_SHOTS, btc, "full", "aaaaaa01", DAY, 1);
+    expect(workoutIsWhole(s, "aaaaaa01")).toBe(true);
+    expect(workoutIsWhole(s, "nope0000")).toBe(false);
+    const swap = (fn: (e: ShotStore["entries"][number]) => ShotStore["entries"][number] | null) => ({ ...s, entries: s.entries.map(fn).filter((e): e is ShotStore["entries"][number] => !!e) });
+    expect(workoutIsWhole(swap((e) => (e.cat === "ft" ? null : e)), "aaaaaa01")).toBe(false); // one entry missing
+    expect(workoutIsWhole(swap((e) => (e.cat === "mid" ? { ...e, n: 89 } : e)), "aaaaaa01")).toBe(false); // wrong number
+    expect(workoutIsWhole(swap((e) => (e.cat === "rim" ? { ...e, day: "2026-12-02" } : e)), "aaaaaa01")).toBe(false); // wrong day
+    expect(workoutIsWhole(swap((e) => (e.cat === "floater" ? { ...e, cat: "rim" } : e)), "aaaaaa01")).toBe(false); // wrong kind of shot
+    expect(workoutIsWhole(markWorkout(EMPTY_SHOTS, pull, "full", "aaaaaa02", DAY, 1), "aaaaaa02")).toBe(true); // already tracked: no entries, and none expected
+    // a workout saved before the split was written down still counts as there
+    const old: ShotStore = { ...s, workouts: [{ id: "aaaaaa01", w: "btc-150", vol: "full", kind: "full", day: DAY, at: 1, makes: 150 }] };
+    expect(workoutIsWhole(old, "aaaaaa01")).toBe(true);
+  });
+  it("undo that cannot take every make back changes nothing, and the workout still counts", () => {
+    const done = completeWorkout(EMPTY_SHOTS, btc, "full", "aaaaaa01", DAY, 1);
+    // the athlete then fixed the day's mid-range down to 30, so 90 can no longer come off
+    const fixed = addMakes(done, DAY, "mid", -60, 2, "fix1");
+    expect(undoWorkout(fixed, "aaaaaa01", 3)).toBe(fixed);
+    expect(timesDone(fixed, "btc-150")).toBe(1);
+    // a clean undo is whole, corrections and all
+    const back = undoWorkout(done, "aaaaaa01", 3);
+    expect(workoutIsWhole(back, "aaaaaa01")).toBe(true);
+    expect(workoutIsWhole({ ...back, entries: back.entries.filter((e) => e.id !== "u:aaaaaa01:ft") }, "aaaaaa01")).toBe(false);
   });
 });
 

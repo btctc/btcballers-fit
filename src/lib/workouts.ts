@@ -9,6 +9,7 @@
 // Adding a workout later is one more object in WORKOUTS. Nothing else has to change.
 
 import type { Point, Stop } from "@/lib/courtMath";
+import type { DayMakes } from "@/lib/shots";
 import { addMakes, threesUnlocked, career, changeShots, dayTotal, loadShots, makesOn, MAX_WORKOUTS, SHOT_CATS, type ShotCat, type ShotStore, type WorkoutDone } from "@/lib/shots";
 
 export type Volume = "full" | "half";
@@ -29,7 +30,9 @@ export type Clip = { path: Stop[]; shot: number; ms?: number; toss?: { at: numbe
 // `three` is the same part moved back behind the line, for a workout that has a three-point version.
 export type Stage = { id: string; name: string; cat: ShotCat; full: number; half: number; say: string; sayHalf?: string; spot: Point; clips: Clip[]; three?: { spot: Point; clips: Clip[] } };
 // logo: the name is drawn as the BTC Ballers logo and this number (Coach T, 2026-12-01).
-export type Workout = { id: string; name: string; logo?: string; mode: Mode; focus: string; gear: string; intro: string; stages: Stage[] };
+// ver: bump it when a workout's parts or numbers change. Every finished workout remembers the
+// version it was done under. A workout with no ver is version 1.
+export type Workout = { id: string; name: string; logo?: string; ver?: number; mode: Mode; focus: string; gear: string; intro: string; stages: Stage[] };
 
 export const RIM: Point = [250, 413];
 const stand = (at: Point): Clip => ({ path: [[at[0], at[1], 0], [at[0], at[1], 1]], shot: 0.3 });
@@ -216,40 +219,69 @@ const has = (store: ShotStore, id: string) => (store.workouts ?? []).some((x) =>
 // Add the makes and the record of the workout in one step. The entry ids are made from the
 // workout's id and the category, so the same finished workout arriving twice (a double tap, a
 // repeated call, a backup loaded again) is still one workout and one set of makes.
-function finish(store: ShotStore, w: Workout, vol: Volume, kind: WorkoutDone["kind"], want: Partial<ByCat>, id: string, day: string, at: number): ShotStore {
+// All or nothing (Codex review, 2026-12-02): every kind of shot the workout calls for has to go
+// in whole. If even one cannot (a day at its limit, a full record, a locked three), nothing is
+// added and the workout is not recorded.
+function finish(store: ShotStore, w: Workout, vol: Volume, kind: WorkoutDone["kind"], want: Partial<ByCat>, id: string, day: string, at: number, deep = false): ShotStore {
   if (has(store, id) || (store.workouts ?? []).length >= MAX_WORKOUTS) return store;
   let next = store;
+  const by: DayMakes = {};
   for (const c of SHOT_CATS) {
     const n = Math.floor(want[c.id] ?? 0);
-    if (n > 0) next = addMakes(next, day, c.id, n, at, entryId(id, c.id));
+    if (n <= 0) continue;
+    const had = makesOn(next, day)[c.id];
+    next = addMakes(next, day, c.id, n, at, entryId(id, c.id));
+    if (makesOn(next, day)[c.id] - had !== n || !next.entries.some((e) => e.id === entryId(id, c.id) && e.n === n)) return store;
+    by[c.id] = n;
   }
-  const makes = dayTotal(makesOn(next, day)) - dayTotal(makesOn(store, day));
-  if (kind !== "marked" && makes <= 0) return store; // nothing could be added: a locked three, or a day that is full
-  return { ...next, workouts: [...(next.workouts ?? []), { id, w: w.id, vol, kind, day, at, makes }] };
+  const makes = sum(by);
+  if (kind !== "marked" && makes <= 0) return store;
+  return { ...next, workouts: [...(next.workouts ?? []), { id, w: w.id, vol, kind, day, at, makes, ...(makes ? { by } : {}), ...(deep ? { deep: true } : {}), ver: w.ver ?? 1 }] };
 }
 // The whole workout, one tap.
-export const completeWorkout = (store: ShotStore, w: Workout, vol: Volume, id: string, day: string, at: number, deep = false) => (deep && !threesUnlocked(store) ? store : finish(store, w, vol, "full", makesOf(w, vol, deep), id, day, at));
+export const completeWorkout = (store: ShotStore, w: Workout, vol: Volume, id: string, day: string, at: number, deep = false) => (deep && !threesUnlocked(store) ? store : finish(store, w, vol, "full", makesOf(w, vol, deep), id, day, at, deep));
 // Only what the athlete really made. Never more than the workout asks for in any kind of shot.
 export function partialWorkout(store: ShotStore, w: Workout, vol: Volume, made: Partial<ByCat>, id: string, day: string, at: number, deep = false): ShotStore {
   const cap = makesOf(w, vol, deep);
   const want = ZERO();
   for (const c of SHOT_CATS) want[c.id] = Math.max(0, Math.min(cap[c.id], Math.floor(Number(made[c.id]) || 0)));
-  return sum(want) > 0 ? finish(store, w, vol, "partial", want, id, day, at) : store;
+  return sum(want) > 0 ? finish(store, w, vol, "partial", want, id, day, at, deep) : store;
 }
 // The makes are already in the record from Quick Track. Count the workout, add nothing.
-export const markWorkout = (store: ShotStore, w: Workout, vol: Volume, id: string, day: string, at: number) => finish(store, w, vol, "marked", {}, id, day, at);
+export const markWorkout = (store: ShotStore, w: Workout, vol: Volume, id: string, day: string, at: number, deep = false) => finish(store, w, vol, "marked", {}, id, day, at, deep);
 
 // Take a finished workout back. Each of its entries gets a correction entry with a minus number,
 // the same way every other fix in the tracker works, and the record is marked as taken back.
+// All or nothing here too: if any one correction cannot go in whole (the day's makes were already
+// changed by hand, or the record is full), nothing changes and the workout still stands.
 export function undoWorkout(store: ShotStore, id: string, at: number): ShotStore {
   const done = (store.workouts ?? []).find((x) => x.id === id);
   if (!done || done.undone) return store;
   let next = store;
   for (const c of SHOT_CATS) {
     const e = store.entries.find((x) => x.id === entryId(id, c.id));
-    if (e && !store.entries.some((x) => x.id === undoId(id, c.id))) next = addMakes(next, e.day, c.id, -e.n, at, undoId(id, c.id));
+    if (!e || store.entries.some((x) => x.id === undoId(id, c.id))) continue;
+    next = addMakes(next, e.day, c.id, -e.n, at, undoId(id, c.id));
+    if (!next.entries.some((x) => x.id === undoId(id, c.id) && x.n === -e.n)) return store;
   }
   return { ...next, workouts: (next.workouts ?? []).map((x) => (x.id === id ? { ...x, undone: true } : x)) };
+}
+
+// Is this finished workout really in the record, whole? The record has to be there, and every
+// kind of shot it says it added has to be there as its own entry: the right id, day, kind and
+// number. A taken-back workout also needs every one of its corrections.
+export function workoutIsWhole(store: ShotStore, id: string): boolean {
+  const done = (store.workouts ?? []).find((x) => x.id === id);
+  if (!done) return false;
+  const by = done.by ?? {};
+  if (sum(by) !== done.makes) return done.by === undefined && store.entries.some((e) => e.id.startsWith(`w:${id}:`)); // saved before the split was written down
+  for (const c of SHOT_CATS) {
+    const n = by[c.id] ?? 0;
+    const e = store.entries.find((x) => x.id === entryId(id, c.id));
+    if (n ? !e || e.n !== n || e.day !== done.day || e.cat !== c.id : !!e) return false;
+    if (done.undone && n && !store.entries.some((x) => x.id === undoId(id, c.id) && x.n === -n && x.day === done.day && x.cat === c.id)) return false;
+  }
+  return true;
 }
 
 // ---- reading the history ----
@@ -260,7 +292,8 @@ export const countsAsDone = (x: WorkoutDone) => x.vol === "full" && x.kind !== "
 export const completions = (store: ShotStore, workout: string) => (store.workouts ?? []).filter((x) => x.w === workout && countsAsDone(x)).sort((a, b) => a.at - b.at);
 export const timesDone = (store: ShotStore, workout: string) => completions(store, workout).length;
 // the last time this workout was finished at this volume and not taken back
-export const lastDone = (store: ShotStore, workout: string, vol: Volume) => (store.workouts ?? []).filter((x) => x.w === workout && x.vol === vol && !x.undone).sort((a, b) => b.at - a.at)[0] ?? null;
+// A part of a workout is not a finished one, so finishing it afterward is not a repeat.
+export const lastDone = (store: ShotStore, workout: string, vol: Volume) => (store.workouts ?? []).filter((x) => x.w === workout && x.vol === vol && !x.undone && x.kind !== "partial").sort((a, b) => b.at - a.at)[0] ?? null;
 // A finish this soon after the last one is more likely a second tap than a second workout.
 export const JUST_NOW_MS = 10 * 60 * 1000;
 
@@ -271,7 +304,6 @@ export function saveWorkout(change: (now: ShotStore) => ShotStore, id: string): 
   const before = career(loadShots()).total;
   const done = changeShots(change);
   const now = loadShots();
-  const record = (now.workouts ?? []).find((x) => x.id === id);
-  const ok = done.saved && !!record && (record.makes === 0 || now.entries.some((e) => e.id.startsWith(`w:${id}:`)));
+  const ok = done.saved && workoutIsWhole(now, id);
   return { ok, added: ok ? career(now).total - before : 0, store: now };
 }

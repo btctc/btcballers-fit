@@ -165,7 +165,8 @@ function WorkoutName({ w, big = false }: { w: Workout; big?: boolean }) {
 
 type Result = { id: string; w: Workout; vol: Volume; kind: "full" | "partial" | "marked"; makes: number; day: string; fresh: string[]; undone?: boolean };
 
-export default function Workouts({ store, day, onRecorded, summaryRef }: { store: ShotStore; day: string; onRecorded: () => void; summaryRef: React.RefObject<HTMLDivElement | null> }) {
+// `otherDay` is how to say the day being written to when it is not today ("Yesterday", "Mon, Nov 30").
+export default function Workouts({ store, day, otherDay = "", onRecorded, summaryRef }: { store: ShotStore; day: string; otherDay?: string; onRecorded: () => void; summaryRef: React.RefObject<HTMLDivElement | null> }) {
   const who = useSyncExternalStore(onProfileChange, profilesRaw, () => "");
   const look = useMemo(() => {
     const reg = parseRegistry(who || null);
@@ -179,6 +180,8 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
   // id, so a double tap can only ever save one workout.
   const [doneId, setDoneId] = useState("");
   const [armed, setArmed] = useState(false);
+  const [armedMark, setArmedMark] = useState(false); // the same question, for "already tracked"
+  const [undoNote, setUndoNote] = useState("");
   const [part, setPart] = useState<Partial<Record<ShotCat, string>> | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [note, setNote] = useState("");
@@ -196,6 +199,8 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
 
   const open = (id: string) => {
     setOpenId(id);
+    setArmedMark(false);
+    setUndoNote("");
     pick(0);
     setDoneId(newDoneId(Date.now()));
     setArmed(false);
@@ -214,7 +219,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
     const before = new Set(achievements(loadProgress()).filter((a) => a.earned).map((a) => `${a.id}:${a.level ?? 0}`));
     const saved = saveWorkout(change, doneId);
     if (!saved.ok) {
-      setNote(kind === "partial" ? "Nothing was added. Type the makes you finished." : "This did not save. Private browsing turns saving off, or today is already full.");
+      setNote(kind === "partial" ? "Nothing was added. Type the makes you finished. If you did, that day may be at its limit." : "This workout could not be added in full, so nothing was added. That day may be at its limit, or this device is not saving.");
       return;
     }
     const mine = (saved.store.workouts ?? []).find((x) => x.id === doneId);
@@ -234,10 +239,22 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
     if (last && now - last.at < JUST_NOW_MS && !armed) return setArmed(true);
     record("full", (s) => completeWorkout(s, w, vol, doneId, day, now, wantDeep && hasThrees(w) && threesUnlocked(s)));
   };
+  // "Already tracked" counts as a completed workout too, so it gets the same question
+  const mark = () => {
+    if (!w) return;
+    const now = Date.now();
+    const last = lastDone(store, w.id, vol);
+    if (last && now - last.at < JUST_NOW_MS && !armedMark) return setArmedMark(true);
+    record("marked", (s) => markWorkout(s, w, vol, doneId, day, now, wantDeep && hasThrees(w) && threesUnlocked(s)));
+  };
   const undo = () => {
     if (!result || result.undone) return;
     const done = saveWorkout((s) => undoWorkout(s, result.id, Date.now()), result.id);
-    if (done.store.workouts?.find((x) => x.id === result.id)?.undone) setResult({ ...result, undone: true });
+    // taken back only when every one of its makes really came off
+    if (done.ok && done.store.workouts?.find((x) => x.id === result.id)?.undone) {
+      setUndoNote("");
+      setResult({ ...result, undone: true });
+    } else setUndoNote("This could not be taken back, so nothing changed. That day's makes were changed after the workout, or this device is not saving. Use Fix on the shot totals to correct them.");
   };
 
   // Coach T, 2026-12-02: scrolling has to be smooth. Nothing on the page changes size when the
@@ -320,6 +337,11 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
           ) : null}
           {!result.undone && result.vol === "full" && result.kind !== "partial" ? (
             <DonePanel title={result.w.name} right={`${n(timesDone(store, result.w.id))} completed`} />
+          ) : null}
+          {undoNote ? (
+            <p className="mx-auto mt-4 max-w-md text-base font-semibold text-amber-300" role="alert" data-testid="workout-undo-failed">
+              {undoNote}
+            </p>
           ) : null}
           <DonePanel title="Road to threes" right={threesUnlocked(store) ? "Unlocked" : `${n(Math.min(road, UNLOCK_AT))} / ${n(UNLOCK_AT)}`} />
         </SessionDone>
@@ -405,6 +427,12 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
           {armed ? `Yes, I did it again · +${n(total)} Makes` : `Complete Workout · +${n(total)} Makes`}
         </button>
         {armed ? <p className="mt-1 text-sm text-btc-white/85">You finished this one a few minutes ago. Tap again only if you did the whole workout a second time.</p> : null}
+        {/* writing to a day that is not today is said out loud, right at the button */}
+        {otherDay ? (
+          <p className="mt-2 border border-amber-300/60 p-2 text-base font-semibold text-amber-300" data-testid="workout-day">
+            This goes on {otherDay}, not today.
+          </p>
+        ) : null}
         <p className="mt-2 min-h-[1.25rem] text-base font-semibold text-amber-300" role="status">
           {note}
         </p>
@@ -445,8 +473,8 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             <button type="button" onClick={() => setPart({})} className="min-h-[2.75rem] text-left text-base text-btc-white/85 underline underline-offset-4 hover:text-[var(--accent)]">
               Completed part of the workout?
             </button>
-            <button type="button" onClick={() => record("marked", (s) => markWorkout(s, w, vol, doneId, day, Date.now()))} className="min-h-[2.75rem] text-left text-base text-btc-white/85 underline underline-offset-4 hover:text-[var(--accent)]" data-testid="workout-mark">
-              Already tracked these makes? Mark it complete without adding them.
+            <button type="button" onClick={mark} className="min-h-[2.75rem] text-left text-base text-btc-white/85 underline underline-offset-4 hover:text-[var(--accent)]" data-testid="workout-mark">
+              {armedMark ? "You finished this one a few minutes ago. Tap again only if you did the whole workout a second time." : "Already tracked these makes? Mark it complete without adding them."}
             </button>
           </div>
         )}

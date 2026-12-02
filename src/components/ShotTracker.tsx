@@ -22,6 +22,7 @@ import {
   FEELS,
   fromOldTracker,
   makesOn,
+  MAX_CHECKINS_A_DAY,
   MAX_WHY,
   mergeShots,
   nextMilestone,
@@ -92,8 +93,10 @@ export default function ShotTracker() {
   // the page goes back to what the workout added.
   const workoutBox = useRef<HTMLDivElement>(null);
   const [afterWorkout, setAfterWorkout] = useState(false);
+  const [feelNote, setFeelNote] = useState("");
   const closeFeel = () => {
     setAsking(false);
+    setFeelNote("");
     setFeel(null);
     setWhy("");
     if (afterWorkout) {
@@ -189,9 +192,10 @@ export default function ShotTracker() {
     if (!feel) return;
     const done = change((now) => addCheckIn(now, day, feel, why, Date.now()));
     if (done.changed && done.saved) {
+      setFeelNote("");
       closeFeel();
       setNote(`Checked in: ${feel}. Thanks for being real about it.`);
-    }
+    } else if (!done.changed) setFeelNote(`This day already has ${MAX_CHECKINS_A_DAY} check-ins, which is the most a day holds. Remove one below to add another.`); // it used to do nothing and say nothing
   };
 
   const loadOld = async (file: File | undefined) => {
@@ -430,6 +434,7 @@ export default function ShotTracker() {
       <Workouts
         store={store}
         day={day}
+        otherDay={day === today ? "" : nice(day, today)}
         summaryRef={workoutBox}
         onRecorded={() => {
           setAfterWorkout(true);
@@ -467,6 +472,11 @@ export default function ShotTracker() {
               {feel ? `Why ${feel}?` : "Why?"}
             </label>
             <textarea id="why" rows={2} maxLength={MAX_WHY} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="One sentence is enough." className="mt-1 w-full border border-white/25 bg-btc-black p-3 text-base text-btc-white" />
+            {feelNote ? (
+              <p className="mt-2 text-base font-semibold text-amber-300" role="alert" data-testid="checkin-full">
+                {feelNote}
+              </p>
+            ) : null}
             <div className="mt-2 flex gap-2">
               <button type="button" onClick={saveCheckIn} disabled={!feel || why.trim().length < 2} className="min-h-[2.75rem] bg-[var(--accent)] px-5 text-base font-semibold text-[var(--accent-ink)] disabled:opacity-40">
                 Save check-in
