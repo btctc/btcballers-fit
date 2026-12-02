@@ -79,6 +79,77 @@ export function addRead(list: ReadRecord[], r: ReadRecord): ReadRecord[] {
   return [...list, r].slice(-MAX_READS);
 }
 
+// ---- lifetime counts (2026-12-02) ----
+// The history above is cut at 1,500 answers so storage never fills. A badge that counts right
+// reads was counting only what was still in that history, so an athlete who kept training could
+// watch a badge they had earned go dark. These counts are kept on their own and never go down.
+//   film, court   right reads for ever: in the Film Room, and anywhere on the court
+//   marks         the day a count first reached a badge's number, as "film:25" -> "2026-12-02"
+// A replay never counts, here or anywhere.
+export type Tally = { v: 1; film: number; court: number; marks: Record<string, string> };
+export const TALLY_KEY = "btc-read-tally-v1";
+export const EMPTY_TALLY: Tally = { v: 1, film: 0, court: 0, marks: {} };
+export type TallyMeasure = "film" | "court";
+export const TALLY_OF: Record<TallyMeasure, (r: ReadRecord) => boolean> = { film: (r) => r.game === "film", court: (r) => r.game !== "iq" };
+// the numbers the read badges are earned at. A test keeps this in step with the badge list.
+export const TALLY_TARGETS: Record<TallyMeasure, number[]> = { film: [25], court: [100] };
+const MEASURES = Object.keys(TALLY_OF) as TallyMeasure[];
+const SANE_AT = Date.UTC(2020, 0, 1); // a read with no real time on it cannot date anything
+const dayOf = (at: number) => {
+  const d = new Date(at);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const rightReads = (list: ReadRecord[], m: TallyMeasure) => list.filter((r) => counts(r) && succeeded(r) && TALLY_OF[m](r)).sort((a, b) => a.at - b.at);
+
+export function parseTally(raw: string | null): Tally | null {
+  try {
+    const t = JSON.parse(raw ?? "null");
+    if (!t || typeof t !== "object" || t.v !== 1) return null;
+    const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.min(Math.floor(x), 10_000_000) : 0);
+    const marks: Record<string, string> = {};
+    if (t.marks && typeof t.marks === "object") for (const [k, v] of Object.entries(t.marks)) if (/^(film|court):\d{1,7}$/.test(k) && typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v)) marks[k] = v;
+    return { v: 1, film: n(t.film), court: n(t.court), marks };
+  } catch {
+    return null;
+  }
+}
+// The counts after one more read. `before` is the history as it stood before `r` was added.
+// With no `r` it only brings the counts up to what the history shows, which is how an athlete
+// who was training before this existed gets their start.
+export function growTally(had: Tally | null, before: ReadRecord[], r?: ReadRecord): Tally {
+  const next: Tally = { v: 1, film: 0, court: 0, marks: { ...(had?.marks ?? {}) } };
+  for (const m of MEASURES) {
+    const live = rightReads(before, m);
+    const base = Math.max(had?.[m] ?? 0, live.length);
+    const one = r && counts(r) && succeeded(r) && TALLY_OF[m](r) ? 1 : 0;
+    next[m] = base + one;
+    for (const t of TALLY_TARGETS[m]) {
+      const key = `${m}:${t}`;
+      if (next.marks[key] || next[m] < t) continue;
+      // reached just now: today's read is the one. Reached earlier: the read that did it, if it is still in the history.
+      const at = one && base < t ? r!.at : live.length >= t ? live[t - 1].at : 0;
+      if (at >= SANE_AT) next.marks[key] = dayOf(at);
+    }
+  }
+  return next;
+}
+// Two sets of counts for the same athlete, and the history they now share. Counts are never
+// added together, because the same reads are in both. The larger one is the truth.
+export function mergeTally(a: Tally | null, b: Tally | null, reads: ReadRecord[]): Tally {
+  const both = growTally({ v: 1, film: Math.max(a?.film ?? 0, b?.film ?? 0), court: Math.max(a?.court ?? 0, b?.court ?? 0), marks: {} }, reads);
+  for (const t of [a, b]) for (const [k, day] of Object.entries(t?.marks ?? {})) if (!both.marks[k] || day < both.marks[k]) both.marks[k] = day;
+  return both;
+}
+// The count to show: never less than the history holds, never less than what was counted before.
+export const lifetime = (tally: Tally | null | undefined, reads: ReadRecord[], m: TallyMeasure) => Math.max(tally?.[m] ?? 0, rightReads(reads, m).length);
+export function loadTally(): Tally | null {
+  try {
+    return parseTally(device.get(TALLY_KEY));
+  } catch {
+    return null;
+  }
+}
+
 // Only keep entries that look right. Stored data can be edited by hand or left over from an old version.
 export function parseReads(raw: string | null): ReadRecord[] {
   try {
@@ -150,6 +221,7 @@ export const onReadsChange = (fn: () => void) => {
 export function eraseReads() {
   try {
     device.remove(READS_KEY);
+    device.remove(TALLY_KEY); // "Erase my progress" means all of it
     device.set(MASTERY_KEY, JSON.stringify({ ...EMPTY_STORE, migrated: true }));
   } catch {
     // nothing saved, nothing to erase
@@ -191,7 +263,10 @@ export function loadMastery(): MasteryStore {
 }
 export function saveRead(r: ReadRecord) {
   try {
-    device.set(READS_KEY, JSON.stringify(addRead(loadReads(), r)));
+    const before = loadReads();
+    // counted before the history is cut, so a read that falls off the end is still counted
+    device.set(TALLY_KEY, JSON.stringify(growTally(loadTally(), before, r)));
+    device.set(READS_KEY, JSON.stringify(addRead(before, r)));
     // mastery is kept on its own, so it survives when old history is dropped
     device.set(MASTERY_KEY, JSON.stringify(record(loadMastery(), r)));
     window.dispatchEvent(new Event(CHANGED));

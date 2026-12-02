@@ -11,7 +11,7 @@ import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
 import { cleanLogo, cleanLook, cleanName, cleanNumber, device, UID, type Look } from "@/lib/device";
 import { cleanFeatured } from "@/lib/featured";
 import { EMPTY_SHOTS, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
-import { CLOCK_MODES, MASTERY_KEY, MAX_READS, MODE_KEY, parseReads, READS_KEY, type ReadRecord } from "@/lib/training";
+import { CLOCK_MODES, MASTERY_KEY, MAX_READS, mergeTally, MODE_KEY, parseReads, parseTally, READS_KEY, TALLY_KEY, type ReadRecord, type Tally } from "@/lib/training";
 
 export const BACKUP_APP = "btc-ballers-playbook";
 export const BACKUP_VERSION = 1;
@@ -21,7 +21,8 @@ const LAB_KEY = /^btc-(pnr-lab|lab-[a-z0-9-]{1,40})-v1$/;
 
 export type QuizSave = { stars: Record<string, number>; xp: number; bestStreak: number };
 // shots: the shot tracker. Older backups do not have it, and read as an empty tracker.
-export type Progress = { mastery: MasteryStore; reads: ReadRecord[]; quiz: QuizSave; labs: Record<string, string[]>; clockMode: string | null; shots: ShotStore };
+// tally: lifetime counts of right reads. They outlive the 1,500-answer history, so a badge earned from reads is never lost.
+export type Progress = { mastery: MasteryStore; reads: ReadRecord[]; quiz: QuizSave; labs: Record<string, string[]>; clockMode: string | null; shots: ShotStore; tally?: Tally };
 // athlete: whose backup this is. A nickname and a jersey number the athlete typed, and the
 // permanent id of their profile. Older backups do not have it.
 // uid: who the athlete is on every device (see device.ts). featured: the badges on their card.
@@ -94,6 +95,7 @@ export function readBackup(text: string): ReadResult {
       labs: cleanLabs(b.labs),
       clockMode: cleanMode(b.clockMode),
       shots: b.shots === undefined ? EMPTY_SHOTS : parseShots(JSON.stringify(b.shots)),
+      ...(parseTally(JSON.stringify(b.tally ?? null)) ? { tally: parseTally(JSON.stringify(b.tally ?? null))! } : {}),
     },
   };
 }
@@ -123,6 +125,8 @@ export function mergeProgress(here: Progress, file: Progress): Progress {
     labs,
     clockMode: here.clockMode ?? file.clockMode,
     shots: mergeShots(here.shots, file.shots),
+    // counted from each side's own history first, so reads this merge is about to drop are not lost from the count
+    tally: mergeTally(mergeTally(here.tally ?? null, null, here.reads), mergeTally(file.tally ?? null, null, file.reads), reads),
   };
 }
 
@@ -140,7 +144,7 @@ export function loadProgress(): Progress {
   };
   const labs: Record<string, unknown> = {};
   for (const k of device.names(LAB_KEY)) labs[k] = json(k);
-  return { mastery: parseStore(device.get(MASTERY_KEY)), reads: parseReads(device.get(READS_KEY)), quiz: cleanQuiz(json(QUIZ_KEY)), labs: cleanLabs(labs), clockMode: cleanMode(device.get(MODE_KEY)), shots: loadShots() };
+  return { mastery: parseStore(device.get(MASTERY_KEY)), reads: parseReads(device.get(READS_KEY)), quiz: cleanQuiz(json(QUIZ_KEY)), labs: cleanLabs(labs), clockMode: cleanMode(device.get(MODE_KEY)), shots: loadShots(), ...(parseTally(device.get(TALLY_KEY)) ? { tally: parseTally(device.get(TALLY_KEY))! } : {}) };
 }
 
 // Returns false when the device would not save (private browsing, storage full).
@@ -159,6 +163,7 @@ export function saveProgress(p: Progress): boolean {
     ...Object.entries(p.labs).map(([k, list]) => device.set(k, JSON.stringify(list))),
     p.clockMode ? device.set(MODE_KEY, p.clockMode) : true,
     saveShots(p.shots),
+    p.tally ? device.set(TALLY_KEY, JSON.stringify(p.tally)) : true,
   ].every(Boolean);
   window.dispatchEvent(new Event("btc-reads-changed"));
   return ok;

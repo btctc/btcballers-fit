@@ -20,7 +20,7 @@
 import type { Progress } from "@/lib/backup";
 import { isLearned, MASTERED_BOX } from "@/lib/mastery";
 import { career, dayKey, longestStreak, roadTo3, shiftDay, totalsByDay, dayTotal, UNLOCK_AT, UNLOCK_CATS, type DayMakes } from "@/lib/shots";
-import { counts, succeeded, type ReadRecord } from "@/lib/training";
+import { counts, lifetime, succeeded, type ReadRecord } from "@/lib/training";
 import { completions } from "@/lib/workouts";
 
 export type Group = "Shooting" | "Consistency" | "Knowledge" | "Reads";
@@ -63,13 +63,13 @@ export function factsFrom(p: Progress): Facts {
   const c = career(p.shots);
   const days = Object.values(totalsByDay(p.shots)).map(dayTotal);
   const concepts = Object.values(p.mastery.concepts);
-  const right = p.reads.filter((r) => counts(r) && succeeded(r)); // a replay or an unreviewed play never earns a badge
   return {
     total: c.total, ft: c.ft, mid: c.mid, finish: c.rim + c.floater, road: roadTo3(p.shots), floater: c.floater, three: c.three, streak: longestStreak(p.shots), days: days.filter((d) => d > 0).length,
     bigDays: days.filter((d) => d >= BIG_DAY).length, bestDay: Math.max(0, ...days),
     learned: concepts.filter(isLearned).length, mastered: concepts.filter((s) => s.box >= MASTERED_BOX).length,
     cleared: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 2).length, perfect: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 3).length,
-    film: right.filter((r) => r.game === "film").length, court: right.filter((r) => r.game !== "iq").length,
+    // lifetime counts: the history is cut at 1,500 answers, the counts are not
+    film: lifetime(p.tally, p.reads, "film"), court: lifetime(p.tally, p.reads, "court"),
     labsSolved: Object.values(p.labs).reduce((n, list) => n + list.length, 0),
     pullUp50: completions(p.shots, "pull-up-50").length, btc150: completions(p.shots, "btc-150").length, fiveSpot50: completions(p.shots, "five-spot-50").length, gameAction100: completions(p.shots, "game-action-100").length,
   };
@@ -189,6 +189,8 @@ export function earnedDay(p: Progress): (on: Measure, target: number) => string 
     }
     const mine = READS_OF[on];
     if (mine) {
+      const kept = p.tally?.marks[`${on}:${target}`]; // written down the day it happened, so it outlives the history
+      if (kept) return kept;
       const hit = nth(right.filter(mine), target);
       return hit && hit.at >= SANE_AT ? dayKey(new Date(hit.at)) : undefined;
     }

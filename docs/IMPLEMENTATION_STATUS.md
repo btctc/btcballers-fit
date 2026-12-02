@@ -2,6 +2,22 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: read badges are for life (Codex finding 8), and the screen marker (finding 9)
+
+Not committed by Claude. Files: `src/lib/training.ts`, `src/lib/backup.ts`, `src/lib/achievements.ts`, `src/lib/workouts.ts`, `src/components/MyBadges.tsx`, `tests/lifetime.test.ts` (new), `tests/workouts.test.ts`, `e2e/player.e2e.ts`.
+
+**Finding 8.** The answer history is cut at 1,500 so storage never fills. Film Study and Sees the Floor counted right reads from that history, so an athlete who kept training could lose a badge they had earned.
+
+- A lifetime count of right reads is now kept on its own (`btc-read-tally-v1`): Film Room reads, and reads anywhere on the court. It is counted before the history is cut and it never goes down.
+- The day a count first reached a badge's number is written down that day, so the earned date outlives the history too.
+- An athlete who was training before this starts from what their history shows today. Reads already cut before today cannot be brought back.
+- The counts go into the backup file. On a merge the larger count wins and nothing is counted twice. An old backup with no counts is counted from its own reads before the merge trims them.
+- "Start over on this device" clears the counts along with the reads. That is the athlete's own choice.
+- The 1,500 limit itself is unchanged.
+- Found while testing: the badge list on My progress did not refresh after Start over or a loaded backup until the page was reloaded. It now refreshes when the saved reads change. File: `src/components/MyBadges.tsx`.
+
+**Finding 9.** Game Action 100 now lists "a chair or cone to stand in as the screen" in what the athlete needs. A test makes sure any workout that draws a screen says so. STATUS: Draft wording, Coach T has not read it.
+
 ## 2026-12-02: workout integrity, from the Codex review of 7385a26
 
 Not committed by Claude. Files: `src/lib/workouts.ts`, `src/lib/shots.ts`, `src/components/Workouts.tsx`, `src/components/ShotTracker.tsx`, `tests/workouts.test.ts`, `e2e/shots.e2e.ts`. No basketball content changed.

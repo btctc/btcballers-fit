@@ -142,6 +142,12 @@ describe("shooting workouts: Coach T's numbers", () => {
     expect(Math.sign(drag.path[0][0] - 250) * Math.sign(drag.path[drag.path.length - 1][0] - 250)).toBe(-1);
     expect(drag.screen && first("flare").screen).toBeTruthy();
   });
+  it("a workout with a screen in it tells the athlete to bring something to be the screen", () => {
+    for (const w of WORKOUTS) {
+      const screens = w.stages.some((s) => [...s.clips, ...(s.three?.clips ?? [])].some((c) => c.screen));
+      expect(/screen/i.test(w.gear), w.id).toBe(screens);
+    }
+  });
   it("the three-point version cannot be credited before the line is earned", () => {
     const five = workoutById("five-spot-50")!;
     expect(completeWorkout(EMPTY_SHOTS, five, "full", "aaaaaa01", DAY, 1, true)).toBe(EMPTY_SHOTS);

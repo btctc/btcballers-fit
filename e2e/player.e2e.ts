@@ -268,6 +268,22 @@ test.describe("My Player", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 
+  test("a read badge earned long ago is still there when the reads are gone from the history, and Start over clears it", async ({ page }) => {
+    const one = { v: 2, id: "r1", game: "iq", play: "iq", read: "Drop", concepts: ["Drop"], conceptIds: ["drop"], correct: true, score: 1, kind: "assessment", timedOut: false, ms: null, mode: "study", at: 1767300000000 };
+    await fresh(page, "/progress", { "btc-reads-v1": [one], "btc-read-tally-v1": { v: 1, film: 25, court: 40, marks: { "film:25": "2026-01-10" } } });
+    const film = page.locator('[data-testid="trophy-case"] li', { hasText: "Film Study" });
+    await expect(film).toHaveAttribute("data-earned", "yes");
+    await expect(film).toContainText("Jan 10, 2026");
+    const floor = page.locator('[data-testid="trophy-case"] li', { hasText: "Sees the Floor" });
+    await expect(floor).toHaveAttribute("data-earned", "no");
+    await expect(floor).toContainText("40");
+    // the athlete's own choice to start over takes the counts with it
+    await page.getByRole("button", { name: "Start over on this device" }).click();
+    await page.getByRole("button", { name: "Yes, erase" }).click();
+    await expect(film).toHaveAttribute("data-earned", "no");
+    expect(await page.evaluate(() => Object.keys(window.localStorage).some((k) => k.includes("btc-read-tally-v1")))).toBe(false);
+  });
+
   test("an earned badge carries the athlete's jersey number, and a locked one does not", async ({ page }) => {
     await fresh(page, "/progress");
     await page.goto("/player?setup=1");

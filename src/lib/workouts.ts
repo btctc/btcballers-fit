@@ -153,7 +153,9 @@ const REBOUNDER: Workout[] = [
     name: "Game Action 100",
     mode: "rebounder",
     focus: "Shots the way they come in a game",
-    gear: "A ball, a hoop and a rebounder",
+    // Codex finding 9, 2026-12-02: two of the actions come off a screen, so the athlete needs
+    // something to stand where the screen is drawn. STATUS: Draft wording, Coach T has not read it.
+    gear: "A ball, a hoop, a rebounder, and a chair or cone to stand in as the screen",
     intro: "Nine game actions, shot from both sides of the floor. Makes only: move on when the makes for that action are in.",
     stages: ACTIONS.map((a) => ({ id: a.id, name: a.name, cat: "mid" as ShotCat, full: a.full, half: a.half, say: a.say, ...(a.sayHalf ? { sayHalf: a.sayHalf } : {}), ...a.at(MID, false), three: a.at(DEEP, true) })),
   },
