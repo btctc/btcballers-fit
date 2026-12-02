@@ -10,7 +10,7 @@
 import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
 import { cleanLogo, cleanLook, cleanName, cleanNumber, device, UID, type Look } from "@/lib/device";
 import { cleanFeatured } from "@/lib/featured";
-import { dayKey, EMPTY_SHOTS, foldOld, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
+import { dayKey, EMPTY_SHOTS, foldOld, loadShots, mergeShots, parseShots, saveShots, SHOTS_KEY, type ShotStore } from "@/lib/shots";
 import { CLOCK_MODES, MASTERY_KEY, MAX_READS, mergeTally, MODE_KEY, parseReads, parseTally, READS_KEY, TALLY_KEY, type ReadRecord, type Tally } from "@/lib/training";
 
 export const BACKUP_APP = "btc-ballers-playbook";
@@ -151,7 +151,12 @@ export function loadProgress(): Progress {
 }
 
 // Returns false when the device would not save (private browsing, storage full).
+// All or nothing (Codex review of 875816f): a browser saves each of these on its own, so one
+// could fail after others had gone in. Every old value is remembered first, and if any one write
+// fails they are all put back, so a failed load leaves the device exactly as it was.
 export function saveProgress(p: Progress): boolean {
+  const keys = [MASTERY_KEY, READS_KEY, QUIZ_KEY, ...Object.keys(p.labs), MODE_KEY, SHOTS_KEY, TALLY_KEY];
+  const was = keys.map((k) => [k, device.get(k)] as const);
   // the IQ Game keeps a few fields of its own in this entry. Keep them, change only the scores.
   let old: Record<string, unknown> = {};
   try {
@@ -168,6 +173,7 @@ export function saveProgress(p: Progress): boolean {
     saveShots(p.shots),
     p.tally ? device.set(TALLY_KEY, JSON.stringify(p.tally)) : true,
   ].every(Boolean);
+  if (!ok) for (const [k, old] of was) if (old === null) device.remove(k); else device.set(k, old);
   window.dispatchEvent(new Event("btc-reads-changed"));
   return ok;
 }

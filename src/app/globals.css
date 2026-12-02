@@ -9,7 +9,11 @@ html { scroll-behavior: smooth; }
 .display { font-family: var(--font-display); letter-spacing: 0.015em; line-height: 0.98; }
 /* 12px is the smallest text in the app (UI audit finding 5: labels were 11.2px). The spacing came
    in from 0.2em to 0.14em so a label is exactly as wide as it was and nothing moves sideways. */
-.label   { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; color: #9CA3AF; }
+.label   { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.75rem; }
+/* The gray is only the color a label has when it asks for none (2026-12-02). It used to beat
+   every color a label asked for, so about a hundred labels written orange showed gray, and the
+   label on the white player card was gray on white. :where() gives it no weight of its own. */
+:where(.label) { color: #9CA3AF; }
 .mono    { font-family: var(--font-mono); font-feature-settings: 'tnum'; }
 
 .scanline {

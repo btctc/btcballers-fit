@@ -544,6 +544,22 @@ test.describe("Shot tracker", () => {
     await expect(career).toHaveText((total + 5).toLocaleString("en-US"));
   });
 
+  test("check-in faces: every word shows whole, most at full size, and all 30 still fit across five", async ({ page }) => {
+    await fresh(page, "/shots");
+    await page.getByRole("button", { name: "Check in", exact: true }).click();
+    const faces = await page.locator(".feel-grid button").evaluateAll((cells) =>
+      cells.map((c) => {
+        const word = c.querySelector("span")!;
+        return { text: c.textContent ?? "", px: parseFloat(getComputedStyle(word).fontSize), fits: word.getBoundingClientRect().width <= c.getBoundingClientRect().width };
+      }),
+    );
+    expect(faces).toHaveLength(30);
+    expect(faces.filter((f) => !f.fits).map((f) => f.text)).toEqual([]);
+    expect(faces.every((f) => f.px <= 12.01 && f.px >= 9.2)).toBe(true); // never larger than a label, never smaller than it was
+    expect(faces.filter((f) => f.px >= 11.99).length).toBeGreaterThanOrEqual(14); // short words are full size
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
   test("the line of the day shows on Today", async ({ page }) => {
     await fresh(page, "/playbook");
     const line = page.getByTestId("daily-quote");

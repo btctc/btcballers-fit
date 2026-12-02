@@ -38,7 +38,11 @@ export default function ProgressBackup({ hasProgress, simple = false }: { hasPro
     const uid = ensureUid(me.id); // who this athlete is on every device
     const featured = parseFeatured(featuredRaw());
     const mine = withNotes ? loadProgress() : withoutCheckins(loadProgress());
-    const file = new Blob([JSON.stringify(makeBackup(mine, now, { id: me.id, name: me.name, number: me.number, ...(me.look ? { look: me.look } : {}), ...(loadLogo() ? { logo: loadLogo() } : {}), ...(uid ? { uid } : {}), ...(featured.length ? { featured } : {}) }))], { type: "application/json" });
+    const text = JSON.stringify(makeBackup(mine, now, { id: me.id, name: me.name, number: me.number, ...(me.look ? { look: me.look } : {}), ...(loadLogo() ? { logo: loadLogo() } : {}), ...(uid ? { uid } : {}), ...(featured.length ? { featured } : {}) }));
+    // Read the file back the way loading it would, before handing it over. A backup that would
+    // not load is not a backup, and the athlete must not walk away thinking they have one.
+    if (!readBackup(text).ok) return setNote({ good: false, text: "This backup was not saved, because it would not load back. Your progress on this device is safe. Tell Coach T." });
+    const file = new Blob([text], { type: "application/json" });
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
     a.href = url;
@@ -85,7 +89,7 @@ export default function ProgressBackup({ hasProgress, simple = false }: { hasPro
     const makes = mergeShotsChecked(foldOld(before.shots, today), foldOld(backup.shots, today));
     if (makes.over) return setNote({ good: false, text: "This backup was not loaded, and nothing on this device was changed. Together, this device and the file hold more makes than one record can keep. Tell Coach T, so nothing gets lost." });
     const after = mergeProgress(before, backup, today);
-    if (!saveProgress(after)) return setNote({ good: false, text: "This device would not save all of it. Nothing already here was removed. Private browsing turns saving off, and a full device can too. Free some space and load the file again." });
+    if (!saveProgress(after)) return setNote({ good: false, text: "This device would not save all of it, so nothing on this device was changed. Private browsing turns saving off, and a full device can too. Free some space and load the file again." });
     const mine = listProfiles().active;
     const from = backup.athlete;
     if (from && setUp) {

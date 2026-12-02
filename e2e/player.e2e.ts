@@ -430,6 +430,38 @@ test.describe("My Player", () => {
     await expect(page.getByTestId("featured-note")).toContainText("2 of 3 picked");
   });
 
+  test("a backup that cannot be saved whole changes nothing on the device", async ({ page }) => {
+    const read = (id: string, at: number) => ({ v: 2, id, game: "iq", play: "iq", read: "Drop", concepts: ["Drop"], conceptIds: ["drop"], correct: true, score: 1, kind: "assessment", timedOut: false, ms: null, mode: "study", at });
+    const mine = { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "m1", day: "2026-01-05", cat: "ft", n: 100, at: 1 }] }, "btc-reads-v1": [read("mine1", 1767300000000)] };
+    await fresh(page, "/progress", { ...firstAthlete, ...mine });
+    const everything = () => page.evaluate(() => Object.fromEntries(Object.keys(window.localStorage).filter((k) => /btc-(shots|reads|mastery|read-tally|playbook-quiz|clock-mode)/.test(k)).map((k) => [k, window.localStorage.getItem(k)])));
+    const before = await everything();
+    // the same athlete's file, with more answers and more makes in it
+    const file = { app: "btc-ballers-playbook", v: 1, savedAt: 5, athlete: { id: "main", name: "Fuego", number: "10", uid: "aaaaaaaaaaaaaaaa" }, mastery: null, reads: [read("file1", 1767400000000), read("file2", 1767400001000)], quiz: { stars: {}, xp: 900, bestStreak: 9 }, labs: {}, clockMode: "starter", shots: { v: 2, goal: 150, checkins: {}, entries: [{ id: "f1", day: "2026-01-06", cat: "mid", n: 500, at: 2 }] } };
+    // this device takes every part but the makes: the last thing to be written
+    await page.evaluate(() => {
+      const real = Storage.prototype.setItem;
+      let armed = true;
+      (window as unknown as { __disarm: () => void }).__disarm = () => { armed = false; };
+      Storage.prototype.setItem = function (k: string, v: string) {
+        if (armed && k.includes("btc-shots-v1") && v.includes("f1")) throw new DOMException("full", "QuotaExceededError");
+        return real.call(this, k, v);
+      };
+    });
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+    await page.getByRole("button", { name: /^It is mine\. Add it to/ }).click();
+    await expect(page.getByText(/This device would not save all of it/)).toBeVisible();
+    expect(await everything()).toEqual(before); // the answers and scores that did go in were taken back out
+    // when the device will save, the same file loads whole
+    await page.evaluate(() => (window as unknown as { __disarm: () => void }).__disarm());
+    await page.getByLabel("Choose a backup file to load").setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+    await page.getByRole("button", { name: /^It is mine\. Add it to/ }).click();
+    await expect(page.getByText(/Backup loaded/)).toBeVisible();
+    const after = await everything();
+    expect(JSON.parse(Object.entries(after).find(([k]) => k.includes("btc-reads"))![1]!)).toHaveLength(3);
+    expect(JSON.parse(Object.entries(after).find(([k]) => k.includes("btc-shots"))![1]!).entries).toHaveLength(2);
+  });
+
   test("another athlete's backup is never added without a clear yes", async ({ page }) => {
     const mine = { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries: [{ id: "m1", day: "2026-01-05", cat: "ft", n: 100, at: 1 }] } };
     await fresh(page, "/progress", { ...firstAthlete, ...mine });

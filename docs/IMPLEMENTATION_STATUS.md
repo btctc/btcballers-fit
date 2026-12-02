@@ -2,6 +2,22 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: backup and merge integrity, from the Codex review of 875816f
+
+Not committed by Claude. Files: `src/lib/training.ts`, `src/lib/backup.ts`, `src/components/ProgressBackup.tsx`, `tests/lifetime.test.ts`, `e2e/player.e2e.ts`.
+
+- **A. Lifetime counts across devices.** Each device now keeps its own line of right reads, and the total is the lines added up. A merge takes the larger number on each line. Codex's example (100 shared, 40 more on a phone, 30 more on a laptop) now comes to 170 in either direction. One count for the whole athlete came to 140. The first version's single count becomes a "shared" line. Each device's line is named by a random id made on that device (`btc-origin-v1`). It is not the athlete and not the phone, and it goes nowhere but the athlete's own backup file.
+- **C. A backup is read back before it is handed over.** If the file would not load, it is not downloaded and the screen says so.
+- **C. Loading a backup is all or nothing.** A browser saves each part on its own. Every old value is remembered first, and if any one write fails they are all put back.
+- **B is not in this change.** Folded days that disagree still keep the fuller copy and say so. The plan is to tag each make with the device it was tapped on, so a merge is exact and nobody is asked to settle anything. That waits until before a wider rollout.
+
+## 2026-12-02: labels, contrast and check-in words
+
+Not committed by Claude. Files: `src/app/globals.css`, `src/components/ShotTracker.tsx`, `e2e/shots.e2e.ts`.
+
+- **Labels show the color they were written in.** A rule in the stylesheet made every label gray no matter what it asked for. About a hundred labels written orange showed gray, and the label on the white player card was gray on white. The gray is now only the color a label has when it asks for none. Coach T left the color to Claude: orange, the way they were written, which matches the brand.
+- **Check-in words.** Each word is now as large as its box allows, up to 12px, and never smaller than it was. On a 393-wide phone 17 of the 30 are 12px (they were 10.9px). The three longest (embarrassed, mischievous, overwhelmed) are still 9.3px. Making those 12px needs four faces across, which pushes the 30 faces past one screen on a small phone, and Coach T's rule is all 30 on one screen.
+
 ## 2026-12-02: storage limits (Codex finding 10)
 
 Not committed by Claude. Files: `src/lib/shots.ts`, `src/lib/backup.ts`, `src/components/ProgressBackup.tsx`, `src/components/ShotTracker.tsx`, `tests/fold.test.ts` (new), `e2e/shots.e2e.ts`.

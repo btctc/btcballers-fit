@@ -464,10 +464,14 @@ export default function ShotTracker() {
             <p className="text-base font-semibold">Pick the face that fits best. No wrong answers.</p>
             <div className="feel-grid mt-1 grid grid-cols-5 gap-x-1 gap-y-0.5 sm:grid-cols-6 md:grid-cols-10" role="radiogroup" aria-label="How I feel">
               {FEELS.map((f, i) => (
-                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`feel-face flex min-w-0 flex-col items-center gap-0.5 border px-0.5 py-1 ${feel === f ? "is-picked border-[var(--accent)] bg-[var(--accent-soft)]" : "border-transparent hover:border-white/30"}`} style={{ animationDelay: `${i * 18}ms` }}>
+                <button key={f} type="button" role="radio" aria-checked={feel === f} onClick={() => setFeel(f)} className={`feel-face flex min-w-0 flex-col [container-type:inline-size] items-center gap-0.5 border px-0.5 py-1 ${feel === f ? "is-picked border-[var(--accent)] bg-[var(--accent-soft)]" : "border-transparent hover:border-white/30"}`} style={{ animationDelay: `${i * 18}ms` }}>
                   <Image src={`/faces/${f}.png`} alt="" width={160} height={160} sizes="64px" quality={75} className="h-12 w-12" style={{ animationDelay: `${(i % 7) * -0.45}s` }} />
-                  {/* the whole word always shows. Long words get slightly smaller letters instead of being cut. */}
-                  <span className={`whitespace-nowrap text-center leading-tight tracking-tight ${f.length > 9 ? "text-[0.58rem]" : "text-[0.68rem]"}`}>{f}</span>
+                  {/* The whole word always shows. Each word is as large as its box allows, up to 12px: the
+                      box is measured (cqi), so a short word is full size and only the longest ones step
+                      down, and never below the size it was before. The class is what an older browser falls back to. */}
+                  <span className={`whitespace-nowrap text-center leading-tight tracking-tight ${f.length > 9 ? "text-[0.58rem]" : "text-[0.68rem]"}`} style={{ fontSize: `clamp(${f.length > 9 ? "0.58rem" : "0.68rem"}, calc((100cqi + 4px) / ${(f.length * 0.585).toFixed(2)}), 0.75rem)` }}>
+                    {f}
+                  </span>
                 </button>
               ))}
             </div>
