@@ -2,6 +2,15 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: tap a spot to watch it again
+
+Not committed by Claude. Built on top of the shooting workouts commit. Files: `src/components/Workouts.tsx`, `e2e/shots.e2e.ts`.
+
+- Coach T: people will expect to tap a spot or a number and see it replay. Now every number on the court and every part in the list is a button. Tapping one plays that part from its first rep and carries on from there.
+- A line under the court says "Tap a number to watch that part again."
+- The numbers on the court have a finger-sized place to tap around them.
+- My progress heading (Coach T, same night): it now says what the progress is for. "Tc's IQ progress." with IQ in orange, or "My IQ progress." before there is a nickname. Files: `src/components/ProgressBoard.tsx`, `e2e/player.e2e.ts` (two heading lines changed in the open).
+
 ## 2026-12-01: shooting workouts, the two Solo ones (build 2 of 3)
 
 Not committed by Claude. Built on top of `206f96c`. Review document: `docs/reviews/SHOOTING_WORKOUTS.md`. STATUS: Coach review required.

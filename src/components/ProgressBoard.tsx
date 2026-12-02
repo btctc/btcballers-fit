@@ -87,7 +87,7 @@ export default function ProgressBoard({ canon, children }: { canon: Canon; child
   return (
     <div className="scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10">
       <div className="label text-btc-orange">Saved on this device only</div>
-      <h1 className="display mt-2 break-words text-4xl md:text-6xl">{nickname ? <>{nickname}&apos;s progress.</> : "My progress."}</h1>
+      <h1 className="display mt-2 break-words text-4xl md:text-6xl">{nickname ? <>{nickname}&apos;s</> : "My"} <span className="text-btc-orange">IQ</span> progress.</h1>
 
       {empty ? (
         <>

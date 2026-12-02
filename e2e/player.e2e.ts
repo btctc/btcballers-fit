@@ -254,14 +254,14 @@ test.describe("My Player", () => {
   test("My progress talks to the athlete by nickname, and keeps the plain headings until there is one", async ({ page }) => {
     const old = { "btc-playbook-quiz-v1": { stars: {}, xp: 50, bestStreak: 2, terms: { Drop: 2, Ice: 1 } } };
     await fresh(page, "/progress", old);
-    await expect(page.getByRole("heading", { name: "My progress.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My IQ progress.", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What to train today", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Badges", exact: true })).toBeVisible();
     await page.goto("/player?setup=1");
     await page.getByLabel("Nickname").fill("Fuego");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await page.goto("/progress");
-    await expect(page.getByRole("heading", { name: "Fuego's progress.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fuego's IQ progress.", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Hey Fuego, here is what to train today.", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Fuego's badges", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "What you know", exact: true })).toBeVisible();

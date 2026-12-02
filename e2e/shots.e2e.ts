@@ -342,6 +342,12 @@ test.describe("Shot tracker", () => {
     const court = open.getByTestId("workout-court");
     await expect(court).toHaveAttribute("data-rep", "0");
     await expect(court).not.toHaveAttribute("data-rep", "0", { timeout: 8000 });
+    // tapping a part in the list, or its number on the court, plays that part
+    await open.getByTestId("workout-part-6").click();
+    await expect(court).toHaveAttribute("data-part", "6");
+    await court.getByRole("button", { name: "Show part 2: Floaters" }).click();
+    await expect(court).toHaveAttribute("data-part", "2");
+    await expect(open.getByTestId("workout-part-2").locator("xpath=..")).toHaveAttribute("aria-current", "step");
     const go = page.getByTestId("workout-complete");
     await expect(go).toHaveText("Complete Workout · +150 Makes");
     // half volume is offered, and says its own number

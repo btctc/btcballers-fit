@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import SessionDone, { DonePanel } from "@/components/SessionDone";
 import { achievements } from "@/lib/achievements";
@@ -35,10 +35,12 @@ function ballAt(c: Clip, t: number): Point {
 // shooter wears the number of the part being shown, and every part's spot stays marked. Drawn on
 // the same court and with the same player, ball and path the plays use. With motion turned off
 // it holds still on the first rep.
-function WorkoutCourt({ w, small = false, onPart }: { w: Workout; small?: boolean; onPart?: (i: number) => void }) {
+// `from` is the part it starts on. `onPick` makes every numbered spot a button (Coach T,
+// 2026-12-02: people expect to tap a spot and see it again).
+function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Workout; small?: boolean; from?: number; onPart?: (i: number) => void; onPick?: (i: number) => void }) {
   const [refs] = useState(makeStageRefs);
   const reps = useMemo(() => w.stages.flatMap((s, part) => s.clips.map((clip) => ({ part, clip }))), [w]);
-  const [k, setK] = useState(0);
+  const [k, setK] = useState(() => Math.max(0, reps.findIndex((r) => r.part === from)));
   const rep = reps[k % reps.length];
   const play = useMemo(() => ({ actors: [{ id: String(rep.part + 1), team: "offense" as const, path: rep.clip.path }], ball: [{ until: 1, actor: String(rep.part + 1) }] }), [rep]);
   const routes = useMemo(() => sampleRoutes(play.actors), [play]);
@@ -101,11 +103,32 @@ function WorkoutCourt({ w, small = false, onPart }: { w: Workout; small?: boolea
         under={
           <g>
             {w.stages.map((s, i) => (
-              <g key={s.id} opacity={i === rep.part ? 0 : 0.55}>
-                <circle cx={s.spot[0]} cy={s.spot[1]} r={small ? 17 : 12} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
-                <text x={s.spot[0]} y={s.spot[1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 14} fontWeight="800" fill="#FFFFFF">
-                  {i + 1}
-                </text>
+              <g
+                key={s.id}
+                {...(onPick
+                  ? {
+                      role: "button",
+                      tabIndex: 0,
+                      "aria-label": `Show part ${i + 1}: ${s.name}`,
+                      onClick: () => onPick(i),
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onPick(i);
+                        }
+                      },
+                      style: { cursor: "pointer" },
+                    }
+                  : {})}
+              >
+                {/* a finger-sized place to tap, around a small number */}
+                {onPick ? <circle cx={s.spot[0]} cy={s.spot[1]} r="30" fill="transparent" /> : null}
+                <g opacity={i === rep.part ? 0 : 0.7}>
+                  <circle cx={s.spot[0]} cy={s.spot[1]} r={small ? 17 : 13} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
+                  <text x={s.spot[0]} y={s.spot[1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 15} fontWeight="800" fill="#FFFFFF">
+                    {i + 1}
+                  </text>
+                </g>
               </g>
             ))}
           </g>
@@ -140,11 +163,16 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
   const [result, setResult] = useState<Result | null>(null);
   const [note, setNote] = useState("");
   const [showing, setShowing] = useState(0); // the part the court is showing right now
+  // Tapping a number on the court, or a part in the list, plays that part from its first rep.
+  const [cue, setCue] = useState({ part: 0, n: 0 });
+  const replay = (part: number) => setCue((c) => ({ part, n: c.n + 1 }));
+  const courtBox = useRef<HTMLDivElement>(null); // on a phone the list is under the court, so a tap in the list brings the court back
   const list = useMemo(() => WORKOUTS.filter((w) => w.mode === mode), [mode]);
   const w = WORKOUTS.find((x) => x.id === openId) ?? null;
 
   const open = (id: string) => {
     setOpenId(id);
+    setCue({ part: 0, n: 0 });
     setDoneId(newDoneId(Date.now()));
     setArmed(false);
     setPart(null);
@@ -269,20 +297,23 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
           ))}
         </div>
         <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-md">
-            <WorkoutCourt w={w} onPart={setShowing} />
+          <div ref={courtBox} className="mx-auto w-full max-w-md scroll-mt-16">
+            <WorkoutCourt key={`${w.id}-${cue.part}-${cue.n}`} w={w} from={cue.part} onPart={setShowing} onPick={replay} />
+            <p className="mt-1 text-center text-sm text-btc-white/70">Tap a number to watch that part again.</p>
           </div>
           <ol className="grid content-start gap-2">
             {w.stages.map((s, i) => (
-              <li key={s.id} className={`flex items-start gap-3 border p-3 transition-colors duration-200 ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-current={i === showing ? "step" : undefined}>
-                <span className="mono flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-bold text-[var(--accent-ink)]">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <h3 className="text-base font-semibold">{s.name}</h3>
-                    <span className="mono shrink-0 text-lg">{n(s[vol])} makes</span>
-                  </div>
-                  <p className="text-sm text-btc-white/80">{vol === "half" && s.sayHalf ? s.sayHalf : s.say}</p>
-                </div>
+              <li key={s.id} aria-current={i === showing ? "step" : undefined}>
+                <button type="button" onClick={() => { replay(i); courtBox.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }} className={`flex w-full items-start gap-3 border p-3 text-left transition-colors duration-200 hover:border-[var(--accent)] ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-label={`Show part ${i + 1}: ${s.name}, ${s[vol]} makes`} data-testid={`workout-part-${i + 1}`}>
+                  <span className="mono flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-bold text-[var(--accent-ink)]">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-base font-semibold">{s.name}</span>
+                      <span className="mono shrink-0 text-lg">{n(s[vol])} makes</span>
+                    </span>
+                    <span className="block text-sm text-btc-white/80">{vol === "half" && s.sayHalf ? s.sayHalf : s.say}</span>
+                  </span>
+                </button>
               </li>
             ))}
           </ol>
