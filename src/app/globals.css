@@ -610,3 +610,6 @@ body:has(.app-top) { --ticker-h: env(safe-area-inset-bottom, 0px); }
   .makes-pulse { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pulse, #FFFFFF) 45%, transparent); }
 }
 
+
+/* The share picture is drawn at full size (1080 wide) and shown small in the share sheet. */
+.share-preview > svg { display: block; width: 100%; height: auto; }

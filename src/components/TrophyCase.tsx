@@ -3,6 +3,7 @@
 import { useJerseyMark, useNickname } from "@/lib/useNickname";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
+import ShareButton from "@/components/ShareSheet";
 import { FAMILY_OF, GROUPS, nextRung, nextUp, onALadder, sayDay, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
 import { device, onProfileChange } from "@/lib/device";
 import { featuredRaw, MAX_FEATURED, parseFeatured, saveFeatured, toggleFeatured } from "@/lib/featured";
@@ -167,6 +168,12 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
                     >
                       {picked.includes(a.id) ? "On my card ✓" : "Put on my card"}
                     </button>
+                  ) : null}
+                  {/* Coach T, 2026-12-02: an earned badge can be shared any time */}
+                  {a.earned ? (
+                    <ShareButton what={{ kind: "badge", id: a.id }} className="mt-1.5 min-h-[2.75rem] w-full border border-white/30 px-2 text-sm font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange">
+                      Share<span className="sr-only"> {a.name}</span>
+                    </ShareButton>
                   ) : null}
                 </li>
               ))}

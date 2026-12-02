@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Avatar from "@/components/Avatar";
+import ShareButton from "@/components/ShareSheet";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import SessionDone, { DonePanel } from "@/components/SessionDone";
 import { achievements } from "@/lib/achievements";
@@ -330,7 +331,13 @@ export default function Workouts({ store, day, otherDay = "", onRecorded, summar
             <DonePanel title="New badges">
               <ul className="mt-2 text-base font-semibold">
                 {result.fresh.map((b) => (
-                  <li key={b}>{b}</li>
+                  <li key={b} className="mt-1 flex items-center justify-between gap-3">
+                    <span>{b}</span>
+                    {/* Coach T, 2026-12-02: share it in the moment. A quiet button, never a pop-up. */}
+                    <ShareButton what={{ kind: "badge", name: b }} className="min-h-[2.75rem] shrink-0 border border-white/30 px-4 text-sm font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange">
+                      Share<span className="sr-only"> {b}</span>
+                    </ShareButton>
+                  </li>
                 ))}
               </ul>
             </DonePanel>

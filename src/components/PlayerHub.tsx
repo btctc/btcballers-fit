@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import PlayerCard from "@/components/PlayerCard";
+import ShareButton from "@/components/ShareSheet";
 import BadgeIcon from "@/components/BadgeIcon";
 import { achievements, FAMILY_OF, titleFor, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
@@ -127,7 +128,12 @@ export default function PlayerHub() {
           <button type="button" onClick={saveAll} className={`mt-2 w-full ${main}`}>
             Save
           </button>
-        ) : null}
+        ) : (
+          // Coach T, 2026-12-02: the card can be shared any time, as a picture made on this device
+          <ShareButton what={{ kind: "player" }} className="mt-2 inline-flex min-h-[2.75rem] w-full items-center justify-center border border-white/30 px-5 text-base font-semibold transition-colors duration-150 hover:border-btc-orange hover:text-btc-orange">
+            Share my card
+          </ShareButton>
+        )}
       </div>
       {installFirst ? (
         <p className="mt-3 border border-white/15 bg-btc-black p-3 text-base leading-relaxed text-btc-white/85" data-testid="player-waits">

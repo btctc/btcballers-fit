@@ -2,6 +2,20 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: share pictures, step 1 (player card and badges)
+
+Not committed by Claude. Files: `src/components/ShareCard.tsx` (new), `src/components/ShareSheet.tsx` (new), `src/lib/sharePicture.ts` (new), `src/components/PlayerHub.tsx`, `src/components/TrophyCase.tsx`, `src/components/Workouts.tsx`, `src/app/globals.css`, `tests/share.test.ts` (new), `e2e/share.e2e.ts` (new). STATUS: the two card designs were approved by Coach T on 2026-12-02 from review sheets ("go").
+
+- An athlete can share their player card, or any badge they earned, as a picture. Post is 1080 x 1350. Story is 1080 x 1920.
+- Where: "Share my card" under the player card, "Share" on every earned badge, and "Share" beside a new badge on the workout summary. A quiet button, never a pop-up.
+- The picture is made on the device (SVG drawn to a canvas, saved as PNG). Share hands it to the phone's own share sheet where the browser has one. Save picture downloads the file. Nothing is sent to us and nothing counts shares.
+- On every picture: the BTC Ballers logo, BTC Ballers IQ and btcballers.training.
+- Never on a picture: a real name, a photo, anything from the feelings check-in, attempts or percentages, or the team logo an athlete uploaded (Coach T: we cannot check who owns it or what it shows).
+- With no badges picked for the card, the picture shows the athlete's three hardest earned badges.
+- The line "Earn it to wear it." was on the review sheet and is not used (Coach T: badge gear is for later).
+- Not built yet: a card for a 3-star level, a card for a finished workout, and the shooting card (shot mix and makes over 30 days).
+- Weak: the phone share sheet is not tested here. The emulated browser has none, so only Save picture is tested. In-app browsers (Instagram, Facebook) may block both. A workout is still one tap on trust, and the picture never says verified.
+
 ## 2026-12-02: the share picture says btcballers.training
 
 Not committed by Claude. Files: `public/og-iq.png` (new), `public/og-quiz.png`, the eight pages that name the share picture, `docs/MEDIA_INVENTORY.md`.
