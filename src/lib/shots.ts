@@ -48,7 +48,16 @@ export type ShotTags = { creation?: string; movement?: string[]; moves?: string[
 // One entry. n is how many makes it adds. A correction has a minus n. tags are for the detailed
 // workout builder that comes later: a set of 25 with three moves tagged is still n = 25.
 export type ShotEntry = { id: string; day: string; cat: ShotCat; n: number; at: number; tags?: ShotTags };
-export type ShotStore = { v: 2; entries: ShotEntry[]; goal: number; checkins: Record<string, CheckIn[]> };
+// One finished shooting workout (Coach T, 2026-12-01). It holds no makes of its own. The makes are
+// ordinary entries whose ids start with "w:" and this record's id, so every total still comes
+// from the entries and there is no second count to keep in step.
+//   kind    "full": the whole workout was credited. "partial": only what the athlete typed in.
+//           "marked": the makes were already tracked by hand, so none were added.
+//   makes   how many makes this workout added to the record. 0 for "marked".
+//   undone  the athlete took it back. The makes were corrected with minus entries ("u:" ids).
+export type WorkoutDone = { id: string; w: string; vol: "full" | "half"; kind: "full" | "partial" | "marked"; day: string; at: number; makes: number; undone?: boolean };
+export const MAX_WORKOUTS = 5000;
+export type ShotStore = { v: 2; entries: ShotEntry[]; goal: number; checkins: Record<string, CheckIn[]>; workouts?: WorkoutDone[] };
 export const EMPTY_SHOTS: ShotStore = { v: 2, entries: [], goal: DEFAULT_GOAL, checkins: {} };
 export const MAX_ENTRIES = 60_000;
 
@@ -222,12 +231,31 @@ function entriesFromDays(raw: unknown, prefix: string): ShotEntry[] {
   return out;
 }
 
+const DONE_ID = /^[a-z0-9]{6,20}$/;
+const WORKOUT_ID = /^[a-z0-9-]{2,24}$/;
+function cleanWorkouts(raw: unknown): WorkoutDone[] {
+  if (!Array.isArray(raw)) return [];
+  const out: WorkoutDone[] = [];
+  const seen = new Set<string>();
+  for (const x of raw.slice(0, MAX_WORKOUTS)) {
+    if (!x || typeof x !== "object") continue;
+    const { id, w, vol, kind, day, at, makes, undone } = x as Record<string, unknown>;
+    if (typeof id !== "string" || !DONE_ID.test(id) || seen.has(id) || typeof w !== "string" || !WORKOUT_ID.test(w) || typeof day !== "string" || !DAY.test(day)) continue;
+    if ((vol !== "full" && vol !== "half") || (kind !== "full" && kind !== "partial" && kind !== "marked")) continue;
+    seen.add(id);
+    out.push({ id, w, vol, kind, day, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0, makes: whole(makes, MAX_DAY), ...(undone === true ? { undone: true } : {}) });
+  }
+  return out;
+}
+// a record with no workouts is saved exactly as it was before workouts existed
+const withWorkouts = (store: ShotStore, list: WorkoutDone[]): ShotStore => (list.length ? { ...store, workouts: list } : store);
+
 export function parseShots(raw: string | null): ShotStore {
   try {
     const s = JSON.parse(raw ?? "null");
     if (!s || typeof s !== "object") return EMPTY_SHOTS;
     const goal = whole(s.goal, MAX_GOAL) || DEFAULT_GOAL;
-    if (s.v === 2) return { v: 2, entries: cleanEntries(s.entries), goal, checkins: cleanCheckins(s.checkins) };
+    if (s.v === 2) return withWorkouts({ v: 2, entries: cleanEntries(s.entries), goal, checkins: cleanCheckins(s.checkins) }, cleanWorkouts(s.workouts));
     // version 1, used for a few hours on 2026-11-30: totals per day, plus detailed sets
     if (s.v === 1) {
       const sets = Array.isArray(s.sets) ? s.sets.map((x: Record<string, unknown>) => ({ ...x, n: x?.makes })) : [];
@@ -249,7 +277,15 @@ export function mergeShots(here: ShotStore, file: ShotStore): ShotStore {
     const had = new Set((checkins[day] ?? []).map((c) => c.at));
     checkins[day] = [...(checkins[day] ?? []), ...list.filter((c) => !had.has(c.at))].sort((a, b) => a.at - b.at).slice(0, MAX_CHECKINS_A_DAY);
   }
-  return { v: 2, entries, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins };
+  // A finished workout is kept once, by its id. If either copy says it was taken back, it stays
+  // taken back: the minus entries that undid it are in the merged list too.
+  const done = new Map((here.workouts ?? []).map((x) => [x.id, x]));
+  for (const x of file.workouts ?? []) {
+    const had = done.get(x.id);
+    done.set(x.id, had ? (x.undone && !had.undone ? { ...had, undone: true } : had) : x);
+  }
+  const workouts = [...done.values()].sort((a, b) => a.at - b.at).slice(0, MAX_WORKOUTS);
+  return withWorkouts({ v: 2, entries, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins }, workouts);
 }
 
 // The first shot tracker saved a simpler file: days of { mid, ft, three } (or one number, which

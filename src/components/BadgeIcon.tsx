@@ -207,6 +207,13 @@ function Glyph({ icon, label, weight, paint = "currentColor" }: { icon: Icon; la
           <circle cx="60" cy="60" r="2.5" fill={paint} />
         </g>
       );
+    case "workout": // a clipboard with the makes checked off
+      return (
+        <g {...s}>
+          <rect x="31" y="30" width="38" height="42" rx="3" />
+          <path d="M43 28h14v6H43zM38 46l4 4 6-7M38 60l4 4 6-7M54 47h9M54 61h9" />
+        </g>
+      );
     case "crown":
       return <path {...s} d="M33 64l-5-24 13 10 9-17 9 17 13-10-5 24zM35 71h30" />;
   }

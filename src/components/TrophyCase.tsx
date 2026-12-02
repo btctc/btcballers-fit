@@ -145,8 +145,14 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
                   <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} mark={mark} className={`h-24 w-24 sm:h-28 sm:w-28 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
-                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? <>{TIER_NAMES[a.tier]} · Earned{a.earnedOn ? <> <span className="block">{sayDay(a.earnedOn)}</span></> : null}</> : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
+                  <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? <>{a.level ? `Level ${a.level} of ${a.levels}` : TIER_NAMES[a.tier]} · Earned{a.earnedOn ? <> <span className="block">{sayDay(a.earnedOn)}</span></> : null}</> : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
+                  {/* a badge that levels up says how far the next level is */}
+                  {a.level && a.level < (a.levels ?? 0) ? (
+                    <p className="mt-1 text-sm leading-snug text-btc-white/85" data-testid="next-level">
+                      <span className="mono font-semibold text-btc-orange">{n(a.have)}</span> of {n(a.target)} done.
+                    </p>
+                  ) : null}
                   {/* The highest badge earned on a ladder points at the next one up, with how far it is.
                       The ones below it have been passed, so they say nothing. */}
                   {a.earned && onALadder(list, a) && !nextRung(list, a)?.earned ? <NextRung up={nextRung(list, a)} /> : null}

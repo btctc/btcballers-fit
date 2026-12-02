@@ -5,6 +5,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import BadgeIcon from "@/components/BadgeIcon";
 import MakesCalendar from "@/components/MakesCalendar";
+import Workouts from "@/components/Workouts";
 import { achievements, FAMILY_OF, type Achievement } from "@/lib/achievements";
 import { loadProgress } from "@/lib/backup";
 import ShotMix from "@/components/ShotMix";
@@ -86,6 +87,20 @@ export default function ShotTracker() {
   const look = me.look ?? DEFAULT_LOOK;
   const paint = useMemo(() => accentFor(look), [look]);
   const feelBox = useRef<HTMLElement>(null);
+  // Coach T, 2026-12-01: every recorded workout is followed by the check-in. The makes are
+  // saved first, so closing the check-in or the app loses nothing. When the check-in closes,
+  // the page goes back to what the workout added.
+  const workoutBox = useRef<HTMLDivElement>(null);
+  const [afterWorkout, setAfterWorkout] = useState(false);
+  const closeFeel = () => {
+    setAsking(false);
+    setFeel(null);
+    setWhy("");
+    if (afterWorkout) {
+      setAfterWorkout(false);
+      window.setTimeout(() => workoutBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
+  };
   // Coach T, 2026-11-30: tapping Check in brings the faces to the top, so all 30 are on screen.
   const openFeel = () => {
     setAsking(true);
@@ -174,9 +189,7 @@ export default function ShotTracker() {
     if (!feel) return;
     const done = change((now) => addCheckIn(now, day, feel, why, Date.now()));
     if (done.changed && done.saved) {
-      setAsking(false);
-      setFeel(null);
-      setWhy("");
+      closeFeel();
       setNote(`Checked in: ${feel}. Thanks for being real about it.`);
     }
   };
@@ -414,6 +427,16 @@ export default function ShotTracker() {
         {note}
       </p>
 
+      <Workouts
+        store={store}
+        day={day}
+        summaryRef={workoutBox}
+        onRecorded={() => {
+          setAfterWorkout(true);
+          openFeel();
+        }}
+      />
+
       {/* how the session felt. Kept on this device. */}
       <section ref={feelBox} className={`mt-3 scroll-mt-12 border-2 border-[var(--accent)] bg-[var(--accent-soft)] ${asking ? "p-3" : "p-4"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -450,14 +473,10 @@ export default function ShotTracker() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setAsking(false);
-                  setFeel(null);
-                  setWhy("");
-                }}
+                onClick={closeFeel}
                 className={small}
               >
-                Cancel
+                {afterWorkout ? "Not now" : "Cancel"}
               </button>
             </div>
           </div>

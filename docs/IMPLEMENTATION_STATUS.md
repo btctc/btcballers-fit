@@ -2,6 +2,23 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: shooting workouts, the two Solo ones (build 2 of 3)
+
+Not committed by Claude. Built on top of `206f96c`. Review document: `docs/reviews/SHOOTING_WORKOUTS.md`. STATUS: Coach review required.
+
+Files: `src/lib/workouts.ts` (new), `src/components/Workouts.tsx` (new), `tests/workouts.test.ts` (new), `src/lib/shots.ts`, `src/lib/achievements.ts`, `src/components/ShotTracker.tsx`, `src/components/TrophyCase.tsx`, `src/components/BadgeIcon.tsx`, `e2e/shots.e2e.ts`, `e2e/player.e2e.ts`.
+
+- Shots has a Suggested shooting workouts section: Solo or With rebounder, a card per workout, half or full, the workout drawn on the court, and one button: "Complete Workout · +150 Makes".
+- Solo workouts: Pull-Up 50 and BTC Ballers 150, with Coach T's numbers. Coach T ruled the same night: Pull-Up 50 goes baseline, wing, free throw line, wing, baseline and shows both ways with no left or right. BTC Ballers 150 is named with the logo and an orange 150, and part 5 is a reverse pivot.
+- Every workout is animated on the court the plays use: one rep at a time, in order, with the part being shown outlined in the list. Motion turned off holds it still. With rebounder says it is still being drawn up.
+- One tap adds the makes as ordinary entries in the shot record. Daily makes, the goal, career, shot mix, the calendar, Road to Threes and badges all read that record, so they update on their own.
+- A part of a workout adds only the makes typed in. "Already tracked" counts the workout and adds nothing. Undo uses correction entries.
+- A finished workout has a permanent id and its entries are named from it. A double tap or a backup loaded twice is one workout.
+- The check-in opens after every recorded workout. The makes are saved first. Its Cancel button reads "Not now" there. When it closes the page returns to a summary built from the saved record.
+- Two new badges, one per workout, six levels each: 5, 10, 20, 50, 100, 150 full completions. Half volume and parts do not count. The badge count is now 47, so two badge-count lines in the browser tests were changed in the open.
+- The shot record gained an optional `workouts` list. A record with no workouts is saved exactly as before.
+- Not done: the two rebounder workouts, three-point versions (only the rebounder workouts have them).
+
 ## 2026-12-01: earned badges look earned and carry the athlete's mark (build 1 of 3)
 
 Not committed by Claude. Built on top of `54f08da`. Files: `src/components/BadgeIcon.tsx`, `src/lib/useNickname.ts`, `src/components/TrophyCase.tsx`, `src/components/PlayerCard.tsx`, `src/components/PlayerHub.tsx`, `e2e/player.e2e.ts`.

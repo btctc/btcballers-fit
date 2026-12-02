@@ -330,4 +330,75 @@ test.describe("Shot tracker", () => {
     await expect(page.getByTestId("shots-card").getByTestId("shots-badges")).toBeVisible();
     await expect(page.getByTestId("shots-badges")).toHaveAccessibleName(/^\d+ shooting badges earned/);
   });
+  test("a shooting workout: one tap adds its makes, the check-in opens, a double tap is one workout, and Undo takes it back", async ({ page }) => {
+    await fresh(page, "/shots");
+    const saved = () => page.evaluate(() => JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "") ?? "{}"));
+    await expect(page.getByTestId("workouts")).toContainText("Suggested shooting workouts");
+    await page.getByTestId("workout-card-btc-150").click();
+    const open = page.getByTestId("workout-open");
+    await expect(open).toContainText("Free throws");
+    // the workout is shown moving on the court, one rep after another, and the name is the logo and 150
+    await expect(open.getByRole("heading", { level: 2 }).getByAltText("BTC Ballers")).toBeVisible();
+    const court = open.getByTestId("workout-court");
+    await expect(court).toHaveAttribute("data-rep", "0");
+    await expect(court).not.toHaveAttribute("data-rep", "0", { timeout: 8000 });
+    const go = page.getByTestId("workout-complete");
+    await expect(go).toHaveText("Complete Workout · +150 Makes");
+    // half volume is offered, and says its own number
+    await open.getByRole("button", { name: /Half/ }).click();
+    await expect(go).toHaveText("Complete Workout · +75 Makes");
+    await open.getByRole("button", { name: /Full/ }).click();
+    await go.dblclick();
+    const done = page.getByTestId("workout-done");
+    await expect(done).toContainText("BTC Ballers 150 completed.");
+    await expect(done).toContainText("150 makes added to your record.");
+    let s = await saved();
+    expect(s.workouts).toHaveLength(1);
+    expect(s.entries.reduce((n: number, e: { n: number }) => n + e.n, 0)).toBe(150);
+    expect(Object.fromEntries(s.entries.map((e: { cat: string; n: number }) => [e.cat, e.n]))).toEqual({ rim: 20, floater: 20, mid: 90, ft: 20 });
+    // the check-in opens right away, and closing it loses nothing
+    await expect(page.getByRole("radiogroup", { name: "How I feel" })).toBeVisible();
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await expect(done).toBeInViewport();
+    await page.reload();
+    expect((await saved()).workouts).toHaveLength(1);
+    await expect(page.getByTestId("workout-card-btc-150")).toContainText("Completed 1 time");
+    // doing it again a minute later is asked about once
+    await page.getByTestId("workout-card-btc-150").click();
+    await go.click();
+    await expect(go).toHaveText("Yes, I did it again · +150 Makes");
+    expect((await saved()).workouts).toHaveLength(1);
+    await go.click();
+    await expect(done).toContainText("150 makes added to your record.");
+    expect((await saved()).workouts).toHaveLength(2);
+    // Undo takes the second one back with correction entries
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await page.getByTestId("workout-undo").click();
+    await expect(done).toContainText("BTC Ballers 150 taken back.");
+    s = await saved();
+    expect(s.entries.reduce((n: number, e: { n: number }) => n + e.n, 0)).toBe(150);
+    expect(s.workouts.filter((x: { undone?: boolean }) => !x.undone)).toHaveLength(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("part of a workout adds only what was made and is not a completion. Already tracked adds nothing", async ({ page }) => {
+    await fresh(page, "/shots");
+    const saved = () => page.evaluate(() => JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "") ?? "{}"));
+    await page.getByTestId("workout-card-pull-up-50").click();
+    await page.getByRole("button", { name: "Completed part of the workout?" }).click();
+    await page.getByLabel("Mid-range made, of 50").fill("30");
+    await page.getByRole("button", { name: "Add these makes" }).click();
+    const done = page.getByTestId("workout-done");
+    await expect(done).toContainText("Part of Pull-Up 50.");
+    await expect(done).toContainText("30 makes added to your record.");
+    await page.getByRole("button", { name: "Not now", exact: true }).click();
+    await done.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(page.getByTestId("workout-card-pull-up-50")).not.toContainText("Completed");
+    await page.getByTestId("workout-card-pull-up-50").click();
+    await page.getByTestId("workout-mark").click();
+    await expect(done).toContainText("No makes were added");
+    const s = await saved();
+    expect(s.entries.reduce((n: number, e: { n: number }) => n + e.n, 0)).toBe(30);
+    expect(s.workouts.map((x: { kind: string }) => x.kind)).toEqual(["partial", "marked"]);
+  });
 });

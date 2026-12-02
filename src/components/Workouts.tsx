@@ -1,0 +1,386 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useMemo, useState } from "react";
+import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import SessionDone, { DonePanel } from "@/components/SessionDone";
+import { achievements } from "@/lib/achievements";
+import { at, lerp, type Point } from "@/lib/courtMath";
+import { loadProgress } from "@/lib/backup";
+import { career, dayTotal, makesOn, roadTo3, SHOT_CATS, threesUnlocked, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
+import { completeWorkout, JUST_NOW_MS, lastDone, makesOf, markWorkout, newDoneId, partialWorkout, RIM, saveWorkout, sum, timesDone, totalOf, undoWorkout, WORKOUTS, type Clip, type Mode, type Volume, type Workout } from "@/lib/workouts";
+
+// Suggested shooting workouts, inside Shots (Coach T, 2026-12-01).
+//
+// The athlete picks one, reads it, puts the phone down and shoots. When they come back there is
+// one button. It adds the workout's makes to the same record Quick Track uses. Nothing here has
+// to be started, stepped through or timed.
+
+const n = (x: number) => x.toLocaleString("en-US");
+const CLIP_MS = 2600; // one rep
+const HOLD_MS = 500; // a beat on the made shot before the next rep
+const FLIGHT = 0.22; // share of a rep the shot is in the air
+
+// Where the ball is during one rep: with the shooter, out in front on a pass to yourself, or on
+// its way to the rim.
+function ballAt(c: Clip, t: number): Point {
+  if (t >= c.shot) return lerp(at(c.path, c.shot), RIM, Math.min(1, (t - c.shot) / FLIGHT));
+  const toss = c.toss;
+  if (toss && t >= toss.at && t < toss.catch) return t >= toss.land ? toss.to : lerp(at(c.path, toss.at), toss.to, (t - toss.at) / (toss.land - toss.at));
+  const p = at(c.path, t);
+  return [p[0] + BALL_OFFSET[0], p[1] + BALL_OFFSET[1]];
+}
+
+// The workout on the court, moving: one rep at a time, in the order the workout is shot. The
+// shooter wears the number of the part being shown, and every part's spot stays marked. Drawn on
+// the same court and with the same player, ball and path the plays use. With motion turned off
+// it holds still on the first rep.
+function WorkoutCourt({ w, small = false, onPart }: { w: Workout; small?: boolean; onPart?: (i: number) => void }) {
+  const [refs] = useState(makeStageRefs);
+  const reps = useMemo(() => w.stages.flatMap((s, part) => s.clips.map((clip) => ({ part, clip }))), [w]);
+  const [k, setK] = useState(0);
+  const rep = reps[k % reps.length];
+  const play = useMemo(() => ({ actors: [{ id: String(rep.part + 1), team: "offense" as const, path: rep.clip.path }], ball: [{ until: 1, actor: String(rep.part + 1) }] }), [rep]);
+  const routes = useMemo(() => sampleRoutes(play.actors), [play]);
+
+  useEffect(() => {
+    onPart?.(rep.part);
+  }, [rep.part, onPart]);
+
+  useEffect(() => {
+    const svg = refs.svg;
+    if (!svg) return;
+    const paint = (t: number) => {
+      paintPlay(play, refs, routes, t);
+      const b = ballAt(rep.clip, t);
+      refs.ball?.setAttribute("transform", `translate(${b[0].toFixed(1)},${b[1].toFixed(1)})`);
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return paint(0);
+    let frame = 0;
+    let last = 0;
+    let clock = 0;
+    let visible = false;
+    const tick = (now: number) => {
+      if (last) clock += Math.min(now - last, 50);
+      last = now;
+      paint(Math.min(1, clock / CLIP_MS));
+      if (clock >= CLIP_MS + HOLD_MS) return setK((n) => (n + 1) % reps.length);
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      if (frame || !visible || document.hidden) return;
+      last = 0;
+      frame = requestAnimationFrame(tick);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+    const inView = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+      else stop();
+    });
+    inView.observe(svg);
+    document.addEventListener("visibilitychange", onVisibility);
+    paint(0);
+    return () => {
+      stop();
+      inView.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [play, routes, refs, rep, reps.length]);
+
+  return (
+    <div data-testid="workout-court" data-part={rep.part + 1} data-rep={k}>
+      <CourtStage
+        play={play}
+        refs={refs}
+        label={`${w.name}: ${w.stages.map((s, i) => `${i + 1}, ${s.name}`).join(". ")}.`}
+        under={
+          <g>
+            {w.stages.map((s, i) => (
+              <g key={s.id} opacity={i === rep.part ? 0 : 0.55}>
+                <circle cx={s.spot[0]} cy={s.spot[1]} r={small ? 17 : 12} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
+                <text x={s.spot[0]} y={s.spot[1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 14} fontWeight="800" fill="#FFFFFF">
+                  {i + 1}
+                </text>
+              </g>
+            ))}
+          </g>
+        }
+      />
+    </div>
+  );
+}
+
+// A workout's name. BTC Ballers 150 is drawn as the logo and an orange 150 (Coach T, 2026-12-01).
+function WorkoutName({ w, big = false }: { w: Workout; big?: boolean }) {
+  if (!w.logo) return <>{w.name}</>;
+  return (
+    <span className="inline-flex items-center gap-2 align-middle">
+      <Image src="/logo.png" alt="BTC Ballers" width={140} height={56} className={`h-auto ${big ? "w-28 sm:w-36" : "w-24"}`} />
+      <span className="text-btc-orange">{w.logo}</span>
+    </span>
+  );
+}
+
+type Result = { id: string; w: Workout; vol: Volume; kind: "full" | "partial" | "marked"; makes: number; day: string; fresh: string[]; undone?: boolean };
+
+export default function Workouts({ store, day, onRecorded, summaryRef }: { store: ShotStore; day: string; onRecorded: () => void; summaryRef: React.RefObject<HTMLDivElement | null> }) {
+  const [mode, setMode] = useState<Mode>("solo");
+  const [vol, setVol] = useState<Volume>("full");
+  const [openId, setOpenId] = useState<string | null>(null);
+  // One id per time the workout screen is opened. Every tap on that screen saves under the same
+  // id, so a double tap can only ever save one workout.
+  const [doneId, setDoneId] = useState("");
+  const [armed, setArmed] = useState(false);
+  const [part, setPart] = useState<Partial<Record<ShotCat, string>> | null>(null);
+  const [result, setResult] = useState<Result | null>(null);
+  const [note, setNote] = useState("");
+  const [showing, setShowing] = useState(0); // the part the court is showing right now
+  const list = useMemo(() => WORKOUTS.filter((w) => w.mode === mode), [mode]);
+  const w = WORKOUTS.find((x) => x.id === openId) ?? null;
+
+  const open = (id: string) => {
+    setOpenId(id);
+    setDoneId(newDoneId(Date.now()));
+    setArmed(false);
+    setPart(null);
+    setNote("");
+    setResult(null);
+  };
+  const close = () => {
+    setOpenId(null);
+    setPart(null);
+    setNote("");
+  };
+
+  const record = (kind: Result["kind"], change: (now: ShotStore) => ShotStore) => {
+    if (!w || !doneId) return;
+    const before = new Set(achievements(loadProgress()).filter((a) => a.earned).map((a) => `${a.id}:${a.level ?? 0}`));
+    const saved = saveWorkout(change, doneId);
+    if (!saved.ok) {
+      setNote(kind === "partial" ? "Nothing was added. Type the makes you finished." : "This did not save. Private browsing turns saving off, or today is already full.");
+      return;
+    }
+    const mine = (saved.store.workouts ?? []).find((x) => x.id === doneId);
+    const fresh = achievements(loadProgress()).filter((a) => a.earned && !before.has(`${a.id}:${a.level ?? 0}`)).map((a) => (a.level ? `${a.name}, Level ${a.level}` : a.name));
+    setResult({ id: doneId, w, vol, kind, makes: mine?.makes ?? 0, day, fresh });
+    setOpenId(null);
+    setPart(null);
+    setNote("");
+    onRecorded();
+  };
+  const complete = () => {
+    if (!w) return;
+    const now = Date.now();
+    const last = lastDone(store, w.id, vol);
+    // the same workout finished a few minutes ago is asked about once, so a stray tap after a
+    // refresh is not a second workout, and a real second workout is one more tap
+    if (last && now - last.at < JUST_NOW_MS && !armed) return setArmed(true);
+    record("full", (s) => completeWorkout(s, w, vol, doneId, day, now));
+  };
+  const undo = () => {
+    if (!result || result.undone) return;
+    const done = saveWorkout((s) => undoWorkout(s, result.id, Date.now()), result.id);
+    if (done.store.workouts?.find((x) => x.id === result.id)?.undone) setResult({ ...result, undone: true });
+  };
+
+  const pill = (on: boolean) => `min-h-[2.75rem] border px-4 text-base font-semibold transition-colors duration-150 ${on ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]" : "border-white/25 hover:border-[var(--accent)] hover:text-[var(--accent)]"}`;
+  const plain = "min-h-[2.75rem] border border-white/25 px-4 text-base font-semibold transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)]";
+
+  // ---- after a workout is saved: what it added, from the saved record ----
+  if (result) {
+    const made = makesOn(store, result.day);
+    const road = roadTo3(store);
+    return (
+      <section ref={summaryRef} className="mt-4 scroll-mt-14 border-2 border-[var(--accent)] bg-btc-black p-4 text-center" data-testid="workout-done" aria-live="polite">
+        <SessionDone
+          label="Shooting workout"
+          title={result.undone ? `${result.w.name} taken back.` : result.kind === "partial" ? `Part of ${result.w.name}.` : `${result.w.name} completed.`}
+          note={
+            result.undone
+              ? "The makes it added are off your record."
+              : result.kind === "marked"
+                ? "Counted as completed. No makes were added, because you had already tracked them."
+                : `${n(result.makes)} makes added to your record.${result.kind === "partial" ? " A part of a workout does not count as a completed workout." : result.vol === "half" ? " Half volume adds the makes. Only full volume counts toward the workout's badge." : ""}`
+          }
+          tiles={[
+            { k: "This day", v: n(dayTotal(made)) },
+            { k: "To goal", v: n(Math.max(0, store.goal - dayTotal(made))) },
+            { k: "Career", v: n(career(store).total) },
+          ]}
+          actions={
+            <>
+              {result.undone ? null : (
+                <button type="button" onClick={undo} className={plain} data-testid="workout-undo">
+                  Undo
+                </button>
+              )}
+              <button type="button" onClick={() => setResult(null)} className={pill(true)}>
+                Done
+              </button>
+            </>
+          }
+        >
+          {!result.undone && result.fresh.length ? (
+            <DonePanel title="New badges">
+              <ul className="mt-2 text-base font-semibold">
+                {result.fresh.map((b) => (
+                  <li key={b}>{b}</li>
+                ))}
+              </ul>
+            </DonePanel>
+          ) : null}
+          {!result.undone && result.vol === "full" && result.kind !== "partial" ? (
+            <DonePanel title={result.w.name} right={`${n(timesDone(store, result.w.id))} completed`} />
+          ) : null}
+          <DonePanel title="Road to threes" right={threesUnlocked(store) ? "Unlocked" : `${n(Math.min(road, UNLOCK_AT))} / ${n(UNLOCK_AT)}`} />
+        </SessionDone>
+      </section>
+    );
+  }
+
+  // ---- one workout, open: read it, put the phone down, come back and tap once ----
+  if (w) {
+    const by = makesOf(w, vol);
+    const total = totalOf(w, vol);
+    return (
+      <section className="mt-4 scroll-mt-14 border-2 border-[var(--accent)] bg-btc-black p-4" data-testid="workout-open" aria-labelledby="workout-name">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="label text-[var(--accent)]">{w.mode === "solo" ? "Solo workout" : "With a rebounder"}</div>
+            <h2 id="workout-name" className="display text-3xl sm:text-4xl">
+              <WorkoutName w={w} big />
+            </h2>
+          </div>
+          <button type="button" onClick={close} className={plain}>
+            Back
+          </button>
+        </div>
+        <p className="mt-2 text-base text-btc-white/85">{w.intro}</p>
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="How much">
+          {(["full", "half"] as const).map((v) => (
+            <button key={v} type="button" aria-pressed={vol === v} onClick={() => { setVol(v); setArmed(false); setPart(null); }} className={pill(vol === v)}>
+              {v === "full" ? "Full" : "Half"} · {n(totalOf(w, v))} makes
+            </button>
+          ))}
+        </div>
+        <div className="mt-3 grid gap-4 md:grid-cols-2">
+          <div className="mx-auto w-full max-w-md">
+            <WorkoutCourt w={w} onPart={setShowing} />
+          </div>
+          <ol className="grid content-start gap-2">
+            {w.stages.map((s, i) => (
+              <li key={s.id} className={`flex items-start gap-3 border p-3 transition-colors duration-200 ${i === showing ? "border-[var(--accent)]" : "border-white/15"}`} aria-current={i === showing ? "step" : undefined}>
+                <span className="mono flex h-8 w-8 shrink-0 items-center justify-center bg-[var(--accent)] text-base font-bold text-[var(--accent-ink)]">{i + 1}</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="text-base font-semibold">{s.name}</h3>
+                    <span className="mono shrink-0 text-lg">{n(s[vol])} makes</span>
+                  </div>
+                  <p className="text-sm text-btc-white/80">{vol === "half" && s.sayHalf ? s.sayHalf : s.say}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <p className="mt-3 text-sm text-btc-white/75">
+          This adds to your record: {SHOT_CATS.filter((c) => by[c.id]).map((c) => `${n(by[c.id])} ${c.short.toLowerCase()}`).join(", ")}.
+        </p>
+
+        <button type="button" onClick={complete} className="mt-3 min-h-[4rem] w-full bg-[var(--accent)] px-4 text-xl font-bold text-[var(--accent-ink)] transition-opacity duration-150 hover:opacity-85" data-testid="workout-complete">
+          {armed ? `Yes, I did it again · +${n(total)} Makes` : `Complete Workout · +${n(total)} Makes`}
+        </button>
+        {armed ? <p className="mt-1 text-sm text-btc-white/85">You finished this one a few minutes ago. Tap again only if you did the whole workout a second time.</p> : null}
+        <p className="mt-2 min-h-[1.25rem] text-base font-semibold text-amber-300" role="status">
+          {note}
+        </p>
+
+        {part ? (
+          <form
+            className="mt-1 border border-white/15 p-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const made = Object.fromEntries(SHOT_CATS.map((c) => [c.id, Number(part[c.id] ?? 0)])) as Record<ShotCat, number>;
+              record("partial", (s) => partialWorkout(s, w, vol, made, doneId, day, Date.now()));
+            }}
+            data-testid="workout-part"
+          >
+            <h3 className="text-base font-semibold">How many did you make?</h3>
+            <p className="text-sm text-btc-white/75">Only the makes you finished. They go on your record. A part of a workout is not counted as a completed workout.</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {SHOT_CATS.filter((c) => by[c.id]).map((c) => (
+                <label key={c.id} className="flex items-center justify-between gap-3 text-base">
+                  <span>
+                    {c.short} <span className="text-btc-white/65">of {n(by[c.id])}</span>
+                  </span>
+                  <input type="number" inputMode="numeric" min={0} max={by[c.id]} value={part[c.id] ?? ""} onChange={(e) => setPart({ ...part, [c.id]: e.target.value })} className="mono h-11 w-24 border border-white/25 bg-btc-black px-2 text-right text-lg text-btc-white" aria-label={`${c.label} made, of ${by[c.id]}`} />
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="submit" className={pill(true)} disabled={!sum(Object.fromEntries(SHOT_CATS.map((c) => [c.id, Math.max(0, Math.floor(Number(part[c.id] ?? 0)))])))}>
+                Add these makes
+              </button>
+              <button type="button" onClick={() => setPart(null)} className={plain}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="mt-1 flex flex-col items-start gap-1">
+            <button type="button" onClick={() => setPart({})} className="min-h-[2.75rem] text-left text-base text-btc-white/85 underline underline-offset-4 hover:text-[var(--accent)]">
+              Completed part of the workout?
+            </button>
+            <button type="button" onClick={() => record("marked", (s) => markWorkout(s, w, vol, doneId, day, Date.now()))} className="min-h-[2.75rem] text-left text-base text-btc-white/85 underline underline-offset-4 hover:text-[var(--accent)]" data-testid="workout-mark">
+              Already tracked these makes? Mark it complete without adding them.
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
+
+  // ---- the cards ----
+  return (
+    <section className="mt-4 border border-white/15 bg-btc-black p-4" data-testid="workouts" aria-labelledby="workouts-title">
+      <h2 id="workouts-title" className="display text-2xl sm:text-3xl">
+        Suggested shooting workouts
+      </h2>
+      <p className="mt-1 text-sm text-btc-white/80">Pick one, read it, then put the phone down and shoot. One tap when you are done adds the makes.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Who is shooting">
+        <button type="button" aria-pressed={mode === "solo"} onClick={() => setMode("solo")} className={pill(mode === "solo")}>
+          Solo
+        </button>
+        <button type="button" aria-pressed={mode === "rebounder"} onClick={() => setMode("rebounder")} className={pill(mode === "rebounder")}>
+          With rebounder
+        </button>
+      </div>
+      {list.length ? (
+        <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          {list.map((x) => (
+            <li key={x.id}>
+              <button type="button" onClick={() => open(x.id)} className="flex h-full w-full items-center gap-3 border border-white/20 p-3 text-left transition-colors duration-150 hover:border-[var(--accent)]" data-testid={`workout-card-${x.id}`}>
+                <span className="block w-24 shrink-0 sm:w-28" aria-hidden="true">
+                  <WorkoutCourt w={x} small />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="display block text-2xl leading-tight"><WorkoutName w={x} /></span>
+                  <span className="mono block text-lg text-[var(--accent)]">{n(totalOf(x, "full"))} makes</span>
+                  <span className="block text-sm text-btc-white/85">{x.focus}</span>
+                  <span className="block text-sm text-btc-white/65">You need: {x.gear.toLowerCase()}</span>
+                  {timesDone(store, x.id) ? <span className="mt-1 block text-sm text-btc-white/85">Completed {n(timesDone(store, x.id))} {timesDone(store, x.id) === 1 ? "time" : "times"}</span> : null}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 border border-white/15 p-3 text-base text-btc-white/80">Coach T is still drawing these up. They will show here when they are ready.</p>
+      )}
+    </section>
+  );
+}

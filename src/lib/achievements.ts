@@ -21,6 +21,7 @@ import type { Progress } from "@/lib/backup";
 import { isLearned, MASTERED_BOX } from "@/lib/mastery";
 import { career, dayKey, longestStreak, roadTo3, shiftDay, totalsByDay, dayTotal, UNLOCK_AT, UNLOCK_CATS, type DayMakes } from "@/lib/shots";
 import { counts, succeeded, type ReadRecord } from "@/lib/training";
+import { completions } from "@/lib/workouts";
 
 export type Group = "Shooting" | "Consistency" | "Knowledge" | "Reads";
 export const GROUPS: Group[] = ["Shooting", "Consistency", "Knowledge", "Reads"];
@@ -31,22 +32,29 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 // The shape of a badge says which family it belongs to, so it never depends on color alone.
 export type Family = "medal" | "shield" | "hex" | "diamond" | "medallion" | "crest";
 export const FAMILY_OF: Record<Group, Family> = { Shooting: "medal", Consistency: "diamond", Knowledge: "shield", Reads: "hex" };
-export type Icon = "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
+export type Icon = "workout" | "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
 // on: which number from the athlete's record the badge counts. Badges that count the same number
 // make a ladder (1,000 Makes, 2,500 Makes, ...), so an earned badge can point at the next one up.
 // earnedOn: the day it was earned, "2026-12-01", when the record itself can say. See earnedDay.
-export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon; on: Measure; earnedOn?: string };
+// level and levels are only on a badge that levels up (a shooting workout): which level it is at
+// now, 0 before the first one, and how many levels there are.
+export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon; on: Measure; earnedOn?: string; level?: number; levels?: number };
 
 // The IQ Game ladder, bottom to top. Three stars on a level is a clean run.
 export const LADDER = ["rookie", "sixth-man", "starter", "captain", "all-star", "coach"] as const;
 export const BIG_DAY = 250; // makes in one day. Well past the 150 starting daily goal, so it is a real big day.
 
-type Def = { id: string; name: string; group: Group; how: string; target: number; on: Measure; tier: Tier; icon: Icon };
+type Def = { id: string; name: string; group: Group; how: string; target: number; on: Measure; tier: Tier; icon: Icon; workout?: string };
+// Coach T, 2026-12-01: a shooting workout has one badge, and it levels up with the number of
+// times the whole workout has been completed at full volume.
+export const WORKOUT_LEVELS = [5, 10, 20, 50, 100, 150];
+const LEVEL_TIER: Tier[] = [1, 1, 2, 3, 4, 5, 5]; // by level, 0 to 6
 type Facts = {
   total: number; ft: number; mid: number; finish: number; road: number; floater: number; three: number; streak: number; days: number;
   bigDays: number; bestDay: number;
   learned: number; mastered: number; cleared: number; perfect: number;
   film: number; court: number; labsSolved: number;
+  pullUp50: number; btc150: number;
 };
 
 export type Measure = keyof Facts;
@@ -63,6 +71,7 @@ export function factsFrom(p: Progress): Facts {
     cleared: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 2).length, perfect: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 3).length,
     film: right.filter((r) => r.game === "film").length, court: right.filter((r) => r.game !== "iq").length,
     labsSolved: Object.values(p.labs).reduce((n, list) => n + list.length, 0),
+    pullUp50: completions(p.shots, "pull-up-50").length, btc150: completions(p.shots, "btc-150").length,
   };
 }
 
@@ -100,6 +109,9 @@ export const DEFS: Def[] = [
   { id: "three-500", name: "500 Threes", group: "Shooting", how: "Make 500 three-pointers.", target: 500, on: "three", tier: 2, icon: "arc" },
   { id: "three-2-5k", name: "2,500 Threes", group: "Shooting", how: "Make 2,500 three-pointers.", target: 2500, on: "three", tier: 3, icon: "arc" },
   { id: "three-10k", name: "10,000 Threes", group: "Shooting", how: "Make 10,000 three-pointers.", target: 10_000, on: "three", tier: 5, icon: "arc" },
+  // shooting workouts: one badge each, six levels. The target here is the first level.
+  { id: "wk-pull-up-50", name: "Pull-Up 50", group: "Shooting", how: "Complete the Pull-Up 50 workout.", target: WORKOUT_LEVELS[0], on: "pullUp50", tier: 1, icon: "workout", workout: "pull-up-50" },
+  { id: "wk-btc-150", name: "BTC Ballers 150", group: "Shooting", how: "Complete the BTC Ballers 150 workout.", target: WORKOUT_LEVELS[0], on: "btc150", tier: 1, icon: "workout", workout: "btc-150" },
   // ---- Consistency ----
   // Coach T, 2026-11-30: a days in a row badge. The longest run ever counts.
   { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, on: "streak", tier: 1, icon: "standard" },
@@ -186,6 +198,14 @@ export function achievements(p: Progress): Achievement[] {
   const f = factsFrom(p);
   const dayOf = earnedDay(p);
   return DEFS.map((d) => {
+    if (d.workout) {
+      const done = completions(p.shots, d.workout);
+      const level = WORKOUT_LEVELS.filter((n) => done.length >= n).length;
+      const target = WORKOUT_LEVELS[Math.min(level, WORKOUT_LEVELS.length - 1)]; // the next level, or the top one
+      const reached = level ? done[WORKOUT_LEVELS[level - 1] - 1]?.day : undefined; // the day of the workout that got there
+      const how = level >= WORKOUT_LEVELS.length ? `${d.name} completed ${WORKOUT_LEVELS[level - 1]} times. Top level.` : `Complete ${d.name} at full volume ${target} times${level ? ` for Level ${level + 1}` : ""}.`;
+      return { id: d.id, name: d.name, group: d.group, how, target, have: Math.min(target, done.length), earned: level > 0, tier: LEVEL_TIER[level], icon: d.icon, on: d.on, level, levels: WORKOUT_LEVELS.length, ...(reached ? { earnedOn: reached } : {}) };
+    }
     const have = Math.max(0, Math.min(d.target, f[d.on]));
     const earned = have >= d.target;
     const earnedOn = earned ? dayOf(d.on, d.target) : undefined;
