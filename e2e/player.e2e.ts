@@ -268,6 +268,23 @@ test.describe("My Player", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 
+  test("an earned badge carries the athlete's jersey number, and a locked one does not", async ({ page }) => {
+    await fresh(page, "/progress");
+    await page.goto("/player?setup=1");
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByLabel("Jersey number").fill("7");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.evaluate(() => {
+      const key = Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "btc-shots-v1";
+      window.localStorage.setItem(key, JSON.stringify({ v: 2, goal: 150, checkins: {}, entries: [{ id: "t1", day: "2026-11-02", cat: "ft", n: 20, at: 1 }] }));
+    });
+    await page.goto("/progress");
+    const earned = page.locator('[data-testid="trophy-case"] li[data-earned="yes"]');
+    await expect(earned).toHaveCount(1);
+    await expect(earned.getByTestId("badge-number")).toHaveText("7");
+    await expect(page.locator('[data-testid="trophy-case"] li[data-earned="no"]').getByTestId("badge-number")).toHaveCount(0);
+  });
+
   test("in a browser, a brand new person is told to install first on whatever page they land", async ({ page }) => {
     await fresh(page, "/playbook", {}, { welcome: true });
     const panel = page.getByTestId("install-first");

@@ -28,7 +28,7 @@ export default function PlayerCard({ me, title, badges, of, logo, featured = [],
             <ul className={`flex gap-1.5 ${compact ? "mt-1" : "mt-2"}`} aria-label="Featured badges" data-testid="card-badges">
               {featured.slice(0, 3).map((a) => (
                 <li key={a.id} title={a.name}>
-                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="featured" label={a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : ""} simple={compact} className={compact ? "h-8 w-8 sm:h-10 sm:w-10" : "h-11 w-11 sm:h-14 sm:w-14"} />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="featured" label={a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : ""} simple={compact} mark={{ number: me.number, color: look.c1 }} className={compact ? "h-8 w-8 sm:h-10 sm:w-10" : "h-11 w-11 sm:h-14 sm:w-14"} />
                   <span className="sr-only">{a.name}</span>
                 </li>
               ))}

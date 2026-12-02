@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { Family, Icon, Tier } from "@/lib/achievements";
+import { contrast } from "@/lib/colors";
 
 // The BTC Ballers IQ badge renderer. One component draws every badge from five separate parts:
 //   family  the outside shape (medal, shield, hex, diamond, medallion, crest)
@@ -7,6 +8,10 @@ import type { Family, Icon, Tier } from "@/lib/achievements";
 //   tier    the metal, and how much detail the badge carries (bronze to diamond)
 //   state   locked, progress, earned or featured
 //   share   how far along, 0 to 1, drawn on the edge while it is in progress
+// Coach T, 2026-12-01: an earned badge has to look earned. It gets a solid metal picture with a
+// shadow under it, a shine across the top and a glow in its metal. `mark` makes it the athlete's
+// own: the face glows in their jersey color and their number is stamped on a plate at the bottom.
+// A locked badge gets none of that.
 // STATUS: concept artwork for Coach T's review (2026-11-30). Not final production art.
 // These are our own drawings. No league, team or brand artwork.
 export type BadgeState = "locked" | "progress" | "earned" | "featured";
@@ -48,8 +53,8 @@ const STUDS: Record<Family, [number, number][]> = {
 };
 const scaled = (k: number) => `translate(60 60) scale(${k}) translate(-60 -60)`;
 
-function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: number }) {
-  const s = { fill: "none", stroke: "currentColor", strokeWidth: weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+function Glyph({ icon, label, weight, paint = "currentColor" }: { icon: Icon; label: string; weight: number; paint?: string }) {
+  const s = { fill: "none", stroke: paint, strokeWidth: weight, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   switch (icon) {
     case "ball":
       return (
@@ -65,12 +70,12 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
         <g {...s}>
           <rect x="30" y="34" width="40" height="36" rx="3" />
           <path d="M30 44h40M39 28v10M61 28v10" />
-          <text x="50" y="64" textAnchor="middle" fontSize="15" fontWeight="800" fill="currentColor" stroke="none">{label || "10"}</text>
+          <text x="50" y="64" textAnchor="middle" fontSize="15" fontWeight="800" fill={paint} stroke="none">{label || "10"}</text>
         </g>
       );
     case "stack":
       return (
-        <text x="50" y="58" textAnchor="middle" fontSize={label.length > 3 ? 19 : 24} fontWeight="800" fill="currentColor">
+        <text x="50" y="58" textAnchor="middle" fontSize={label.length > 3 ? 19 : 24} fontWeight="800" fill={paint}>
           {label}
         </text>
       );
@@ -78,14 +83,14 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
       return (
         <g {...s}>
           <path d="M34 70V46h32v24M34 46a16 16 0 0 1 32 0" />
-          <circle cx="50" cy="60" r="3" fill="currentColor" />
+          <circle cx="50" cy="60" r="3" fill={paint} />
         </g>
       );
     case "elbow": // a pull-up from the elbow
       return (
         <g {...s}>
           <path d="M36 72V50h28v22" />
-          <circle cx="36" cy="50" r="4" fill="currentColor" />
+          <circle cx="36" cy="50" r="4" fill={paint} />
           <path d="M36 44c4-14 18-18 26-12M58 28l5 4-5 4" />
         </g>
       );
@@ -102,7 +107,7 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
         <g {...s}>
           <path d="M28 70V56a22 22 0 0 1 44 0v14" />
           <circle cx="50" cy="68" r="3" />
-          <text x="50" y="58" textAnchor="middle" fontSize="16" fontWeight="800" fill="currentColor" stroke="none">3</text>
+          <text x="50" y="58" textAnchor="middle" fontSize="16" fontWeight="800" fill={paint} stroke="none">3</text>
         </g>
       );
     case "book":
@@ -126,19 +131,19 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
     case "ladder":
       return <path {...s} d="M40 26v48M60 26v48M40 36h20M40 48h20M40 60h20" />;
     case "star":
-      return <path {...s} fill="currentColor" d="M50 27l6.5 14 15 1.8-11 10.4 3 15L50 60.6 36.5 68.2l3-15-11-10.4 15-1.8z" />;
+      return <path {...s} fill={paint} d="M50 27l6.5 14 15 1.8-11 10.4 3 15L50 60.6 36.5 68.2l3-15-11-10.4 15-1.8z" />;
     case "film":
       return (
         <g {...s}>
           <rect x="28" y="36" width="44" height="30" rx="3" />
-          <path d="M45 44v14l12-7z" fill="currentColor" />
+          <path d="M45 44v14l12-7z" fill={paint} />
         </g>
       );
     case "eye":
       return (
         <g {...s}>
           <path d="M26 50c8-12 16-16 24-16s16 4 24 16c-8 12-16 16-24 16s-16-4-24-16z" />
-          <circle cx="50" cy="50" r="7" fill="currentColor" />
+          <circle cx="50" cy="50" r="7" fill={paint} />
         </g>
       );
     case "shield":
@@ -147,7 +152,7 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
       return (
         <g {...s}>
           <path d="M30 68c4-30 28-38 38-14" strokeDasharray="1 7" />
-          <circle cx="49" cy="33" r="5" fill="currentColor" />
+          <circle cx="49" cy="33" r="5" fill={paint} />
           <ellipse cx="68" cy="60" rx="9" ry="3" />
           <path d="M61 62l3 9M75 62l-3 9" />
         </g>
@@ -156,8 +161,8 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
       return (
         <g {...s}>
           <path d="M36 72V46h28v26M36 46a14 14 0 0 1 28 0" />
-          <circle cx="36" cy="46" r="3.5" fill="currentColor" />
-          <circle cx="64" cy="46" r="3.5" fill="currentColor" />
+          <circle cx="36" cy="46" r="3.5" fill={paint} />
+          <circle cx="64" cy="46" r="3.5" fill={paint} />
         </g>
       );
     case "general": // a court with a play drawn on it
@@ -174,7 +179,7 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
       return (
         <g {...s}>
           <path d="M27 44c8-11 15-14 23-14s15 3 23 14c-8 11-15 14-23 14s-15-3-23-14z" />
-          <circle cx="50" cy="44" r="6" fill="currentColor" />
+          <circle cx="50" cy="44" r="6" fill={paint} />
           <path d="M50 64v9M40 63l-6 8M60 63l6 8" />
         </g>
       );
@@ -196,10 +201,10 @@ function Glyph({ icon, label, weight }: { icon: Icon; label: string; weight: num
         <g {...s}>
           <circle cx="50" cy="50" r="21" />
           <path d="M50 29v42M29 50h42" />
-          <circle cx="40" cy="40" r="2.5" fill="currentColor" />
-          <circle cx="60" cy="40" r="2.5" fill="currentColor" />
-          <circle cx="40" cy="60" r="2.5" fill="currentColor" />
-          <circle cx="60" cy="60" r="2.5" fill="currentColor" />
+          <circle cx="40" cy="40" r="2.5" fill={paint} />
+          <circle cx="60" cy="40" r="2.5" fill={paint} />
+          <circle cx="40" cy="60" r="2.5" fill={paint} />
+          <circle cx="60" cy="60" r="2.5" fill={paint} />
         </g>
       );
     case "crown":
@@ -216,6 +221,7 @@ export default function BadgeIcon({
   label = "",
   banner = "",
   simple = false,
+  mark,
   className = "",
 }: {
   family: Family;
@@ -226,6 +232,7 @@ export default function BadgeIcon({
   label?: string;
   banner?: string; // a ribbon across the bottom, for signature badges only
   simple?: boolean; // the small version: the shape, the metal and the picture, nothing else
+  mark?: { number: string; color: string }; // the athlete's jersey number and color, on an earned badge
   className?: string;
 }) {
   const m = METAL[tier];
@@ -235,9 +242,25 @@ export default function BadgeIcon({
   // Codex review, 2026-11-30: every badge on the page gets its own gradient and clip ids
   const id = `bdg${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const line = on ? m.hi : "rgb(255 255 255 / 0.22)";
+  const mine = on && !simple && mark ? mark : null;
+  const plate = mine && /^\d{1,3}$/.test(mine.number) ? mine.number : "";
+  const plateW = 20 + plate.length * 7;
   return (
-    <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+    <svg viewBox="0 0 120 120" className={className} aria-hidden="true" style={on ? { filter: `drop-shadow(0 0 ${simple ? 2 : 5}px ${m.mid}99)`, overflow: "visible" } : undefined} data-mine={mine ? "yes" : undefined}>
       <defs>
+        <linearGradient id={`${id}-ink`} gradientUnits="userSpaceOnUse" x1="0" y1="24" x2="0" y2="78">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.45" stopColor={m.hi} />
+          <stop offset="1" stopColor={m.mid} />
+        </linearGradient>
+        <radialGradient id={`${id}-glow`} cx="0.5" cy="0.45" r="0.6">
+          <stop offset="0" stopColor={mine ? mine.color : m.mid} stopOpacity={mine ? 0.6 : 0.38} />
+          <stop offset="1" stopColor={mine ? mine.color : m.lo} stopOpacity="0.05" />
+        </radialGradient>
+        <linearGradient id={`${id}-shine`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.5" />
+          <stop offset="0.45" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor={m.hi} />
           <stop offset="0.5" stopColor={m.mid} />
@@ -253,6 +276,8 @@ export default function BadgeIcon({
       {state === "progress" ? <path d={d} fill="none" stroke={m.mid} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" pathLength={100} strokeDasharray={`${done} 100`} transform={scaled(0.955)} /> : null}
       {/* the black face, where the picture sits */}
       <path d={d} fill={`url(#${id}-face)`} stroke={line} strokeOpacity={on ? 0.7 : 1} strokeWidth="1" strokeLinejoin="round" transform={scaled(0.84)} />
+      {/* earned: the face lights up, in the athlete's jersey color when we know it */}
+      {on ? <path d={d} fill={`url(#${id}-glow)`} transform={scaled(0.84)} /> : null}
       {simple ? null : (
         <>
           {/* silver and up: an engraved inner line */}
@@ -285,9 +310,32 @@ export default function BadgeIcon({
       )}
       {/* featured: the BTC orange keyline */}
       {state === "featured" ? <path d={d} fill="none" stroke={ORANGE} strokeWidth="2.5" strokeLinejoin="round" transform={scaled(1.03)} /> : null}
-      <g transform="translate(10 10)" style={{ color: on ? m.ink : state === "progress" ? "rgb(255 255 255 / 0.55)" : "rgb(255 255 255 / 0.3)" }}>
-        <Glyph icon={icon} label={label} weight={simple ? 5.5 : 3.6} />
-      </g>
+      {/* earned: a shine across the top of the metal */}
+      {on ? <path d={d} fill={`url(#${id}-shine)`} style={{ mixBlendMode: "screen" }} /> : null}
+      {on ? (
+        <>
+          {/* the picture is solid metal with a shadow under it */}
+          <g transform="translate(11 11.6)" opacity="0.7">
+            <Glyph icon={icon} label={label} weight={simple ? 5.8 : 4.6} paint="#000000" />
+          </g>
+          <g transform="translate(10 10)">
+            <Glyph icon={icon} label={label} weight={simple ? 5.5 : 4.4} paint={`url(#${id}-ink)`} />
+          </g>
+        </>
+      ) : (
+        <g transform="translate(10 10)" style={{ color: state === "progress" ? "rgb(255 255 255 / 0.55)" : "rgb(255 255 255 / 0.3)" }}>
+          <Glyph icon={icon} label={label} weight={simple ? 5.5 : 3.6} />
+        </g>
+      )}
+      {/* the athlete's number, stamped on */}
+      {plate && !banner ? (
+        <g data-testid="badge-number">
+          <rect x={60 - plateW / 2} y="95" width={plateW} height="17" rx="3" fill={mine!.color} stroke="#0A0A0A" strokeWidth="1.5" />
+          <text x="60" y="107.6" textAnchor="middle" fontSize="12" fontWeight="800" fill={contrast("#0A0A0A", mine!.color) >= contrast("#FFFFFF", mine!.color) ? "#0A0A0A" : "#FFFFFF"}>
+            {plate}
+          </text>
+        </g>
+      ) : null}
       {banner && !simple ? (
         <g>
           <path d="M14 84h92l-7 9 7 9H14l7-9z" fill={on ? ORANGE : "#333"} stroke="#0A0A0A" strokeWidth="1" />

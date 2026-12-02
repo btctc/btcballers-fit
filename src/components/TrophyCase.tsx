@@ -1,6 +1,6 @@
 "use client";
 
-import { useNickname } from "@/lib/useNickname";
+import { useJerseyMark, useNickname } from "@/lib/useNickname";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
 import { FAMILY_OF, GROUPS, nextRung, nextUp, onALadder, sayDay, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
@@ -61,6 +61,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
   const wanted = (a: Achievement) => (family === "All" || a.group === family) && (show === "all" || (show === "earned") === a.earned);
   const showing = list.filter(wanted).length;
   const nickname = useNickname(); // Coach T, 2026-12-01
+  const mark = useJerseyMark(); // an earned badge carries the athlete's number and jersey color
   const earnedIds = have.map((a) => a.id).join(",");
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -142,7 +143,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
               {mine.map((a) => (
                 <li key={a.id} className={`relative flex flex-col items-center border p-3 text-center ${a.earned ? "border-btc-orange/70 bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
-                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} className={`h-20 w-20 sm:h-24 sm:w-24 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} mark={mark} className={`h-24 w-24 sm:h-28 sm:w-28 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
                   <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? <>{TIER_NAMES[a.tier]} · Earned{a.earnedOn ? <> <span className="block">{sayDay(a.earnedOn)}</span></> : null}</> : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>

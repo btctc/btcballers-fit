@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: earned badges look earned and carry the athlete's mark (build 1 of 3)
+
+Not committed by Claude. Built on top of `54f08da`. Files: `src/components/BadgeIcon.tsx`, `src/lib/useNickname.ts`, `src/components/TrophyCase.tsx`, `src/components/PlayerCard.tsx`, `src/components/PlayerHub.tsx`, `e2e/player.e2e.ts`.
+
+- Coach T asked for badges that stand out and feel earned. He showed a video game's badges as the bar. Nothing was copied from them. The art is still ours.
+- An earned badge now has a solid metal picture with a shadow, a shine across the top, a glow in its metal, a face lit in the athlete's jersey color, and their jersey number on a plate at the bottom.
+- A locked or in-progress badge is unchanged, so the difference is plain.
+- The small badges (Shots bar, the compact card) get the bolder picture and glow but no number plate. It would be too small to read.
+- Badges in the collection are one size larger.
+- No badge rules, names or thresholds changed. Still concept art until Coach T approves it.
+- Next, by Coach T's order: build 2 is the workout engine with the two Solo workouts, build 3 is the two rebounder workouts. Rulings so far: one badge per workout that levels up at 5, 10, 20, 50, 100, 150 completions. Half volume adds its makes but is not a completion. Half of Game Action 100 is five-spot 11 and jab step 4 (2 each direction). Three-point versions only after Earned the Line.
+
 ## 2026-12-01: My progress uses the athlete's nickname
 
 Not committed by Claude. Built on top of `56330b8`. Files: `src/lib/useNickname.ts` (new), `src/components/ProgressBoard.tsx`, `src/components/TrophyCase.tsx`, `e2e/player.e2e.ts`.
