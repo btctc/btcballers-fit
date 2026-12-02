@@ -2,6 +2,23 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: storage limits (Codex finding 10)
+
+Not committed by Claude. Files: `src/lib/shots.ts`, `src/lib/backup.ts`, `src/components/ProgressBackup.tsx`, `src/components/ShotTracker.tsx`, `tests/fold.test.ts` (new), `e2e/shots.e2e.ts`.
+
+**What was measured first.** Each tap is one entry of about 82 bytes. At about 19,000 entries the backup file passed the 2 MB the app would load, so it could be saved and never loaded again. At the 60,000 limit one player is 4.9 MB, about all the storage a browser gives the whole site. A merge past the limit kept the oldest entries and dropped the newest without a word (10 of 50 kept in the test).
+
+**What changed.**
+
+- **Old makes are folded.** Once a record is over 1,500 entries, entries older than 90 days become one entry per day and kind of shot, holding their sum. It happens when the record is saved. Every total, streak, badge, earned date and calendar day is worked out per day, so none of them change. A shooting workout's own entries and their corrections are never folded, so workout history and Undo are untouched. The last 90 days stay tap by tap.
+- **A folded entry carries a count and a fingerprint** of the entries it stands for. When two copies are merged, a folded day is taken whole from one copy: the same one when the fingerprints match, otherwise the copy that stands for more entries. Adding them would count every make twice.
+- **A merge that would go over a limit is refused.** Nothing on the device changes and the screen says so. It no longer cuts the list.
+- **The backup screen says what a merge decided:** old days where the two copies did not match, and check-ins left out because a day holds 6.
+- **Quick Track says so when the record is full.** It used to do nothing.
+- **The backup size the app will load went from 2 MB to 4 MB.**
+
+**Known limit, stated plainly.** If two devices each added makes to the same day, and that day was folded on one of them before they were ever merged, the fuller copy of that day is kept and the other's extra makes for that day are not added. The screen reports it. Before folding existed, that one case merged exactly.
+
 ## 2026-12-02: read badges are for life (Codex finding 8), and the screen marker (finding 9)
 
 Not committed by Claude. Files: `src/lib/training.ts`, `src/lib/backup.ts`, `src/lib/achievements.ts`, `src/lib/workouts.ts`, `src/components/MyBadges.tsx`, `tests/lifetime.test.ts` (new), `tests/workouts.test.ts`, `e2e/player.e2e.ts`.

@@ -10,12 +10,14 @@
 import { parseStore, type MasteryStore, type Summary } from "@/lib/mastery";
 import { cleanLogo, cleanLook, cleanName, cleanNumber, device, UID, type Look } from "@/lib/device";
 import { cleanFeatured } from "@/lib/featured";
-import { EMPTY_SHOTS, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
+import { dayKey, EMPTY_SHOTS, foldOld, loadShots, mergeShots, parseShots, saveShots, type ShotStore } from "@/lib/shots";
 import { CLOCK_MODES, MASTERY_KEY, MAX_READS, mergeTally, MODE_KEY, parseReads, parseTally, READS_KEY, TALLY_KEY, type ReadRecord, type Tally } from "@/lib/training";
 
 export const BACKUP_APP = "btc-ballers-playbook";
 export const BACKUP_VERSION = 1;
-export const MAX_BACKUP_BYTES = 2_000_000; // a full history is well under this
+// Measured 2026-12-02: ten years of folded makes and a full answer history is about 2 MB. This
+// leaves room above that, and is still small enough that a wrong file is turned away quickly.
+export const MAX_BACKUP_BYTES = 4_000_000;
 const QUIZ_KEY = "btc-playbook-quiz-v1";
 const LAB_KEY = /^btc-(pnr-lab|lab-[a-z0-9-]{1,40})-v1$/;
 
@@ -102,7 +104,8 @@ export function readBackup(text: string): ReadResult {
 
 // Put a backup together with what is already on the device. Nothing is thrown away: for each
 // concept the fuller record wins, answers from both are kept once each, and scores keep the best.
-export function mergeProgress(here: Progress, file: Progress): Progress {
+// `today` only decides which makes are old enough to fold before the two records are put together.
+export function mergeProgress(here: Progress, file: Progress, today: string = dayKey(new Date())): Progress {
   const concepts: Record<string, Summary> = { ...here.mastery.concepts };
   for (const [k, s] of Object.entries(file.mastery.concepts)) {
     const had = concepts[k];
@@ -124,7 +127,7 @@ export function mergeProgress(here: Progress, file: Progress): Progress {
     quiz: { stars, xp: Math.max(here.quiz.xp, file.quiz.xp), bestStreak: Math.max(here.quiz.bestStreak, file.quiz.bestStreak) },
     labs,
     clockMode: here.clockMode ?? file.clockMode,
-    shots: mergeShots(here.shots, file.shots),
+    shots: mergeShots(foldOld(here.shots, today), foldOld(file.shots, today)),
     // counted from each side's own history first, so reads this merge is about to drop are not lost from the count
     tally: mergeTally(mergeTally(here.tally ?? null, null, here.reads), mergeTally(file.tally ?? null, null, file.reads), reads),
   };

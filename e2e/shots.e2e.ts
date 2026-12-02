@@ -517,6 +517,33 @@ test.describe("Shot tracker", () => {
     await expect(page.getByTestId("checkin-full")).toContainText("This day already has 6 check-ins");
   });
 
+  test("a big record is folded when it is saved, and every number on the page stays the same", async ({ page }) => {
+    // 300 days, 12 taps a day: 3,600 entries, over the size where old days are folded
+    const entries: { id: string; day: string; cat: string; n: number; at: number }[] = [];
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const now = new Date();
+    for (let back = 299; back >= 0; back -= 1) {
+      const day = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back));
+      for (let i = 0; i < 12; i += 1) entries.push({ id: `t${back}x${i}`, day, cat: ["rim", "floater", "mid", "ft"][i % 4], n: 5 + (i % 3) * 5, at: 1_700_000_000_000 + (299 - back) * 100_000 + i });
+    }
+    const total = entries.reduce((n, e) => n + e.n, 0);
+    await fresh(page, "/shots", { "btc-shots-v1": { v: 2, goal: 150, checkins: {}, entries } });
+    const saved = () => page.evaluate(() => JSON.parse(window.localStorage.getItem(Object.keys(window.localStorage).find((k) => k.includes("btc-shots-v1")) ?? "") ?? "{}"));
+    const career = page.getByTestId("career-total");
+    await expect(career).toHaveText(total.toLocaleString("en-US"));
+    expect((await saved()).entries).toHaveLength(3600); // nothing changes just by looking
+    // one tap saves the record, and the save folds the old days
+    await page.getByRole("button", { name: "Add 5 Free throws" }).click();
+    await expect(career).toHaveText((total + 5).toLocaleString("en-US"));
+    const after = await saved();
+    expect(after.entries.length).toBeLessThan(2000);
+    expect(after.entries.reduce((n: number, e: { n: number }) => n + e.n, 0)).toBe(total + 5);
+    expect(after.entries.filter((e: { fold?: unknown }) => e.fold).length).toBeGreaterThan(700);
+    // the page reads the folded record the same way after a reload
+    await page.reload();
+    await expect(career).toHaveText((total + 5).toLocaleString("en-US"));
+  });
+
   test("the line of the day shows on Today", async ({ page }) => {
     await fresh(page, "/playbook");
     const line = page.getByTestId("daily-quote");

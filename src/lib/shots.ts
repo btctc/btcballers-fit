@@ -47,7 +47,10 @@ export type CheckIn = { f: Feel; why: string; at: number; makes: number };
 export type ShotTags = { creation?: string; movement?: string[]; moves?: string[]; hand?: "left" | "right"; workout?: string };
 // One entry. n is how many makes it adds. A correction has a minus n. tags are for the detailed
 // workout builder that comes later: a set of 25 with three moves tagged is still n = 25.
-export type ShotEntry = { id: string; day: string; cat: ShotCat; n: number; at: number; tags?: ShotTags };
+// fold: this entry stands for many older ones, folded into one (see foldOld). k is how many
+// entries it stands for and x is a fingerprint of their ids, so two copies of the same folded
+// day can be told apart from two different ones.
+export type ShotEntry = { id: string; day: string; cat: ShotCat; n: number; at: number; tags?: ShotTags; fold?: { k: number; x: number } };
 // One finished shooting workout (Coach T, 2026-12-01). It holds no makes of its own. The makes are
 // ordinary entries whose ids start with "w:" and this record's id, so every total still comes
 // from the entries and there is no second count to keep in step.
@@ -212,11 +215,15 @@ function cleanEntries(raw: unknown): ShotEntry[] {
   const seen = new Set<string>();
   for (const e of raw.slice(0, MAX_ENTRIES)) {
     if (!e || typeof e !== "object") continue;
-    const { id, day, cat, n, at } = e as Record<string, unknown>;
+    const { id, day, cat, n, at, fold } = e as Record<string, unknown>;
     if (typeof id !== "string" || !ENTRY_ID.test(id) || seen.has(id) || typeof day !== "string" || !DAY.test(day) || typeof cat !== "string" || !CAT_IDS.includes(cat)) continue;
-    if (typeof n !== "number" || !Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_DAY) continue;
+    // a folded entry is the only kind that may stand at zero, and it must be named for its own day and kind of shot
+    const f = fold && typeof fold === "object" ? (fold as Record<string, unknown>) : null;
+    const folded = id === foldId(day, cat as ShotCat) && !!f && Number.isInteger(f.k) && (f.k as number) >= 1 && (f.k as number) <= 10_000_000 && Number.isInteger(f.x) && (f.x as number) >= 0 && (f.x as number) <= 0xffffffff;
+    if (isFoldId(id) && !folded) continue;
+    if (typeof n !== "number" || !Number.isInteger(n) || (n === 0 && !folded) || Math.abs(n) > MAX_DAY) continue;
     seen.add(id);
-    out.push({ id, day, cat: cat as ShotCat, n, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0 }); // tags are added with the workout builder
+    out.push({ id, day, cat: cat as ShotCat, n, at: typeof at === "number" && Number.isFinite(at) && at >= 0 ? Math.floor(at) : 0, ...(folded ? { fold: { k: f!.k as number, x: f!.x as number } } : {}) }); // tags are added with the workout builder
   }
   return out;
 }
@@ -274,15 +281,101 @@ export function parseShots(raw: string | null): ShotStore {
   }
 }
 
+// ---- folding old entries (2026-12-02) ----
+// Every tap is its own entry, so a record only ever grows. Measured: at about 19,000 entries the
+// backup file passed the size the app will load, and well before the 60,000 limit one player
+// would fill the storage a browser gives the whole site.
+//
+// So once a record is big, entries older than FOLD_AFTER_DAYS are folded: for each day and each
+// kind of shot, the entries become one entry holding their sum. Every total, streak, badge and
+// calendar day is worked out per day, so none of them change. What goes is the tap-by-tap detail
+// of a day months ago, which nothing shows.
+//
+// Never folded: a shooting workout's own entries and their corrections ("w:" and "u:" ids).
+// Undo and the workout history read those one by one.
+export const FOLD_AFTER_DAYS = 90;
+export const FOLD_ABOVE = 1500; // a record smaller than this is left exactly as it is
+const foldId = (day: string, cat: ShotCat) => `f:${day}:${cat}`;
+const isFoldId = (id: string) => id.startsWith("f:");
+const isWorkoutId = (id: string) => id.startsWith("w:") || id.startsWith("u:");
+// a 32-bit fingerprint of one id (FNV-1a). Fingerprints add up, so a fold can absorb more later.
+function mark(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i += 1) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
+}
+type Print = { k: number; x: number; total: number };
+// what a set of plain entries for one day and kind of shot stands for
+const printOf = (list: ShotEntry[]): Print => list.reduce((p, e) => ({ k: p.k + (e.fold ? e.fold.k : 1), x: (p.x + (e.fold ? e.fold.x : mark(e.id))) >>> 0, total: p.total + e.n }), { k: 0, x: 0, total: 0 });
+
+export function foldOld(store: ShotStore, today: string): ShotStore {
+  if (!DAY.test(today) || store.entries.length <= FOLD_ABOVE) return store;
+  const cutoff = shiftDay(today, -FOLD_AFTER_DAYS);
+  const groups = new Map<string, ShotEntry[]>();
+  for (const e of store.entries) {
+    if (e.day >= cutoff || isWorkoutId(e.id)) continue;
+    const key = foldId(e.day, e.cat);
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  // nothing to gain where a day is already one entry
+  const work = [...groups].filter(([, list]) => list.length > 1 || !list[0].fold);
+  if (!work.length) return store;
+  const gone = new Set(work.flatMap(([, list]) => list.map((e) => e.id)));
+  const folded: ShotEntry[] = work.map(([id, list]) => {
+    const p = printOf(list);
+    return { id, day: list[0].day, cat: list[0].cat, n: p.total, at: Math.max(...list.map((e) => e.at)), fold: { k: p.k, x: p.x } };
+  });
+  return { ...store, entries: [...store.entries.filter((e) => !gone.has(e.id)), ...folded].sort((a, b) => a.at - b.at) };
+}
+
+// What a merge had to decide, so the screen can say it instead of doing it quietly.
+//   over       the two records together are more than one record may hold. Nothing was merged.
+//   disagreed  old, folded days where the two copies were not the same. The fuller copy was kept.
+//   checkins   check-ins left out because their day already held the most a day may hold
+export type MergeReport = { store: ShotStore; over: boolean; disagreed: number; checkins: number };
+
 // Put two records together. Each entry is kept once, by its id. Corrections are entries, so a
 // total the athlete fixed stays fixed, and loading the same backup twice changes nothing.
-export function mergeShots(here: ShotStore, file: ShotStore): ShotStore {
-  const seen = new Set(here.entries.map((e) => e.id));
-  const entries = [...here.entries, ...file.entries.filter((e) => !seen.has(e.id))].sort((a, b) => a.at - b.at).slice(0, MAX_ENTRIES);
+//
+// A folded day has no ids left to match one by one. So for a day and kind of shot that is folded
+// in either copy, one copy's entries are taken whole: the same one if their fingerprints match
+// (they are the same makes), otherwise the copy that stands for more entries, which is the fuller
+// history. Adding the two together would count every make twice.
+export function mergeShotsChecked(here: ShotStore, file: ShotStore): MergeReport {
+  const plainKey = (e: ShotEntry) => (isWorkoutId(e.id) ? "" : foldId(e.day, e.cat));
+  const foldedKeys = new Set([...here.entries, ...file.entries].filter((e) => e.fold).map((e) => e.id));
+  const by = (list: ShotEntry[]) => {
+    const m = new Map<string, ShotEntry[]>();
+    for (const e of list) if (foldedKeys.has(plainKey(e))) m.set(plainKey(e), [...(m.get(plainKey(e)) ?? []), e]);
+    return m;
+  };
+  const [mine, theirs] = [by(here.entries), by(file.entries)];
+  let disagreed = 0;
+  const whole: ShotEntry[] = [];
+  for (const key of foldedKeys) {
+    const [a, b] = [mine.get(key) ?? [], theirs.get(key) ?? []];
+    if (!a.length || !b.length) {
+      whole.push(...(a.length ? a : b));
+      continue;
+    }
+    const [pa, pb] = [printOf(a), printOf(b)];
+    if (pa.k === pb.k && pa.x === pb.x) {
+      whole.push(...a);
+      continue;
+    }
+    disagreed += 1;
+    whole.push(...(pb.k > pa.k || (pb.k === pa.k && pb.total > pa.total) ? b : a));
+  }
+  const loose = (e: ShotEntry) => !foldedKeys.has(plainKey(e));
+  const seen = new Set(here.entries.filter(loose).map((e) => e.id));
+  const entries = [...here.entries.filter(loose), ...file.entries.filter((e) => loose(e) && !seen.has(e.id)), ...whole].sort((a, b) => a.at - b.at);
   const checkins: Record<string, CheckIn[]> = { ...here.checkins };
+  let left = 0;
   for (const [day, list] of Object.entries(file.checkins)) {
     const had = new Set((checkins[day] ?? []).map((c) => c.at));
-    checkins[day] = [...(checkins[day] ?? []), ...list.filter((c) => !had.has(c.at))].sort((a, b) => a.at - b.at).slice(0, MAX_CHECKINS_A_DAY);
+    const all = [...(checkins[day] ?? []), ...list.filter((c) => !had.has(c.at))].sort((a, b) => a.at - b.at);
+    left += Math.max(0, all.length - MAX_CHECKINS_A_DAY);
+    checkins[day] = all.slice(0, MAX_CHECKINS_A_DAY);
   }
   // A finished workout is kept once, by its id. If either copy says it was taken back, it stays
   // taken back: the minus entries that undid it are in the merged list too.
@@ -291,9 +384,12 @@ export function mergeShots(here: ShotStore, file: ShotStore): ShotStore {
     const had = done.get(x.id);
     done.set(x.id, had ? (x.undone && !had.undone ? { ...had, undone: true } : had) : x);
   }
-  const workouts = [...done.values()].sort((a, b) => a.at - b.at).slice(0, MAX_WORKOUTS);
-  return withWorkouts({ v: 2, entries, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins }, workouts);
+  const workouts = [...done.values()].sort((a, b) => a.at - b.at);
+  // Too many to hold: say so and change nothing. It used to cut the list, newest makes first, without a word.
+  if (entries.length > MAX_ENTRIES || workouts.length > MAX_WORKOUTS) return { store: here, over: true, disagreed: 0, checkins: 0 };
+  return { store: withWorkouts({ v: 2, entries, goal: here.goal !== DEFAULT_GOAL ? here.goal : file.goal, checkins }, workouts), over: false, disagreed, checkins: left };
 }
+export const mergeShots = (here: ShotStore, file: ShotStore): ShotStore => mergeShotsChecked(here, file).store;
 
 // The first shot tracker saved a simpler file: days of { mid, ft, three } (or one number, which
 // meant mid-range), a goal and check-ins. This reads that file into today's record.
@@ -318,7 +414,8 @@ export const shotsRaw = (): string => device.get(SHOTS_KEY) ?? "";
 export const loadShots = (): ShotStore => parseShots(shotsRaw() || null);
 // false means the device would not save, and the screen must say so.
 export function saveShots(store: ShotStore): boolean {
-  if (!device.set(SHOTS_KEY, JSON.stringify(store))) return false;
+  // a big record has its old entries folded on the way to storage. Every total stays the same.
+  if (!device.set(SHOTS_KEY, JSON.stringify(foldOld(store, dayKey(new Date()))))) return false;
   window.dispatchEvent(new Event(CHANGED));
   return true;
 }

@@ -23,6 +23,7 @@ import {
   fromOldTracker,
   makesOn,
   MAX_CHECKINS_A_DAY,
+  MAX_ENTRIES,
   MAX_WHY,
   mergeShots,
   nextMilestone,
@@ -149,6 +150,8 @@ export default function ShotTracker() {
       added = makesOn(next, day)[cat] - makesOn(now, day)[cat];
       return next;
     });
+    // it used to do nothing and say nothing when the record could take no more
+    if (!done.changed && done.store.entries.length >= MAX_ENTRIES) return setNote("Your record is full, so this was not added. Save a backup on My progress and tell Coach T.");
     if (!done.changed || !done.saved) return;
     setLast({ day, cat, n: added });
     setNote(wasLocked && threesUnlocked(done.store) ? "Threes unlocked. 5,000 mid-range and free throw makes. You earned the line." : "");
@@ -524,7 +527,7 @@ export default function ShotTracker() {
         <div className="border border-white/15 bg-btc-black p-4">
           <h2 className="label text-[var(--accent)]">Career</h2>
           <p className="mt-1 text-lg font-semibold">
-            <span className="mono text-[var(--accent)]">{n(all.total)}</span> makes
+            <span className="mono text-[var(--accent)]" data-testid="career-total">{n(all.total)}</span> makes
             {next ? <span className="text-btc-white/70">. Next milestone: {n(next)}.</span> : null}
           </p>
           <ul className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm text-btc-white/80">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { backupFileName, hasProgress as anySaved, loadProgress, makeBackup, MAX_BACKUP_BYTES, mergeProgress, readBackup, saveProgress, whoseBackup, withoutCheckins, type Backup } from "@/lib/backup";
+import { dayKey, foldOld, MAX_CHECKINS_A_DAY, mergeShotsChecked } from "@/lib/shots";
 import { adoptUid, ensureUid, isUntouched, listProfiles, loadLogo, saveLogo, updateLook, updateProfile } from "@/lib/device";
 import { featuredRaw, parseFeatured, saveFeatured } from "@/lib/featured";
 import { loadMastery, rightNow } from "@/lib/training";
@@ -79,7 +80,11 @@ export default function ProgressBackup({ hasProgress, simple = false }: { hasPro
   const apply = (backup: Backup, setUp: boolean) => {
     setWaiting(null);
     const before = loadProgress();
-    const after = mergeProgress(before, backup);
+    // what the merge of the makes has to decide is worked out first, so it can be said and not done quietly
+    const today = dayKey(new Date());
+    const makes = mergeShotsChecked(foldOld(before.shots, today), foldOld(backup.shots, today));
+    if (makes.over) return setNote({ good: false, text: "This backup was not loaded, and nothing on this device was changed. Together, this device and the file hold more makes than one record can keep. Tell Coach T, so nothing gets lost." });
+    const after = mergeProgress(before, backup, today);
     if (!saveProgress(after)) return setNote({ good: false, text: "This device would not save all of it. Nothing already here was removed. Private browsing turns saving off, and a full device can too. Free some space and load the file again." });
     const mine = listProfiles().active;
     const from = backup.athlete;
@@ -103,7 +108,11 @@ export default function ProgressBackup({ hasProgress, simple = false }: { hasPro
     const terms = Object.keys(after.mastery.concepts).length;
     const added = after.reads.length - before.reads.length;
     const who = !setUp && from?.name && from.name !== listProfiles().active.name ? ` It was saved by ${from.name} and is now part of ${listProfiles().active.name}.` : "";
-    setNote({ good: true, text: `Backup loaded.${who} ${terms} ${terms === 1 ? "term" : "terms"} on record now, ${added} ${added === 1 ? "answer" : "answers"} added. Nothing already on this device was removed.` });
+    const extra = [
+      makes.disagreed ? ` On ${makes.disagreed} old ${makes.disagreed === 1 ? "day" : "days"} the device and the file did not match, so the fuller count was kept.` : "",
+      makes.checkins ? ` ${makes.checkins} ${makes.checkins === 1 ? "check-in was" : "check-ins were"} left out, because a day holds ${MAX_CHECKINS_A_DAY}.` : "",
+    ].join("");
+    setNote({ good: true, text: `Backup loaded.${who} ${terms} ${terms === 1 ? "term" : "terms"} on record now, ${added} ${added === 1 ? "answer" : "answers"} added. Nothing already on this device was removed.${extra}` });
   };
 
   if (simple)
