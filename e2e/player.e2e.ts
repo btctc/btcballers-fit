@@ -158,9 +158,9 @@ test.describe("My Player", () => {
     // filters: by family, and by earned or not
     const filters = page.getByTestId("badge-filters");
     const showing = page.getByTestId("badges-showing");
-    await expect(showing).toHaveText("Showing all 47 badges.");
+    await expect(showing).toHaveText("Showing all 49 badges.");
     await filters.getByRole("button", { name: "Knowledge", exact: true }).click();
-    await expect(showing).toHaveText("Showing 6 of 47 badges.");
+    await expect(showing).toHaveText("Showing 6 of 49 badges.");
     await expect(badge("Charity Stripe")).toHaveCount(0);
     await filters.getByRole("button", { name: "Earned", exact: true }).click();
     await expect(badge("Made the Team")).toBeVisible();
@@ -174,7 +174,7 @@ test.describe("My Player", () => {
     await expect(showing).toHaveText("Nothing earned here yet. Keep working.");
     // the filters are not saved: the collection opens whole again
     await page.reload();
-    await expect(page.getByTestId("badges-showing")).toHaveText("Showing all 47 badges.");
+    await expect(page.getByTestId("badges-showing")).toHaveText("Showing all 49 badges.");
   });
 
   test("a team logo can be added from the device, is never sent anywhere, and can be removed", async ({ page }) => {

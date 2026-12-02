@@ -2,7 +2,7 @@
 
 STATUS: Coach review required. Nothing here is approved until Coach T says so.
 
-Built 2026-12-01 from Coach T's directive. Two Solo workouts are in the app. The two With rebounder workouts are not built yet.
+Built 2026-12-01 from Coach T's directive. All four workouts are in the app.
 
 ## What Coach T already ruled
 
@@ -54,16 +54,55 @@ Judgment calls that need your word:
 2. **The other one-line instructions are still mine.** "Finish at the rim. Use both hands and both sides." "Floaters in the lane. Both hands." "Set shots from mid-range. Move around the floor." "One or two dribbles into a mid-range shot. Go both ways." "Finish at the line."
 3. **Where parts 1 to 5 start and finish on the court is mine.** You gave the shots and the numbers, not the spots.
 
-## Not built yet
+## Five-Spot 50 (With rebounder)
 
-- **Five-Spot 50 and Game Action 100.** They need each action drawn and checked with the Hoops Play Diagrammer, then your review. Each action needs who starts where, where the pass comes from, and where the shot is taken.
-- **Three-point versions.** Only the rebounder workouts have them.
+Coach T's numbers: corner, wing, top, wing, corner, 10 makes each. 50 makes. Half is 5 each.
+
+- Mid-range version: every spot is 15 to 17 feet from the rim. The makes count as mid-range.
+- Three-point version: the same five spots behind the line. The makes count as threes. It only opens for an athlete who has Earned the Line.
+- The rebounder passes from under the rim. I drew them a step to the side of the rim and in front of the backboard, so every pass has a clear line.
+
+## Game Action 100 (With rebounder)
+
+Coach T's numbers and his own words for each action, 2026-12-02. Every action plays from both sides of the floor. Half volume is his: five-spot 11, jab step 4 (2 from each wing), the rest 5. Total 50.
+
+| # | Action | Full | Half | Shooter | Passer |
+|---|--------|------|------|---------|--------|
+| 1 | Five-spot catch and shoot | 25 | 11 | Corner, wing, top, wing, corner | Under the rim |
+| 2 | Lift | 10 | 5 | Corner up to the wing | Top of the key |
+| 3 | Drift | 10 | 5 | Wing down to the corner | Under the rim (drive and drift) |
+| 4 | Pass and relocate | 10 | 5 | Starts at the top with the ball, passes, relocates to the wing | The slot on the other side from that wing |
+| 5 | Transition | 10 | 5 | Runs into the slot | Under the rim, rebounds |
+| 6 | Drag screen | 10 | 5 | Dribbles from one slot off the screen, across the middle, to the far elbow | Under the rim, rebounds only |
+| 7 | Jab step | 5 | 4 | On the wing: catch, jab, shoot | Under the rim, rebounds |
+| 8 | Screen the screener | 10 | 5 | Corner, sets a back screen at the wing, then comes to the top of the key | Dunker spot on the same side |
+| 9 | Flare screen | 10 | 5 | Top of the key, flares off the screen to the wing | The slot on the other side (a skip pass) |
+
+Three-point version: the same nine actions moved back behind the line. On the drag screen the shot moves from the far elbow to the far slot.
+
+Checked against the Hoops Play Diagrammer definitions:
+
+- **Drag:** a ball screen that takes the ballhandler toward the middle. Drawn that way: slot, over the screen, across the middle.
+- **Flare:** a screen for a shooter moving away from the ball. Drawn that way: the passer is in the far slot and the shooter fades from the top to the wing, with the screen between the shooter and the lane.
+- **Screen the screener:** a player sets a screen, then gets one. Drawn as you described it, as a pistol-type look: the shooter sets the back screen at the wing and then comes up to the top. The second screen is not drawn, because there is no third player in a two-person workout.
+- **Drift:** your rule is drift to the corner on a baseline drive. The passer under the rim stands in for the driver.
+
+Judgment calls that need your word:
+
+1. **Where the screens stand.** The drag screen is a step inside the slot. The flare screen is on the lane side of the shooter's path. They are white bars, the way a coach draws a screen.
+2. **Under the rim.** The rebounder is a step beside the rim, not behind the backboard.
+3. **Mid-range "top of the key".** In the mid-range version the top spot is inside the arc, about 17 feet out, above the free throw line.
+4. **Where the transition run starts:** near half court, above the slot.
+5. **The words under each action are mine**, built from your descriptions.
+6. **The small numbers on the court are tap targets.** Several actions end at the same wing, so some numbers are nudged apart so each can be tapped.
 
 ## How the drawings work
 
 - Every workout is animated on the same court the plays use, with the same player, ball and path. One rep plays at a time, in the order the workout is shot. The shooter wears the number of the part being shown and that part is outlined in the list.
 - With motion turned off on the device, the court holds still on the first rep.
-- Tests check every rep: in bounds, the shooter has stopped before the ball leaves, the shot is from the right distance for its kind, and nobody travels more than about 14 feet in one rep.
+- The rebounder is drawn as a player marked P. A pass flies from them to where the shooter is going.
+- Tap any number on the court or any part in the list to watch it again.
+- Tests check every rep in both versions: in bounds, nobody moves faster than a player can run, the ball is in the right hands, the shooter has stopped before the ball leaves, the shot is from the right range (behind the line for threes), and a screen never stands on the shooter's path.
 
 ## How completion works
 

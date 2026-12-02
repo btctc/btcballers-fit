@@ -54,7 +54,7 @@ type Facts = {
   bigDays: number; bestDay: number;
   learned: number; mastered: number; cleared: number; perfect: number;
   film: number; court: number; labsSolved: number;
-  pullUp50: number; btc150: number;
+  pullUp50: number; btc150: number; fiveSpot50: number; gameAction100: number;
 };
 
 export type Measure = keyof Facts;
@@ -71,7 +71,7 @@ export function factsFrom(p: Progress): Facts {
     cleared: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 2).length, perfect: LADDER.filter((l) => (p.quiz.stars[l] ?? 0) >= 3).length,
     film: right.filter((r) => r.game === "film").length, court: right.filter((r) => r.game !== "iq").length,
     labsSolved: Object.values(p.labs).reduce((n, list) => n + list.length, 0),
-    pullUp50: completions(p.shots, "pull-up-50").length, btc150: completions(p.shots, "btc-150").length,
+    pullUp50: completions(p.shots, "pull-up-50").length, btc150: completions(p.shots, "btc-150").length, fiveSpot50: completions(p.shots, "five-spot-50").length, gameAction100: completions(p.shots, "game-action-100").length,
   };
 }
 
@@ -112,6 +112,8 @@ export const DEFS: Def[] = [
   // shooting workouts: one badge each, six levels. The target here is the first level.
   { id: "wk-pull-up-50", name: "Pull-Up 50", group: "Shooting", how: "Complete the Pull-Up 50 workout.", target: WORKOUT_LEVELS[0], on: "pullUp50", tier: 1, icon: "workout", workout: "pull-up-50" },
   { id: "wk-btc-150", name: "BTC Ballers 150", group: "Shooting", how: "Complete the BTC Ballers 150 workout.", target: WORKOUT_LEVELS[0], on: "btc150", tier: 1, icon: "workout", workout: "btc-150" },
+  { id: "wk-five-spot-50", name: "Five-Spot 50", group: "Shooting", how: "Complete the Five-Spot 50 workout.", target: WORKOUT_LEVELS[0], on: "fiveSpot50", tier: 1, icon: "workout", workout: "five-spot-50" },
+  { id: "wk-game-action-100", name: "Game Action 100", group: "Shooting", how: "Complete the Game Action 100 workout.", target: WORKOUT_LEVELS[0], on: "gameAction100", tier: 1, icon: "workout", workout: "game-action-100" },
   // ---- Consistency ----
   // Coach T, 2026-11-30: a days in a row badge. The longest run ever counts.
   { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, on: "streak", tier: 1, icon: "standard" },

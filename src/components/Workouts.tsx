@@ -5,10 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { BALL_OFFSET, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import SessionDone, { DonePanel } from "@/components/SessionDone";
 import { achievements } from "@/lib/achievements";
-import { at, lerp, type Point } from "@/lib/courtMath";
+import { at, lerp, type Point, type Stop } from "@/lib/courtMath";
 import { loadProgress } from "@/lib/backup";
 import { career, dayTotal, makesOn, roadTo3, SHOT_CATS, threesUnlocked, UNLOCK_AT, type ShotCat, type ShotStore } from "@/lib/shots";
-import { completeWorkout, JUST_NOW_MS, lastDone, makesOf, markWorkout, newDoneId, partialWorkout, RIM, saveWorkout, sum, timesDone, totalOf, undoWorkout, WORKOUTS, type Clip, type Mode, type Volume, type Workout } from "@/lib/workouts";
+import { completeWorkout, JUST_NOW_MS, lastDone, makesOf, markWorkout, hasThrees, newDoneId, partialWorkout, RIM, saveWorkout, sum, timesDone, totalOf, undoWorkout, WORKOUTS, type Clip, type Mode, type Volume, type Workout } from "@/lib/workouts";
 
 // Suggested shooting workouts, inside Shots (Coach T, 2026-12-01).
 //
@@ -25,10 +25,21 @@ const FLIGHT = 0.22; // share of a rep the shot is in the air
 // its way to the rim.
 function ballAt(c: Clip, t: number): Point {
   if (t >= c.shot) return lerp(at(c.path, c.shot), RIM, Math.min(1, (t - c.shot) / FLIGHT));
+  const me = (): Point => {
+    const p = at(c.path, t);
+    return [p[0] + BALL_OFFSET[0], p[1] + BALL_OFFSET[1]];
+  };
   const toss = c.toss;
   if (toss && t >= toss.at && t < toss.catch) return t >= toss.land ? toss.to : lerp(at(c.path, toss.at), toss.to, (t - toss.at) / (toss.land - toss.at));
-  const p = at(c.path, t);
-  return [p[0] + BALL_OFFSET[0], p[1] + BALL_OFFSET[1]];
+  const them = c.passer;
+  if (them) {
+    const held: Point = [them[0] + BALL_OFFSET[0], them[1] + BALL_OFFSET[1]];
+    if (c.pass && t >= c.pass.land) return me();
+    if (c.pass && t >= c.pass.at) return lerp(held, me(), (t - c.pass.at) / (c.pass.land - c.pass.at)); // thrown to where the shooter is going
+    if (c.give) return t < c.give.at ? me() : t < c.give.land ? lerp(me(), held, (t - c.give.at) / (c.give.land - c.give.at)) : held;
+    if (c.pass) return held;
+  }
+  return me();
 }
 
 // The workout on the court, moving: one rep at a time, in the order the workout is shot. The
@@ -37,12 +48,24 @@ function ballAt(c: Clip, t: number): Point {
 // it holds still on the first rep.
 // `from` is the part it starts on. `onPick` makes every numbered spot a button (Coach T,
 // 2026-12-02: people expect to tap a spot and see it again).
-function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Workout; small?: boolean; from?: number; onPart?: (i: number) => void; onPick?: (i: number) => void }) {
+// `deep` shows the three-point version of a workout that has one.
+function WorkoutCourt({ w, small = false, deep = false, from = 0, onPart, onPick }: { w: Workout; small?: boolean; deep?: boolean; from?: number; onPart?: (i: number) => void; onPick?: (i: number) => void }) {
   const [refs] = useState(makeStageRefs);
-  const reps = useMemo(() => w.stages.flatMap((s, part) => s.clips.map((clip) => ({ part, clip }))), [w]);
+  const spots = useMemo(() => w.stages.map((s) => (deep && s.three ? s.three.spot : s.spot)), [w, deep]);
+  const reps = useMemo(() => w.stages.flatMap((s, part) => (deep && s.three ? s.three.clips : s.clips).map((clip) => ({ part, clip }))), [w, deep]);
   const [k, setK] = useState(() => Math.max(0, reps.findIndex((r) => r.part === from)));
   const rep = reps[k % reps.length];
-  const play = useMemo(() => ({ actors: [{ id: String(rep.part + 1), team: "offense" as const, path: rep.clip.path }], ball: [{ until: 1, actor: String(rep.part + 1) }] }), [rep]);
+  const play = useMemo(() => {
+    const me = String(rep.part + 1);
+    const them = rep.clip.passer;
+    return {
+      // the rebounder is drawn like a teammate, with a P
+      actors: [{ id: me, team: "offense" as const, path: rep.clip.path }, ...(them ? [{ id: "P", team: "offense" as const, path: [[them[0], them[1], 0], [them[0], them[1], 1]] as Stop[] }] : [])],
+      ball: [{ until: 1, actor: me }],
+      ...(rep.clip.sets !== undefined ? { screens: [{ t: rep.clip.sets, actor: me }] } : {}),
+    };
+  }, [rep]);
+  const clipMs = rep.clip.ms ?? CLIP_MS;
   const routes = useMemo(() => sampleRoutes(play.actors), [play]);
 
   useEffect(() => {
@@ -65,8 +88,8 @@ function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Worko
     const tick = (now: number) => {
       if (last) clock += Math.min(now - last, 50);
       last = now;
-      paint(Math.min(1, clock / CLIP_MS));
-      if (clock >= CLIP_MS + HOLD_MS) return setK((n) => (n + 1) % reps.length);
+      paint(Math.min(1, clock / clipMs));
+      if (clock >= clipMs + HOLD_MS) return setK((n) => (n + 1) % reps.length);
       frame = requestAnimationFrame(tick);
     };
     const start = () => {
@@ -92,7 +115,7 @@ function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Worko
       inView.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [play, routes, refs, rep, reps.length]);
+  }, [play, routes, refs, rep, reps.length, clipMs]);
 
   return (
     <div data-testid="workout-court" data-part={rep.part + 1} data-rep={k}>
@@ -102,6 +125,12 @@ function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Worko
         label={`${w.name}: ${w.stages.map((s, i) => `${i + 1}, ${s.name}`).join(". ")}.`}
         under={
           <g>
+            {/* a screen the shooter comes off: a short bar, the way a coach draws it */}
+            {rep.clip.screen ? (
+              <g transform={`translate(${rep.clip.screen.at[0]} ${rep.clip.screen.at[1]}) rotate(${rep.clip.screen.turn})`} data-testid="workout-screen">
+                <path d="M-17 0H17" stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+              </g>
+            ) : null}
             {w.stages.map((s, i) => (
               <g
                 key={s.id}
@@ -122,10 +151,10 @@ function WorkoutCourt({ w, small = false, from = 0, onPart, onPick }: { w: Worko
                   : {})}
               >
                 {/* a finger-sized place to tap, around a small number */}
-                {onPick ? <circle cx={s.spot[0]} cy={s.spot[1]} r="30" fill="transparent" /> : null}
+                {onPick ? <circle cx={spots[i][0]} cy={spots[i][1]} r="30" fill="transparent" /> : null}
                 <g opacity={i === rep.part ? 0 : 0.7}>
-                  <circle cx={s.spot[0]} cy={s.spot[1]} r={small ? 17 : 13} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
-                  <text x={s.spot[0]} y={s.spot[1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 15} fontWeight="800" fill="#FFFFFF">
+                  <circle cx={spots[i][0]} cy={spots[i][1]} r={small ? 17 : 13} fill="#0D1016" stroke="var(--accent, #F7931A)" strokeWidth="2.5" />
+                  <text x={spots[i][0]} y={spots[i][1] + (small ? 7 : 5)} textAnchor="middle" fontSize={small ? 20 : 15} fontWeight="800" fill="#FFFFFF">
                     {i + 1}
                   </text>
                 </g>
@@ -154,6 +183,7 @@ type Result = { id: string; w: Workout; vol: Volume; kind: "full" | "partial" | 
 export default function Workouts({ store, day, onRecorded, summaryRef }: { store: ShotStore; day: string; onRecorded: () => void; summaryRef: React.RefObject<HTMLDivElement | null> }) {
   const [mode, setMode] = useState<Mode>("solo");
   const [vol, setVol] = useState<Volume>("full");
+  const [wantDeep, setWantDeep] = useState(false); // the three-point version, once the line is earned
   const [openId, setOpenId] = useState<string | null>(null);
   // One id per time the workout screen is opened. Every tap on that screen saves under the same
   // id, so a double tap can only ever save one workout.
@@ -208,7 +238,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
     // the same workout finished a few minutes ago is asked about once, so a stray tap after a
     // refresh is not a second workout, and a real second workout is one more tap
     if (last && now - last.at < JUST_NOW_MS && !armed) return setArmed(true);
-    record("full", (s) => completeWorkout(s, w, vol, doneId, day, now));
+    record("full", (s) => completeWorkout(s, w, vol, doneId, day, now, wantDeep && hasThrees(w) && threesUnlocked(s)));
   };
   const undo = () => {
     if (!result || result.undone) return;
@@ -273,7 +303,8 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
 
   // ---- one workout, open: read it, put the phone down, come back and tap once ----
   if (w) {
-    const by = makesOf(w, vol);
+    const deep = wantDeep && hasThrees(w) && threesUnlocked(store);
+    const by = makesOf(w, vol, deep);
     const total = totalOf(w, vol);
     return (
       <section className="mt-4 scroll-mt-14 border-2 border-[var(--accent)] bg-btc-black p-4" data-testid="workout-open" aria-labelledby="workout-name">
@@ -296,9 +327,20 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             </button>
           ))}
         </div>
+        {hasThrees(w) ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Which shot">
+            <button type="button" aria-pressed={!deep} onClick={() => { setWantDeep(false); setPart(null); }} className={pill(!deep)}>
+              Mid-range
+            </button>
+            <button type="button" aria-pressed={deep} disabled={!threesUnlocked(store)} onClick={() => { setWantDeep(true); setPart(null); }} className={`${pill(deep)} disabled:opacity-40`}>
+              Threes
+            </button>
+            {threesUnlocked(store) ? null : <span className="text-sm text-btc-white/75">Threes open when you have Earned the Line.</span>}
+          </div>
+        ) : null}
         <div className="mt-3 grid gap-4 md:grid-cols-2">
           <div ref={courtBox} className="mx-auto w-full max-w-md scroll-mt-16">
-            <WorkoutCourt key={`${w.id}-${cue.part}-${cue.n}`} w={w} from={cue.part} onPart={setShowing} onPick={replay} />
+            <WorkoutCourt key={`${w.id}-${deep}-${cue.part}-${cue.n}`} w={w} deep={deep} from={cue.part} onPart={setShowing} onPick={replay} />
             <p className="mt-1 text-center text-sm text-btc-white/70">Tap a number to watch that part again.</p>
           </div>
           <ol className="grid content-start gap-2">
@@ -336,7 +378,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
             onSubmit={(e) => {
               e.preventDefault();
               const made = Object.fromEntries(SHOT_CATS.map((c) => [c.id, Number(part[c.id] ?? 0)])) as Record<ShotCat, number>;
-              record("partial", (s) => partialWorkout(s, w, vol, made, doneId, day, Date.now()));
+              record("partial", (s) => partialWorkout(s, w, vol, made, doneId, day, Date.now(), deep));
             }}
             data-testid="workout-part"
           >
@@ -410,7 +452,7 @@ export default function Workouts({ store, day, onRecorded, summaryRef }: { store
           ))}
         </ul>
       ) : (
-        <p className="mt-3 border border-white/15 p-3 text-base text-btc-white/80">Coach T is still drawing these up. They will show here when they are ready.</p>
+        <p className="mt-3 border border-white/15 p-3 text-base text-btc-white/80">Nothing here yet.</p>
       )}
     </section>
   );

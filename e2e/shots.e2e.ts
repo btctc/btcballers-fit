@@ -407,4 +407,33 @@ test.describe("Shot tracker", () => {
     expect(s.entries.reduce((n: number, e: { n: number }) => n + e.n, 0)).toBe(30);
     expect(s.workouts.map((x: { kind: string }) => x.kind)).toEqual(["partial", "marked"]);
   });
+  test("with a rebounder: both workouts, half numbers, threes locked until the line is earned, and a passer on the court", async ({ page }) => {
+    await fresh(page, "/shots");
+    await page.getByTestId("workouts").getByRole("button", { name: "With rebounder", exact: true }).click();
+    await expect(page.getByTestId("workout-card-five-spot-50")).toContainText("50 makes");
+    await page.getByTestId("workout-card-game-action-100").click();
+    const open = page.getByTestId("workout-open");
+    await expect(page.getByTestId("workout-complete")).toHaveText("Complete Workout · +100 Makes");
+    await open.getByRole("button", { name: /Half/ }).click();
+    await expect(page.getByTestId("workout-complete")).toHaveText("Complete Workout · +50 Makes");
+    await expect(open.getByTestId("workout-part-1")).toContainText("11 makes");
+    await expect(open.getByTestId("workout-part-7")).toContainText("2 makes from each wing");
+    await expect(open.getByRole("button", { name: "Threes", exact: true })).toBeDisabled();
+    await expect(open).toContainText("Threes open when you have Earned the Line.");
+    // the flare screen shows its screen and the passer
+    await open.getByTestId("workout-part-9").click();
+    const court = open.getByTestId("workout-court");
+    await expect(court).toHaveAttribute("data-part", "9");
+    await expect(court.getByTestId("workout-screen")).toBeVisible();
+    await expect(court.locator("text", { hasText: /^P$/ })).toBeVisible();
+    await open.getByRole("button", { name: /Full/ }).click();
+    await page.getByTestId("workout-complete").click();
+    await expect(page.getByTestId("workout-done")).toContainText("100 makes added to your record.");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test("the line of the day shows on Today", async ({ page }) => {
+    await fresh(page, "/playbook");
+    await expect(page.getByTestId("daily-quote")).not.toBeEmpty();
+  });
 });

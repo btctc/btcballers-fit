@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { achievements, WORKOUT_LEVELS } from "@/lib/achievements";
 import { EMPTY_STORE } from "@/lib/mastery";
+import { at } from "@/lib/courtMath";
 import { addMakes, career, EMPTY_SHOTS, makesOn, mergeShots, parseShots, roadTo3, type ShotStore } from "@/lib/shots";
 import { completeWorkout, completions, makesOf, markWorkout, partialWorkout, timesDone, totalOf, undoWorkout, RIM, workoutById, WORKOUTS } from "@/lib/workouts";
 
@@ -54,37 +55,95 @@ describe("shooting workouts: Coach T's numbers", () => {
       expect(side(s.clips[0]) * side(s.clips[1]), s.id).toBe(-1);
     }
   });
-  it("every rep that is drawn can really be done: in bounds, at a pace a player can move, and shot from where the part says", () => {
+  it("every rep that is drawn can really be done: in bounds, at a pace a player can run, the ball in the right hands, shot from the right range", () => {
     for (const w of WORKOUTS) {
       for (const s of w.stages) {
-        expect(s.clips.length, s.id).toBeGreaterThan(0);
-        for (const c of s.clips) {
-          for (const [x, y] of c.path) {
-            expect(x, s.id).toBeGreaterThanOrEqual(15);
-            expect(x, s.id).toBeLessThanOrEqual(485);
-            expect(y, s.id).toBeLessThanOrEqual(447); // a whole player inside the baseline
+        for (const [deep, clips] of [[false, s.clips], [true, s.three?.clips ?? []]] as const) {
+          if (!deep) expect(clips.length, s.id).toBeGreaterThan(0);
+          for (const c of clips) {
+            const tag = `${w.id} ${s.id}${deep ? " (three)" : ""}`;
+            for (const [x, y] of [...c.path, ...(c.passer ? [c.passer] : [])]) {
+              expect(x, tag).toBeGreaterThanOrEqual(15);
+              expect(x, tag).toBeLessThanOrEqual(485);
+              expect(y, tag).toBeGreaterThanOrEqual(105);
+              expect(y, tag).toBeLessThanOrEqual(447); // a whole player inside the baseline
+            }
+            const [sx, sy] = c.path[c.path.length - 1];
+            const feet = Math.hypot(sx - RIM[0], sy - RIM[1]) / 10;
+            if (deep) {
+              // behind the line: 22 feet in the corners, 23 feet 9 inches above the break
+              expect(sy > 322 ? Math.abs(sx - 250) > 220 : feet > 23.75, tag).toBe(true);
+            } else {
+              if (s.cat === "rim") expect(feet, tag).toBeLessThan(4);
+              if (s.cat === "floater") expect(feet > 5 && feet < 12, tag).toBe(true);
+              if (s.cat === "mid") expect(feet >= 12 && feet < 21, tag).toBe(true);
+              if (s.cat === "ft") expect([sx, sy], tag).toEqual([250, 272]);
+            }
+            // the shooter has stopped before the ball leaves, and has the ball when it does
+            expect(c.shot, tag).toBeGreaterThanOrEqual(c.path[c.path.length - 2][2]);
+            expect(c.shot + 0.22, tag).toBeLessThanOrEqual(1);
+            if (c.toss) expect(c.toss.at < c.toss.land && c.toss.land <= c.toss.catch && c.toss.catch <= c.shot, tag).toBe(true);
+            if (c.pass) expect(!!c.passer && c.pass.at < c.pass.land && c.pass.land <= c.shot, tag).toBe(true);
+            if (c.give) expect(!!c.pass && c.give.at < c.give.land && c.give.land <= c.pass!.at, tag).toBe(true);
+            // no leg of the rep is faster than a player can run: 20 feet a second
+            const seconds = (c.ms ?? 2600) / 1000;
+            for (let i = 1; i < c.path.length; i += 1) {
+              const [a, b] = [c.path[i - 1], c.path[i]];
+              const run = Math.hypot(b[0] - a[0], b[1] - a[1]) / 10;
+              if (run > 0) expect(run / ((b[2] - a[2]) * seconds), tag).toBeLessThan(20);
+            }
+            // a screen stands beside the shooter's path, never on it
+            if (c.screen) for (let t = 0; t <= 1; t += 0.01) expect(Math.hypot(at(c.path, t)[0] - c.screen.at[0], at(c.path, t)[1] - c.screen.at[1]), tag).toBeGreaterThan(17);
           }
-          const [sx, sy] = c.path[c.path.length - 1];
-          const feet = Math.hypot(sx - RIM[0], sy - RIM[1]) / 10;
-          if (s.cat === "rim") expect(feet, s.id).toBeLessThan(4);
-          if (s.cat === "floater") expect(feet, s.id).toBeGreaterThan(5), expect(feet, s.id).toBeLessThan(12);
-          if (s.cat === "mid") expect(feet, s.id).toBeGreaterThanOrEqual(12), expect(feet, s.id).toBeLessThan(21);
-          if (s.cat === "ft") expect([sx, sy], s.id).toEqual([250, 272]);
-          // the shooter has stopped before the ball leaves, and has the ball when it does
-          const stopped = c.path[c.path.length - 2][2];
-          expect(c.shot, s.id).toBeGreaterThanOrEqual(stopped);
-          if (c.toss) expect(c.toss.at < c.toss.land && c.toss.land <= c.toss.catch && c.toss.catch <= c.shot, s.id).toBe(true);
-          // no more than about 14 feet of movement in one rep
-          const from = c.path[0];
-          expect(Math.hypot(sx - from[0], sy - from[1]) / 10, s.id).toBeLessThan(14);
         }
       }
     }
   });
+  it("Five-Spot 50 is corner, wing, top, wing, corner, 10 makes each, in mid-range or behind the line", () => {
+    const five = workoutById("five-spot-50")!;
+    expect(five.stages.map((s) => s.name)).toEqual(["Corner", "Wing", "Top", "Wing", "Corner"]);
+    expect(makesOf(five, "full")).toEqual({ rim: 0, floater: 0, mid: 50, ft: 0, three: 0 });
+    expect(makesOf(five, "full", true)).toEqual({ rim: 0, floater: 0, mid: 0, ft: 0, three: 50 });
+    expect(totalOf(five, "half")).toBe(25);
+    expect(five.stages.every((s) => s.clips[0].passer)).toBe(true);
+  });
+  it("Game Action 100 has Coach T's nine actions and numbers, and his half: five-spot 11, jab 4, the rest 5", () => {
+    const game = workoutById("game-action-100")!;
+    expect(game.stages.map((s) => [s.id, s.full, s.half])).toEqual([["five-spot", 25, 11], ["lift", 10, 5], ["drift", 10, 5], ["relocate", 10, 5], ["transition", 10, 5], ["drag", 10, 5], ["jab", 5, 4], ["screen-the-screener", 10, 5], ["flare", 10, 5]]);
+    expect(totalOf(game, "full")).toBe(100);
+    expect(totalOf(game, "half")).toBe(50);
+    expect(makesOf(game, "full", true).three).toBe(100);
+    // every action but the five spots is shown from both sides of the floor
+    for (const s of game.stages.slice(1)) {
+      expect(s.clips, s.id).toHaveLength(2);
+      expect(s.clips[1].path.map(([x, y]) => [500 - x, y]), s.id).toEqual(s.clips[0].path.map(([x, y]) => [x, y]));
+    }
+    // Coach T's passers: top of the key on the lift, the far slot on the relocate and the flare, the same-side dunker spot on screen the screener
+    const first = (id: string) => game.stages.find((s) => s.id === id)!.clips[0];
+    expect(first("lift").passer).toEqual([250, 150]);
+    expect(first("screen-the-screener").passer).toEqual([368, 440]);
+    expect(first("screen-the-screener").path[0][0]).toBeGreaterThan(250); // the same side as the passer
+    for (const id of ["relocate", "flare"]) {
+      const c = first(id);
+      expect(Math.sign(c.passer![0] - 250) * Math.sign(c.path[c.path.length - 1][0] - 250), id).toBe(-1);
+    }
+    // the drag is dribbled, not passed: slot to the far elbow, across the middle
+    const drag = first("drag");
+    expect(drag.pass).toBeUndefined();
+    expect(Math.sign(drag.path[0][0] - 250) * Math.sign(drag.path[drag.path.length - 1][0] - 250)).toBe(-1);
+    expect(drag.screen && first("flare").screen).toBeTruthy();
+  });
+  it("the three-point version cannot be credited before the line is earned", () => {
+    const five = workoutById("five-spot-50")!;
+    expect(completeWorkout(EMPTY_SHOTS, five, "full", "aaaaaa01", DAY, 1, true)).toBe(EMPTY_SHOTS);
+    let earned: ShotStore = EMPTY_SHOTS;
+    for (let i = 0; i < 2; i += 1) earned = addMakes(earned, `2026-11-0${i + 1}`, "mid", 2500, i + 1, `m${i}`);
+    expect(makesOn(completeWorkout(earned, five, "full", "aaaaaa01", DAY, 9, true), DAY).three).toBe(50);
+  });
   it("every workout has an id a saved record can hold, and no workout asks for a three", () => {
     for (const w of WORKOUTS) {
       expect(w.id).toMatch(/^[a-z0-9-]{2,24}$/);
-      expect(w.stages.every((s) => s.cat !== "three" && s.full > 0 && s.half > 0 && s.half < s.full)).toBe(true);
+      expect(w.stages.every((s) => s.cat !== "three" && s.full > 0 && s.half > 0 && s.half < s.full)).toBe(true); // threes are only ever the moved-back version
     }
   });
 });

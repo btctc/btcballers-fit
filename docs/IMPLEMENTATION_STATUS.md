@@ -2,6 +2,18 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: the two rebounder workouts (build 3 of 3), and a line of the day
+
+Not committed by Claude. Review document: `docs/reviews/SHOOTING_WORKOUTS.md`. STATUS: Coach review required.
+
+Files: `src/lib/workouts.ts`, `src/components/Workouts.tsx`, `src/lib/achievements.ts`, `src/lib/dailyQuote.ts` (new), `src/components/TrainToday.tsx`, `tests/workouts.test.ts`, `tests/dailyQuote.test.ts` (new), `e2e/shots.e2e.ts`, `e2e/player.e2e.ts`, `docs/reviews/SHOOTING_WORKOUTS.md`.
+
+- With rebounder now has Five-Spot 50 and Game Action 100, with Coach T's numbers, his half numbers and his description of every action. Each plays from both sides. The rebounder is on the court, marked P.
+- Each has a Mid-range and a Threes version. Threes is locked until the athlete has Earned the Line, and those makes count as threes.
+- The drag screen and the flare screen show the screen. Screen the screener shows the shooter setting the back screen.
+- Two more workout badges, same six levels. The badge count is 49, so two badge-count lines in the browser tests were changed in the open.
+- Today shows one line a day under "Today's training". 76 lines: the 17 Coach T picked from his list, the 12 of his own from the website, and 47 written for the app in the same spirit (Draft, he has not read those yet). No names are shown. Every line is used once before any repeats.
+
 ## 2026-12-02: tap a spot to watch it again
 
 Not committed by Claude. Built on top of the shooting workouts commit. Files: `src/components/Workouts.tsx`, `e2e/shots.e2e.ts`.

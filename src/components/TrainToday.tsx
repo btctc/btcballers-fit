@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { parseStore, progressFromStore } from "@/lib/mastery";
+import { quoteFor } from "@/lib/dailyQuote";
+import { dayKey } from "@/lib/shots";
 import { courtRoundsFor, SESSION_SIZES } from "@/lib/todaysTraining";
 import { loadMastery, masteryRaw, onReadsChange, rightNow } from "@/lib/training";
 import { onProfileChange, parseRegistry, profilesRaw } from "@/lib/device";
@@ -29,6 +31,12 @@ export default function TrainToday() {
     const me = reg.profiles.find((p) => p.id === reg.active) ?? reg.profiles[0];
     return me && !/^Player \d+$/.test(me.name) ? me.name : "";
   }, [who]);
+  // Coach T, 2026-12-02: one line a day, picked from the date on this device.
+  const [quote, setQuote] = useState("");
+  useEffect(() => {
+    const id = window.setTimeout(() => setQuote(quoteFor(dayKey(new Date()))), 0);
+    return () => window.clearTimeout(id);
+  }, []);
   const status = !seen
     ? `New here? Start with Quick. ${SESSION_SIZES[0].about}.`
     : due
@@ -41,6 +49,11 @@ export default function TrainToday() {
       <h2 id="train-today" className="display mt-1 text-4xl md:text-6xl">
         Today&apos;s training{nickname ? <> for {nickname}</> : null}.
       </h2>
+      {quote ? (
+        <p className="mt-2 max-w-2xl border-l-4 border-btc-orange pl-3 text-lg font-semibold leading-snug text-btc-white md:text-xl" data-testid="daily-quote">
+          {quote}
+        </p>
+      ) : null}
       <p className="mt-2 hidden max-w-2xl text-base leading-relaxed text-btc-white/85 sm:block md:text-lg">Terms, Film Room reads and pick and roll decisions in one session, built from what you need.</p>
       <p className="mt-1 text-base font-semibold text-btc-white" aria-live="polite">
         {status}
