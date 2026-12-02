@@ -2,6 +2,32 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-02: the install link's picture, and "You" in the lab
+
+Not committed by Claude. Files: `src/app/install/page.tsx`, `src/components/CourtFace.tsx` (new), `src/components/PnrLab.tsx`, `e2e/lab.e2e.ts`.
+
+- A shared install link now shows the "How well do you know the game?" picture, as a large card. It used to show the app icon. The page still opens on the install steps.
+- Not changed: the picture itself still prints the old address, btcballers.fit/playbook. Waiting on Coach T.
+- In the Pick and Roll Lab, "You" is drawn as the athlete's own player, the same face the shooting workouts use. The words on the page still call the ballhandler 1 where they did before.
+
+## 2026-12-02: the badge artwork
+
+Not committed by Claude. Files: `src/components/BadgeIcon.tsx`, `src/lib/achievements.ts`, `src/components/TrophyCase.tsx`, `src/components/PlayerCard.tsx`, `src/components/PlayerHub.tsx`, `src/components/ShotTracker.tsx`, `tests/badgeArt.test.ts` (new). STATUS: the look was approved by Coach T on 2026-12-02 from three review sheets ("much better ... lets go forward"). The badge numbers and tiers are still Draft.
+
+- Coach T: the badges looked generic. 49 badges shared 21 pictures, the faces went brown and the whole badge glowed.
+- **Struck metal, dark enamel.** One light from the top left on every badge. The picture is raised out of the face when earned and cut into it when locked. No blur or glow filters anywhere.
+- **Each metal has its own rim**, so it reads without color: bronze is brushed, silver has one groove, gold is beaded, platinum is cut all round with four studs, diamond has stones all round.
+- **The athlete's color** is one line of enamel and their number, on a metal nameplate set into the rim. A color too dark for the enamel is lifted until it can be seen (3 to 1).
+- **Locked is gunmetal.** No number, no color, no laurel.
+- **Laurels and crowns are only for the hardest badges.** Diamond badges wear both (4). A platinum badge at the top of its ladder wears the laurel (5), and so does a workout at Level VI.
+- **Each shooting workout has its own picture and number**, and wears its level at the top, I to VI. BTC Ballers 150 carries the BTC Ballers logo and an orange 150. Game Action 100 is a hundred underlined twice, Coach T's call.
+- **Earned the Line** has its own picture: the three-point line with an open lock.
+- Two badges on one ladder in the same metal (1,000 and 2,500 Makes) are told apart by a small pip.
+- Tests: no two of the 49 are drawn the same, earned or locked. Honors only at platinum and diamond. Workout levels I to VI. A locked badge carries nothing of the athlete. Nothing blurs or glows.
+- All original. No badge rules, names or thresholds changed.
+- Not built yet: tap a badge to see it large, saving a badge as a picture, trophy case layout changes.
+- Weak: the laurel makes a badge's body smaller. A black jersey shows as gray. Not viewed on a real phone.
+
 ## 2026-12-02: backup and merge integrity, from the Codex review of 875816f
 
 Not committed by Claude. Files: `src/lib/training.ts`, `src/lib/backup.ts`, `src/components/ProgressBackup.tsx`, `tests/lifetime.test.ts`, `e2e/player.e2e.ts`.

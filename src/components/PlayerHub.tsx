@@ -272,7 +272,7 @@ export default function PlayerHub() {
                 .filter((a) => a.earned)
                 .map((a) => (
                   <li key={a.id} title={a.name}>
-                    <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : ""} mark={{ number: me.number, color: look.c1 }} className="h-16 w-16" />
+                    <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} rank={a.rank} ranks={a.ranks} bars={a.bars} level={a.level} levels={a.levels} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : ""} mark={{ number: me.number, color: look.c1 }} className="h-16 w-16" />
                     <span className="sr-only">{a.name}</span>
                   </li>
                 ))}

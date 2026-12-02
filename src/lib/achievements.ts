@@ -32,13 +32,15 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 // The shape of a badge says which family it belongs to, so it never depends on color alone.
 export type Family = "medal" | "shield" | "hex" | "diamond" | "medallion" | "crest";
 export const FAMILY_OF: Record<Group, Family> = { Shooting: "medal", Consistency: "diamond", Knowledge: "shield", Reads: "hex" };
-export type Icon = "workout" | "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
+export type Icon = "pullup" | "btc150" | "fivespot" | "gameaction" | "unlock" | "workout" | "ball" | "flame" | "calendar" | "stack" | "line" | "elbow" | "rim" | "arc" | "floater" | "midrange" | "general" | "defense" | "vision" | "react" | "separation" | "standard" | "journey" | "complete" | "crown" | "book" | "playbook" | "lock" | "jersey" | "ladder" | "star" | "film" | "eye" | "shield";
 // on: which number from the athlete's record the badge counts. Badges that count the same number
 // make a ladder (1,000 Makes, 2,500 Makes, ...), so an earned badge can point at the next one up.
 // earnedOn: the day it was earned, "2026-12-01", when the record itself can say. See earnedDay.
+// rank and ranks: where a badge sits among the badges that count the same thing, smallest first
+// (the 5,000 Makes badge is rank 4 of 8). bars: how many badges under it on that ladder share its metal.
 // level and levels are only on a badge that levels up (a shooting workout): which level it is at
 // now, 0 before the first one, and how many levels there are.
-export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon; on: Measure; earnedOn?: string; level?: number; levels?: number };
+export type Achievement = { id: string; name: string; group: Group; how: string; target: number; have: number; earned: boolean; tier: Tier; icon: Icon; on: Measure; earnedOn?: string; level?: number; levels?: number; rank?: number; ranks?: number; bars?: number };
 
 // The IQ Game ladder, bottom to top. Three stars on a level is a clean run.
 export const LADDER = ["rookie", "sixth-man", "starter", "captain", "all-star", "coach"] as const;
@@ -104,16 +106,16 @@ export const DEFS: Def[] = [
   { id: "finish-2-5k", name: "2,500 Finishes", group: "Shooting", how: "Make 2,500 layups, rim finishes and floaters.", target: 2500, on: "finish", tier: 2, icon: "rim" },
   { id: "finish-10k", name: "10,000 Finishes", group: "Shooting", how: "Make 10,000 layups, rim finishes and floaters.", target: 10_000, on: "finish", tier: 4, icon: "rim" },
   { id: "floater-500", name: "500 Floaters", group: "Shooting", how: "Make 500 floaters.", target: 500, on: "floater", tier: 2, icon: "floater" },
-  { id: "earned-the-line", name: "Earned the Line", group: "Shooting", how: `Make ${n(UNLOCK_AT)} mid-range shots and free throws to unlock threes.`, target: UNLOCK_AT, on: "road", tier: 3, icon: "arc" },
+  { id: "earned-the-line", name: "Earned the Line", group: "Shooting", how: `Make ${n(UNLOCK_AT)} mid-range shots and free throws to unlock threes.`, target: UNLOCK_AT, on: "road", tier: 3, icon: "unlock" },
   // threes only count once the line is earned, because they cannot be logged before that
   { id: "three-500", name: "500 Threes", group: "Shooting", how: "Make 500 three-pointers.", target: 500, on: "three", tier: 2, icon: "arc" },
   { id: "three-2-5k", name: "2,500 Threes", group: "Shooting", how: "Make 2,500 three-pointers.", target: 2500, on: "three", tier: 3, icon: "arc" },
   { id: "three-10k", name: "10,000 Threes", group: "Shooting", how: "Make 10,000 three-pointers.", target: 10_000, on: "three", tier: 5, icon: "arc" },
   // shooting workouts: one badge each, six levels. The target here is the first level.
-  { id: "wk-pull-up-50", name: "Pull-Up 50", group: "Shooting", how: "Complete the Pull-Up 50 workout.", target: WORKOUT_LEVELS[0], on: "pullUp50", tier: 1, icon: "workout", workout: "pull-up-50" },
-  { id: "wk-btc-150", name: "BTC Ballers 150", group: "Shooting", how: "Complete the BTC Ballers 150 workout.", target: WORKOUT_LEVELS[0], on: "btc150", tier: 1, icon: "workout", workout: "btc-150" },
-  { id: "wk-five-spot-50", name: "Five-Spot 50", group: "Shooting", how: "Complete the Five-Spot 50 workout.", target: WORKOUT_LEVELS[0], on: "fiveSpot50", tier: 1, icon: "workout", workout: "five-spot-50" },
-  { id: "wk-game-action-100", name: "Game Action 100", group: "Shooting", how: "Complete the Game Action 100 workout.", target: WORKOUT_LEVELS[0], on: "gameAction100", tier: 1, icon: "workout", workout: "game-action-100" },
+  { id: "wk-pull-up-50", name: "Pull-Up 50", group: "Shooting", how: "Complete the Pull-Up 50 workout.", target: WORKOUT_LEVELS[0], on: "pullUp50", tier: 1, icon: "pullup", workout: "pull-up-50" },
+  { id: "wk-btc-150", name: "BTC Ballers 150", group: "Shooting", how: "Complete the BTC Ballers 150 workout.", target: WORKOUT_LEVELS[0], on: "btc150", tier: 1, icon: "btc150", workout: "btc-150" },
+  { id: "wk-five-spot-50", name: "Five-Spot 50", group: "Shooting", how: "Complete the Five-Spot 50 workout.", target: WORKOUT_LEVELS[0], on: "fiveSpot50", tier: 1, icon: "fivespot", workout: "five-spot-50" },
+  { id: "wk-game-action-100", name: "Game Action 100", group: "Shooting", how: "Complete the Game Action 100 workout.", target: WORKOUT_LEVELS[0], on: "gameAction100", tier: 1, icon: "gameaction", workout: "game-action-100" },
   // ---- Consistency ----
   // Coach T, 2026-11-30: a days in a row badge. The longest run ever counts.
   { id: "streak-3", name: "3 Days in a Row", group: "Consistency", how: "Track makes 3 days in a row.", target: 3, on: "streak", tier: 1, icon: "standard" },
@@ -201,6 +203,14 @@ export function earnedDay(p: Progress): (on: Measure, target: number) => string 
 export function achievements(p: Progress): Achievement[] {
   const f = factsFrom(p);
   const dayOf = earnedDay(p);
+  // where each badge sits on its ladder, by the number it is earned at
+  const place = (d: Def) => {
+    // the same count and the same picture: First Bucket counts makes too, but it has a picture of its own
+    const ladder = DEFS.filter((x) => x.on === d.on && x.icon === d.icon && !x.workout).sort((a, b) => a.target - b.target);
+    const at = ladder.findIndex((x) => x.id === d.id);
+    // bars: how many badges under this one on the ladder are the same metal, so the two never look alike
+    return ladder.length > 1 ? { rank: at + 1, ranks: ladder.length, bars: ladder.slice(0, at).filter((x) => x.tier === d.tier).length } : {};
+  };
   return DEFS.map((d) => {
     if (d.workout) {
       const done = completions(p.shots, d.workout);
@@ -213,7 +223,7 @@ export function achievements(p: Progress): Achievement[] {
     const have = Math.max(0, Math.min(d.target, f[d.on]));
     const earned = have >= d.target;
     const earnedOn = earned ? dayOf(d.on, d.target) : undefined;
-    return { id: d.id, name: d.name, group: d.group, how: d.how, target: d.target, have, earned, tier: d.tier, icon: d.icon, on: d.on, ...(earnedOn ? { earnedOn } : {}) };
+    return { id: d.id, name: d.name, group: d.group, how: d.how, target: d.target, have, earned, tier: d.tier, icon: d.icon, on: d.on, ...(earnedOn ? { earnedOn } : {}), ...place(d) };
   });
 }
 

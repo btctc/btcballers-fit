@@ -9,6 +9,7 @@ import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
+import CourtFace from "@/components/CourtFace";
 import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt, type Point } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
@@ -194,6 +195,9 @@ function PassDone({ lab, pass, solved, onAgain, onLeave }: { lab: Lab; pass: Pas
 // clockSlot: the place in the session's own bar where the shot clock goes, so the clock sits in the
 // same spot in every game. Until the bar has drawn it, the clock stays in the question box.
 export type LabSession = { coverageId: string; last: boolean; onResult: (right: boolean) => void; onNext: () => void; clockSlot?: HTMLElement | null };
+
+// "You" is drawn as the athlete's own player (Coach T, 2026-12-02)
+const YOU_FACE = { "1": <CourtFace /> };
 
 export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?: LabSession }) {
   const { coverages, choices } = lab;
@@ -531,7 +535,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
               {in3D ? (
                 <Court3D possession={possession} beat={beat} mode={camera} taps={taps} onFail={failed3D} label={`3D view. ${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               ) : (
-                <CourtStage play={stage} refs={refs} you="1" labelSide={lab.youSide ? { "1": lab.youSide } : undefined} over={targets ?? openMarks} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
+                <CourtStage play={stage} refs={refs} you="1" faces={YOU_FACE} labelSide={lab.youSide ? { "1": lab.youSide } : undefined} over={targets ?? openMarks} label={`${lab.title} Against ${coverage.name}. ${steps.map((s) => s.say).join(" ")}`} />
               )}
               {/* the view switch sits on the court, so it never pushes the question down the page */}
               <div className={`absolute right-2 top-2 ${SHOW_3D ? "flex" : "hidden"}`} role="group" aria-label="Court view">

@@ -237,7 +237,7 @@ export default function ShotTracker() {
               .slice(0, 4)
               .map((a, i) => (
                 <span key={a.id} title={a.name} className={i > 1 ? "max-sm:hidden" : ""}>
-                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : ""} simple className="h-9 w-9 sm:h-12 sm:w-12" />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} rank={a.rank} ranks={a.ranks} bars={a.bars} level={a.level} levels={a.levels} tier={a.tier} state="earned" label={a.icon === "stack" ? `${a.target / 1000}K` : a.icon === "calendar" ? String(a.target) : ""} simple className="h-9 w-9 sm:h-12 sm:w-12" />
                 </span>
               ))}
             {shotBadges.length > 4 ? <span className="mono text-xs font-bold text-btc-black/75 max-sm:hidden">+{shotBadges.length - 4}</span> : null}

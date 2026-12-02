@@ -19,6 +19,8 @@ test.describe("Pick and Roll Lab", () => {
     await expect(choices).toHaveCount(8); // Rescreen was added 2026-11-30
     await expectOnScreen(page, choices, "choice");
     await expectOnScreen(page, page.locator("figure svg").first(), "court");
+    // Coach T, 2026-12-02: "You" is the athlete's own player, not an orange circle with a number
+    await expect(page.locator("figure svg").first().getByTestId("court-you")).toHaveCount(1);
     // a new athlete gets the 30 second shot clock
     expect(Number(await page.getByRole("timer").innerText())).toBeGreaterThan(24);
   });

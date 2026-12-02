@@ -4,12 +4,14 @@ import { HELP_EMAIL } from "@/lib/domains";
 const title = "Install BTC Ballers IQ";
 const description = "Put BTC Ballers IQ on your phone, tablet or computer. Free. No app store. Steps for iPhone, iPad, Android, Mac, Windows and Chromebook.";
 
+// Coach T, 2026-12-02: a shared install link shows the "How well do you know the game?" picture,
+// the same one every other page shares. The page itself still opens on the install steps.
 export const metadata = {
   title,
   description,
   alternates: { canonical: "https://btcballers.training/install" },
-  openGraph: { title, description, url: "https://btcballers.training/install", siteName: "BTC Ballers IQ", images: [{ url: "/icon-1024.png", width: 1024, height: 1024, alt: "BTC Ballers IQ" }], type: "website" },
-  twitter: { card: "summary", title, description, images: ["/icon-1024.png"] },
+  openGraph: { title, description, url: "https://btcballers.training/install", siteName: "BTC Ballers IQ", images: [{ url: "/og-quiz.png", width: 1200, height: 630, alt: "The BTC Ballers Basketball IQ Game" }], type: "website" },
+  twitter: { card: "summary_large_image", title, description, images: ["/og-quiz.png"] },
 };
 
 const facts = [

@@ -91,7 +91,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
 
       {next ? (
         <div className="mt-3 flex items-center gap-3 border-2 border-btc-orange bg-btc-orange/10 p-3" data-testid="next-badge">
-          <BadgeIcon family={FAMILY_OF[next.group]} icon={next.icon} tier={next.tier} state="progress" share={next.have / next.target} label={short(next)} className="h-16 w-16 shrink-0" />
+          <BadgeIcon family={FAMILY_OF[next.group]} icon={next.icon} rank={next.rank} ranks={next.ranks} bars={next.bars} level={next.level} levels={next.levels} tier={next.tier} state="progress" share={next.have / next.target} label={short(next)} className="h-16 w-16 shrink-0" />
           <div className="min-w-0">
             <div className="label text-btc-orange">Next badge</div>
             <div className="text-lg font-semibold leading-tight">{next.name}</div>
@@ -143,7 +143,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
               {mine.map((a) => (
                 <li key={a.id} className={`relative flex flex-col items-center border p-3 text-center ${a.earned ? "border-btc-orange/70 bg-btc-orange/10" : "border-white/15 bg-btc-black"}`} data-earned={a.earned ? "yes" : "no"}>
                   {a.earned && fresh.includes(a.id) ? <span className="badge-new absolute right-1.5 top-1.5 bg-btc-orange px-1.5 text-xs font-bold text-btc-black">New</span> : null}
-                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} mark={mark} className={`h-24 w-24 sm:h-28 sm:w-28 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
+                  <BadgeIcon family={FAMILY_OF[a.group]} icon={a.icon} rank={a.rank} ranks={a.ranks} bars={a.bars} level={a.level} levels={a.levels} tier={a.tier} state={picked.includes(a.id) ? "featured" : a.earned ? "earned" : a.have > 0 ? "progress" : "locked"} share={a.have / a.target} label={short(a)} mark={mark} className={`h-24 w-24 sm:h-28 sm:w-28 ${a.earned && fresh.includes(a.id) ? "badge-pop" : ""}`} />
                   <span className={`mt-1 text-base font-semibold leading-tight ${a.earned ? "text-btc-white" : "text-btc-white/80"}`}>{a.name}</span>
                   <span className={`label mt-0.5 ${a.earned ? "text-btc-orange" : "text-btc-white/65"}`}>{a.earned ? <>{a.level ? `Level ${a.level} of ${a.levels}` : TIER_NAMES[a.tier]} · Earned{a.earnedOn ? <> <span className="block">{sayDay(a.earnedOn)}</span></> : null}</> : a.have > 0 ? `${n(a.have)} / ${n(a.target)}` : `Locked · 0 / ${n(a.target)}`}</span>
                   <p className="mt-1 text-sm leading-snug text-btc-white/70">{a.how}</p>
