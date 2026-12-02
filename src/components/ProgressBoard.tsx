@@ -4,6 +4,7 @@ import Link from "next/link";
 import ProgressBackup from "@/components/ProgressBackup";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { conceptKey, parseStore, progressFromStore, toughest, trainToday, type ConceptProgress, type MasteryState } from "@/lib/mastery";
+import { useNickname } from "@/lib/useNickname";
 import { eraseReads, loadMastery, masteryRaw, onReadsChange, parseReads, readRaw, rightNow, summarize } from "@/lib/training";
 
 // The athlete's own progress, read from this device. Every number here comes from reads the
@@ -52,6 +53,7 @@ export default function ProgressBoard({ canon, children }: { canon: Canon; child
   const raw = useSyncExternalStore(onReadsChange, readRaw, () => "[]");
   const [now] = useState(rightNow);
   const [confirming, setConfirming] = useState(false);
+  const nickname = useNickname(); // Coach T, 2026-12-01: the page talks to the athlete by nickname
 
   const mastery = useSyncExternalStore(onReadsChange, masteryRaw, () => "");
   // the first visit builds the mastery record from what is already on the device
@@ -85,7 +87,7 @@ export default function ProgressBoard({ canon, children }: { canon: Canon; child
   return (
     <div className="scanline border border-white/10 bg-btc-dim px-5 py-8 md:px-10 md:py-10">
       <div className="label text-btc-orange">Saved on this device only</div>
-      <h1 className="display mt-2 text-4xl md:text-6xl">My progress.</h1>
+      <h1 className="display mt-2 break-words text-4xl md:text-6xl">{nickname ? <>{nickname}&apos;s progress.</> : "My progress."}</h1>
 
       {empty ? (
         <>
@@ -119,7 +121,7 @@ export default function ProgressBoard({ canon, children }: { canon: Canon; child
           </div>
 
           <section className="mt-8">
-            <h2 className="display text-3xl md:text-4xl">What to train today</h2>
+            <h2 className="display break-words text-3xl md:text-4xl">{nickname ? `Hey ${nickname}, here is what to train today.` : "What to train today"}</h2>
             {today.length ? (
               <>
                 <p className="mt-2 max-w-2xl text-base text-btc-white/75">These are due. Weakest first. Get one right and it comes back later, a little further out each time.</p>
@@ -130,7 +132,7 @@ export default function ProgressBoard({ canon, children }: { canon: Canon; child
                 </ul>
               </>
             ) : (
-              <p className="mt-2 text-base text-btc-white/75">Nothing is due right now. Learn something new, or come back tomorrow.</p>
+              <p className="mt-2 text-base text-btc-white/75">Nothing is due right now. Want to learn something new today?</p>
             )}
             <div className="mt-4 flex flex-col gap-2 sm:flex-row">
               <Link href="/iq?train=10" className={main}>

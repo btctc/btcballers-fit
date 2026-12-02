@@ -2,6 +2,16 @@
 
 Updated: 2026-11-29. Production is untouched at `5fd9bc0` on `main`.
 
+## 2026-12-01: My progress uses the athlete's nickname
+
+Not committed by Claude. Built on top of `56330b8`. Files: `src/lib/useNickname.ts` (new), `src/components/ProgressBoard.tsx`, `src/components/TrophyCase.tsx`, `e2e/player.e2e.ts`.
+
+- With a nickname: "Fuego's progress.", "Hey Fuego, here is what to train today." and "Fuego's badges". Coach T chose to keep "What you know" and "What keeps beating you" as they are.
+- No nickname yet ("Player 1"): the headings stay "My progress.", "What to train today" and "Badges".
+- When nothing is due the line now reads "Nothing is due right now. Want to learn something new today?"
+- Correction: an earlier copy of this file said badges were moved above the My progress part. Coach T cancelled that. It never shipped and the line is removed.
+- One browser test is new.
+
 ## 2026-12-01: shot mix on My progress, and any month on Shots
 
 Not committed by Claude. Built on top of `541d814`. Files: `src/components/ShotMix.tsx`, `src/components/MyShotMix.tsx` (new), `src/app/progress/page.tsx`, `e2e/shots.e2e.ts`.
@@ -9,7 +19,6 @@ Not committed by Claude. Built on top of `541d814`. Files: `src/components/ShotM
 - My progress: the makes number and 14-day chart now sit under the player card. My shot mix is beside them on a laptop and under them on a phone. There it is all time only, with no buttons.
 - Shots: My shot mix keeps All time, and "This month" became a month with arrows, like "December 2026". It steps back as far as the athlete's first makes and never past this month.
 - Both read the same makes, so they cannot disagree.
-- My progress order (Coach T, same day): badges now come before the "Saved on this device only. My progress." part. Changing devices is still last. One file: `src/components/ProgressBoard.tsx`.
 - The old shot mix test was changed in the open, because "This month" is gone. One browser test is new (My progress layout).
 
 ## 2026-12-01: three small changes from Coach T's phone

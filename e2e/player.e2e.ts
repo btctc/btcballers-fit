@@ -251,6 +251,23 @@ test.describe("My Player", () => {
     await expect(box).toContainText("150 of 150 makes today");
   });
 
+  test("My progress talks to the athlete by nickname, and keeps the plain headings until there is one", async ({ page }) => {
+    const old = { "btc-playbook-quiz-v1": { stars: {}, xp: 50, bestStreak: 2, terms: { Drop: 2, Ice: 1 } } };
+    await fresh(page, "/progress", old);
+    await expect(page.getByRole("heading", { name: "My progress.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What to train today", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Badges", exact: true })).toBeVisible();
+    await page.goto("/player?setup=1");
+    await page.getByLabel("Nickname").fill("Fuego");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.goto("/progress");
+    await expect(page.getByRole("heading", { name: "Fuego's progress.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hey Fuego, here is what to train today.", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Fuego's badges", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "What you know", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+
   test("in a browser, a brand new person is told to install first on whatever page they land", async ({ page }) => {
     await fresh(page, "/playbook", {}, { welcome: true });
     const panel = page.getByTestId("install-first");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useNickname } from "@/lib/useNickname";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import BadgeIcon from "@/components/BadgeIcon";
 import { FAMILY_OF, GROUPS, nextRung, nextUp, onALadder, sayDay, TIER_NAMES, type Achievement, type Group } from "@/lib/achievements";
@@ -59,6 +60,7 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
   const [show, setShow] = useState<Show>("all");
   const wanted = (a: Achievement) => (family === "All" || a.group === family) && (show === "all" || (show === "earned") === a.earned);
   const showing = list.filter(wanted).length;
+  const nickname = useNickname(); // Coach T, 2026-12-01
   const earnedIds = have.map((a) => a.id).join(",");
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -72,8 +74,8 @@ export default function TrophyCase({ list }: { list: Achievement[] }) {
   return (
     <section className="mt-6" aria-labelledby="badges" data-testid="trophy-case">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-        <h2 id="badges" className="display text-3xl">
-          Badges
+        <h2 id="badges" className="display min-w-0 break-words text-3xl">
+          {nickname ? <>{nickname}&apos;s badges</> : "Badges"}
         </h2>
         <p className="text-base text-btc-white/85">
           <span className="mono text-xl font-bold text-btc-orange" data-testid="badges-have">{have.length}</span> of {list.length} collected
