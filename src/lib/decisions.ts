@@ -33,11 +33,16 @@ export type Choice = {
   // inventing one.
   move?: Moves;
   passTo?: ActorId;
+  // More than one pass, in order: who catches it first, then next (1 to 4 to 2 is ["4", "2"]).
+  passes?: readonly ActorId[];
+  // Points a player runs through on the way, so a cut can clear a defender before the pass.
+  via?: Partial<Record<ActorId, readonly Point[]>>;
 };
 export type Decision = {
   actor: ActorId;
   role: string; // this player's assignment in this possession
-  prompt: string;
+  prompt: string; // neutral: it never names the coverage or says what the defender is doing
+  situation?: string; // what the athlete is looking at, for the coach's review sheet
   choices: readonly Choice[];
 };
 // A stretch of a court timeline: paint `stage` from `from` to `to` (0 to 1).
@@ -70,7 +75,12 @@ export const frameAfter = (from: Frame, move: Moves = {}, passTo?: ActorId): Fra
 
 const order = (a: ActorId, b: ActorId) => (sideOf(a) === sideOf(b) ? a.localeCompare(b) : sideOf(a) === "offense" ? -1 : 1);
 // The court timeline from one frame to the next. Every player is in both frames, under the same id.
-export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor: ActorId; t: number }[], via: Partial<Record<ActorId, readonly Point[]>> = {}): StagePlay {
+// When each pass of a consequence is caught. One pass lands at 0.57; more are spread evenly.
+export const passTimes = (n: number): number[] => (n <= 1 ? [0.57] : Array.from({ length: n }, (_, k) => (k + 1) / (n + 1) + 0.04));
+export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor: ActorId; t: number }[], via: Partial<Record<ActorId, readonly Point[]>> = {}, passes?: readonly ActorId[]): StagePlay {
+  const order2 = passes?.length ? passes : from.holder === to.holder ? [] : [to.holder];
+  const times = passTimes(order2.length);
+  const holders = [from.holder, ...order2];
   const ids = Object.keys(from.spots).sort(order);
   return {
     actors: ids.map((id) => {
@@ -81,7 +91,7 @@ export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor:
         path: [[...from.spots[id], 0], ...mid.map((p, i) => [...p, (i + 1) / (mid.length + 1)] as [number, number, number]), [...to.spots[id], 1]],
       };
     }),
-    ball: from.holder === to.holder ? [{ actor: from.holder, until: 1 }] : [{ actor: from.holder, until: 0.57 }, { actor: to.holder, until: 1 }],
+    ball: holders.map((actor, k) => ({ actor, until: k < order2.length ? times[k] : 1 })),
     ...(screens?.length ? { screens: screens.map((s) => ({ ...s })) } : {}),
   };
 }
@@ -98,8 +108,9 @@ export function consequenceTimeline(p: Possession, choice: Choice): Timeline | n
     const stage = p.frames.consequence(choice);
     return stage ? { stage, from: p.frames.freezeAt, to: 1 } : null;
   }
-  if (!choice.move && !choice.passTo) return null;
-  return { stage: stageBetween(p.frames.freeze, frameAfter(p.frames.freeze, choice.move, choice.passTo)), from: 0, to: 1 };
+  const last = choice.passes?.[choice.passes.length - 1] ?? choice.passTo;
+  if (!choice.move && !last) return null;
+  return { stage: stageBetween(p.frames.freeze, frameAfter(p.frames.freeze, choice.move, last), undefined, choice.via, choice.passes), from: 0, to: 1 };
 }
 // Where a player stands when the court freezes.
 export function freezeSpot(p: Possession, actor: ActorId): Point | null {

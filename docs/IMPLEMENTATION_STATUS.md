@@ -508,6 +508,12 @@ What was run on the final tree (cloud Linux, Node 22, Chromium):
 - Rollout matrix: `docs/DECISION_ENGINE_ROLLOUT.md`. Review sheet: `docs/DECISION_REVIEW_SHEET.html`. Both are made by `tests/decisions.test.ts`.
 - Screens: `docs/decision-engine-screens/`.
 
+Third pass, after checkpoint 2 (`930e7cd`), from Coach T's rulings:
+- The shared timeline takes ordered passes (`passes` on a choice) and points a cutter runs through (`via`). 4's flash on the top-lock now shows both passes, 1 to 4 to 2, with 2 clear of X2 before the second one.
+- Every Iverson Curl player has a read. New: X1 (contain and pressure the pass), X4 in two pictures (bump and recover on a clear curl; stay connected when X5 has it), 5's spacing when 4 goes to the ball, and a handoff counter where 5 initiates, 3 takes it tight out of the corner with X3 trailing, and 4 spaces.
+- Scored prompts are neutral in Iverson Curl and the 3v3 Lab. What the athlete is looking at is kept as `situation` for the review sheet, and the court explanation shows in the hint and after the choice.
+- Run on this tree: `npm run check` exit 0 with 2,440 unit tests passed and 257 pages built. Browser checks: the drill 19, 3v3 2, Lab 11, Chalkboard 12 (44 passed, 2 skipped, 0 failed), then IQ Game and Film Room 21 passed, 1 skipped, 0 failed. The other browser files (domains, player, share, shots, site) were not rerun for this pass.
+
 Not verified: a real iPhone or Android phone, a screen reader, Safari and Firefox.
 
 Waiting on Coach T: every row of `docs/DECISION_REVIEW_SHEET.html` (Iverson Curl in the app, the proposed decisions for 3, 4, X1 and X4, and all 18 3v3 decisions).

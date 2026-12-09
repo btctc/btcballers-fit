@@ -37,6 +37,7 @@ test("3v3 plays both sides from the Lab and scores replays once", async ({ page 
     await expectOnScreen(page, choices, "3v3 choices");
     await expectOnScreen(page, drill.locator("figure svg").first(), "3v3 court");
     await choices.first().click();
+    await expect(drill.getByRole("button", { name: /Next read|See recap/ })).toBeVisible();
     await expectOnScreen(page, drill.getByRole("button", { name: /Next read|See recap|Replay choice/ }), "3v3 feedback buttons");
   }
   await drill.getByRole("button", { name: "See recap" }).click();

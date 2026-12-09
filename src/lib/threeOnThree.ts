@@ -243,7 +243,9 @@ export const possessions: Possession[] = scenes.map((scene) => ({
   decisions: scene.reads.map((r, i) => ({
     actor: actorFor(scene.side, i as Role),
     role: scene.roles[i],
-    prompt: r.prompt,
+    // Coach T, 2026-12-09: a scored prompt is neutral. What the athlete is looking at stays on the court.
+    prompt: scene.side === "defense" ? "How do you guard it?" : actorFor(scene.side, i as Role) === scene.freeze.holder ? "What do you do with the ball?" : "What's your move?",
+    situation: r.prompt,
     choices: r.choices.map((c, k) => ({ id: `${scene.id}:${i}:${k}`, label: c.label, result: c.result, why: c.why, best: c.won, move: c.move, passTo: c.passTo })),
   })),
 }));

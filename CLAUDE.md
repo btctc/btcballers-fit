@@ -96,6 +96,15 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
     ball handler, or flash and hit the backdoor cutter. (2026-12-09)
   - 4 and 5 can always step up and screen, or receive the ball and run a handoff. If the defense is
     trailing, that becomes a dribble handoff to 2 or 3 coming out of the corner. (2026-12-09)
+  - 3's spacing: when X3 tags the cutter, 3 lifts up the sideline into the passer's window. When X3
+    stays attached and 2 has a clear backcut, 3 holds the corner to keep the lane open. (2026-12-09)
+  - Against a trailing defender, use the handoff when 2 or 3 can come out of the corner and take it
+    tight. One big initiates and the other gets a spacing assignment. (2026-12-09)
+  - X1 contains 1 and pressures the pass while staying in position to guard the drive. (2026-12-09)
+  - X4 gives a quick bump and recovers when X2 is trailing and 2 has a clear curl into the lane. If
+    X5 already has the curl contained, X4 stays connected to 4. (2026-12-09)
+  - A scored prompt is neutral ("What's your cut?"). The athlete reads the defense on the court.
+    The explanation comes in the optional hint or after the choice. (2026-12-09)
   - A drill question is for one player. The selected player, the ball holder and the prompt have
     to agree on the exact frame the court freezes on. (2026-12-09)
 - The IQ Game's vocabulary questions are not timed (Coach T, 2026-12-01). The clock is for decisions:

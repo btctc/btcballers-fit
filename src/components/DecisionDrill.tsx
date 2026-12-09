@@ -237,6 +237,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
                 {p.plain && <p className={own.plain}>{p.plain}</p>}
                 <h2 tabIndex={-1} ref={focus}>{chosen.result}</h2>
                 <p>{chosen.why}</p>
+                <p className={own.plain}>On the court: {p.cue}</p>
                 {!chosen.best && <p className={base.hint}>Try next time: {bestLabels.join(", or ")}.</p>}
                 {phase === "outcome" && consequence ? (
                   <button className={base.secondary} type="button" onClick={settle}>Skip animation</button>

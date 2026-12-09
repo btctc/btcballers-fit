@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTE_COLORS } from "@/components/CourtStage";
 import { concepts as allConcepts } from "@/lib/concepts";
 import { CONCEPT_IDS } from "@/lib/conceptIds";
-import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, possessionsFor, readsWon, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
+import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
 import { allDrills, drillFor, playDrills, threeOnThreeDrill } from "@/lib/decisionLibrary";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
 import { plays, UNREVIEWED_PLAYS } from "@/lib/plays";
@@ -136,17 +136,58 @@ describe("Iverson Curl, with Coach T's rulings of 2026-12-09", () => {
     expect(labels("top-lock-x3-home", "1")).toEqual(["Hit 2 on the backcut"]);
     expect(labels("top-lock-x3-tags", "1")).toEqual(["Pass to 3 lifting out of the corner", "Swing it away and keep the ball moving"]);
     // Coach T, 2026-12-09: 3 lifts when X3 tags. With 2 denied, 4 can screen for 1 in the slot or flash and hit the backdoor.
-    expect(labels("top-lock-x3-tags", "3")).toEqual(["Lift up the sideline toward the wing"]);
+    expect(labels("top-lock-x3-tags", "3")).toEqual(["Lift up the sideline into the passer's window"]);
+    expect(labels("top-lock-x3-home", "3")).toEqual(["Hold the corner"]);
     expect(labels("top-lock", "4")).toEqual(["Step up to the slot and screen for 1", "Flash to the ball, then hit 2 on the backcut"]);
     const miss = decisionFor(get("top-lock-x3-home"), "x3")!.choices.find((c) => !c.best)!;
     expect(miss.label).toBe("Hug the corner"); // taught as the defender's mistake, not drawn as his starting spot
   });
+  it("a scored prompt is neutral: it never names the coverage or says what a defender is doing", () => {
+    for (const p of [...iversonCurl.possessions, ...threeOnThreeDrill.possessions])
+      for (const d of p.decisions) {
+        expect(d.prompt, p.id).toMatch(/^(What's your cut\?|Where do you go\?|What do you do\?|What do you do with the ball\?|What's your move\?|How do you guard it\?)$/);
+        expect(d.situation?.length, p.id).toBeGreaterThan(10); // what the athlete is looking at is kept for the coach
+      }
+    expect(decisionFor(get("trail"), "2")!.prompt).toBe("What's your cut?");
+    expect(decisionFor(get("switch-mismatch"), "2")!.prompt).toBe("What do you do with the ball?"); // here 2 has it
+  });
+  it("4's flash runs both passes in order, 1 to 4 to 2, and 2 has cleared X2 before the second one", () => {
+    const p = get("top-lock");
+    const flash = decisionFor(p, "4")!.choices.find((c) => c.passes)!;
+    expect(flash.passes).toEqual(["4", "2"]);
+    const { stage } = consequenceTimeline(p, flash)!;
+    expect(stage.ball.map((b) => b.actor)).toEqual(["1", "4", "2"]);
+    const [first, second] = stage.ball.map((b) => b.until);
+    expect(first).toBeLessThan(second);
+    expect(second).toBeLessThan(1);
+    const [two, x2] = [spotAt(stage, "2", second)!, spotAt(stage, "x2", second)!];
+    expect(two[1]).toBeGreaterThan(x2[1] + 20); // 2 is below X2, between him and the rim, when 4 lets it go
+    expect(holderAt(stage, 1)).toBe("2");
+  });
+  it("X4 has two different pictures: bump when the curl is clear, stay connected when X5 has it", () => {
+    expect(labels("trail", "x4")).toEqual(["Bump the cutter, then recover to 4"]);
+    expect(labels("step-out", "x4")).toEqual(["Stay connected to 4"]);
+    expect(labels("trail", "x1")).toEqual(["Contain 1 and pressure the pass"]);
+    const [a, b] = [get("trail"), get("step-out")];
+    if (a.frames.kind !== "authored" || b.frames.kind !== "authored") throw new Error("authored");
+    // trail: X5 is still on 5. step-out: X5 has left 5 to meet the cutter.
+    expect(dist(a.frames.freeze.spots.x5, a.frames.freeze.spots["5"])).toBeLessThan(dist(b.frames.freeze.spots.x5, b.frames.freeze.spots["5"]));
+  });
+  it("the handoff counter: one big initiates, the other spaces, and 3 takes it tight with X3 trailing", () => {
+    const p = get("handoff-trail");
+    if (p.frames.kind !== "authored") throw new Error("authored");
+    const s = p.frames.freeze.spots;
+    expect(p.frames.freeze.holder).toBe("5");
+    expect(dist(s.x3, s["5"])).toBeGreaterThan(dist(s["3"], s["5"])); // X3 is behind 3, farther from the ball
+    expect(labels("handoff-trail", "5")).toEqual(["Dribble at 3 and hand it off"]);
+    expect(labels("handoff-trail", "3")).toEqual(["Come out of the corner and take the handoff tight"]);
+    expect(labels("handoff-trail", "4")).toEqual(["Space to the far slot"]);
+  });
   it("an athlete can take any assignment that has a read, on either side, and only those", () => {
     const got = assignmentsOf(iversonCurl);
-    expect(got.map((a) => a.actor)).toEqual(["1", "2", "3", "4", "5", "x2", "x3", "x5"]);
+    expect(got.map((a) => a.actor)).toEqual(["1", "2", "3", "4", "5", "x1", "x2", "x3", "x4", "x5"]); // every player on the floor has a read
     for (const a of got) expect(IVERSON_ROLES[a.actor]).toBeTruthy();
-    expect(possessionsFor(iversonCurl, "x1")).toEqual([]);
-    expect(run(iversonCurl, [{ type: "assign", actor: "x1" }]).actor).toBeNull();
+    expect(run(iversonCurl, [{ type: "assign", actor: "x9" }]).actor).toBeNull();
   });
   it("every decision is waiting for Coach T's review, and none says it is approved", () => {
     for (const p of iversonCurl.possessions) expect(p.review).toBe("Coach review required");
@@ -292,7 +333,7 @@ function matrix(): string {
     "## Still to author, for coaching review",
     "",
     `- ${need.length} plays have one playable read per coverage, for the player with the ball, with role coverage in progress. Each still needs: role decisions for the other offensive players, defensive decisions, and an authored consequence for each wrong read. They come in batches after Iverson Curl is complete.`,
-    "- Iverson Curl: defenders X1 and X4 have no decision in the app yet. Proposed decisions for them are in `docs/DECISION_REVIEW_SHEET.html` for Coach T. Still to build from his ruling of 2026-12-09: 4 or 5 stepping up to screen, or catching and running a handoff to 2 or 3 from the corner when the defense trails. Every Iverson Curl decision is waiting for review.",
+    "- Iverson Curl: all ten players have a read. Every Iverson Curl decision is waiting for Coach T's review in `docs/DECISION_REVIEW_SHEET.html`. It is the model for the other plays once he signs off.",
     "- 3v3 Lab: all 18 decisions are waiting for review.",
     "",
   ].join("\n");
@@ -306,12 +347,6 @@ describe("the rollout matrix", () => {
 });
 
 // ---- the review sheet for Coach T: every Iverson Curl and 3v3 decision, with its freeze ----
-const PROPOSED: { actor: string; role: string; coverage: string; prompt: string; best: string; miss: string; why: string; call: string }[] = [
-  { actor: "x1", role: "Guarding the ball handler", coverage: "Trail", prompt: "2 is curling off the screens. You are on the ball. What do you do?", best: "Pressure the ball with a hand in the passing lane", miss: "Drop back to help on the curl", why: "A hard pass is the best help you can give. Dropping gives 1 a free look at every pass.", call: "None." },
-  { actor: "x1", role: "Guarding the ball handler", coverage: "Step-out", prompt: "X5 steps out and 5 rolls. You are on the ball. What do you do?", best: "Stay on the ball and take away the pass to the roll", miss: "Leave 1 to chase the roller", why: "Leaving the ball lets 1 walk into a shot or an easy pass.", call: "None." },
-  { actor: "x4", role: "Guarding the first screener", coverage: "Trail", prompt: "2 curls past you with X2 behind him. What do you do?", best: "Bump the cutter, then get back to 4", miss: "Stay attached to 4", why: "One bump slows the curl so X2 can catch up. Staying attached gives 2 a free run.", call: "Do you teach the bump here, or is X5 the only helper on the curl?" },
-  { actor: "x4", role: "Guarding the first screener", coverage: "Top-lock", prompt: "2 backcuts behind X2. You are guarding 4 at the elbow. What do you do?", best: "Stay with 4 and see the ball", miss: "Sink to the rim", why: "X3 is the low help on the backcut. If you sink too, 4 is open at the elbow.", call: "None." },
-];
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 function picture(p: (typeof iversonCurl.possessions)[number]): string {
   if (p.frames.kind !== "authored") return "";
@@ -323,8 +358,8 @@ function picture(p: (typeof iversonCurl.possessions)[number]): string {
   return `<svg viewBox="0 100 500 370" width="300" role="img" aria-label="Freeze"><rect x="0" y="100" width="500" height="370" fill="#10141b"/><path d="M30 462V330A237 237 0 0 1 470 330V462M170 462V272H330V462M10 462H490" fill="none" stroke="#5b6472" stroke-width="2"/><circle cx="250" cy="413" r="8" fill="none" stroke="#F4942A" stroke-width="3"/>${dots.join("")}</svg>`;
 }
 function sheet(): string {
-  const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p>${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Every decision here is marked Coach review required. Nothing is labeled as approved. Write a correction in the last column, or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>Iverson Curl, proposed for X1 and X4 (not in the app)</h2><p>Drafts for coaching review. None of these is built. Each needs your call before it gets a freeze and a consequence.</p><table><tr><th>Player</th><th>Coverage</th><th>Question</th><th>Best</th><th>Miss</th><th>Why</th><th>Judgment call for Coach T</th><th>Coach T</th></tr>${PROPOSED.map((r) => `<tr><td>${r.actor.toUpperCase()} ${esc(r.role)}</td><td>${esc(r.coverage)}</td><td>${esc(r.prompt)}</td><td class="b">${esc(r.best)}</td><td class="m">${esc(r.miss)}</td><td>${esc(r.why)}</td><td>${esc(r.call)}</td><td class="box"></td></tr>`).join("")}</table><h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}</html>\n`;
+  const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p><b>Situation:</b> ${esc(x.situation ?? "")}<br><b>Prompt the athlete sees:</b> ${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passes ? `, ball goes ${[p.frames.kind === "authored" ? p.frames.freeze.holder : "", ...c.passes].map((k) => k.toUpperCase()).join(" to ")}` : c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Every decision here is marked Coach review required. Nothing is labeled as approved. Write a correction in the last column, or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}</html>\n`;
 }
 describe("the review sheet", () => {
   const file = "docs/DECISION_REVIEW_SHEET.html";
@@ -332,6 +367,6 @@ describe("the review sheet", () => {
     if (process.env.UPDATE_MATRIX) writeFileSync(file, sheet());
     expect(existsSync(file) ? readFileSync(file, "utf8") : "").toBe(sheet());
     expect(sheet()).not.toMatch(/—|approved by|\btrad(e|es|ed|ing)\b/i);
-    expect(new Set(PROPOSED.map((r) => r.actor))).toEqual(new Set(["x1", "x4"]));
+    expect(sheet()).toContain("ball goes 1 to 4 to 2");
   });
 });

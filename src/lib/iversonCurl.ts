@@ -26,10 +26,20 @@ const at = (moves: Moves, holder = START.holder): Frame => ({ spots: { ...START.
 const OVER_THE_TOP: Point[] = [[170, 232], [250, 236]]; // 2's Iverson cut, over 4 and then 5
 
 let n = 0;
-const choice = (best: boolean, label: string, result: string, why: string, move?: Moves, passTo?: string): Choice => ({ id: `c${(n += 1)}`, label, result, why, best, move, passTo });
-const best = (label: string, result: string, why: string, move?: Moves, passTo?: string) => choice(true, label, result, why, move, passTo);
+const choice = (best: boolean, label: string, result: string, why: string, move?: Moves, passTo?: string | readonly string[], via?: Choice["via"]): Choice => ({ id: `c${(n += 1)}`, label, result, why, best, move, ...(typeof passTo === "string" ? { passTo } : passTo ? { passes: passTo } : {}), ...(via ? { via } : {}) });
+const best = (label: string, result: string, why: string, move?: Moves, passTo?: string | readonly string[], via?: Choice["via"]) => choice(true, label, result, why, move, passTo, via);
 const miss = (label: string, result: string, why: string, move?: Moves, passTo?: string) => choice(false, label, result, why, move, passTo);
-const decide = (actor: string, role: string, prompt: string, ...choices: Choice[]): Decision => ({ actor, role, prompt, choices });
+// The third argument is what the athlete is looking at. It goes to the coach's review sheet. The
+// prompt the athlete is scored on is neutral and is filled in below (Coach T, 2026-12-09).
+const decide = (actor: string, role: string, situation: string, ...choices: Choice[]): Decision => ({ actor, role, prompt: "", situation, choices });
+const NEUTRAL: Record<string, string> = { "2": "What's your cut?", "3": "Where do you go?", "4": "What do you do?", "5": "What do you do?" };
+const neutral = (p: Possession): Possession => ({
+  ...p,
+  decisions: p.decisions.map((d) => ({
+    ...d,
+    prompt: d.actor.startsWith("x") ? "How do you guard it?" : p.frames.kind === "authored" && p.frames.freeze.holder === d.actor ? "What do you do with the ball?" : (NEUTRAL[d.actor] ?? "What do you do?"),
+  })),
+});
 
 const base = { play: "iverson-curl", playName: "Iverson Curl", action: "iverson", actionName: "Iverson cut", review: "Coach review required" as const };
 
@@ -52,6 +62,16 @@ const trail: Possession = {
     decide("x2", "Guarding the cutter", "You trailed 2 over the screens and he curls. How do you guard it?",
       best("Stay on his hip to the rim", "Still attached", "Chasing on his hip keeps you close enough to bother the catch.", { "2": [296, 378], x2: [318, 362] }),
       miss("Leave him to go for the steal", "2 is alone at the rim", "If you miss the ball, nobody is guarding the cutter.", { "2": [296, 378], x2: [300, 250] }, "2")),
+    // Coach T, 2026-12-09: X1 contains 1 and pressures the pass while staying in position to guard the drive.
+    decide("x1", "Guarding the ball", "2 is curling off the screens and you are on the ball.",
+      best("Contain 1 and pressure the pass", "Ball contained", "You stay between 1 and the rim with a hand in the passing lane. The pass is harder and the drive is still guarded.", { x1: [252, 164], "2": [318, 318], x2: [330, 286] }),
+      miss("Jump the passing lane", "1 drives past you", "Reaching for the pass takes you out of position. 1 has an open lane.", { x1: [296, 196], "1": [232, 236] }),
+      miss("Drop off to help on the curl", "1 has a free look", "Nobody is on the ball. 1 can shoot it or throw any pass he wants.", { x1: [270, 250], "2": [296, 378], x2: [352, 318] })),
+    // Coach T, 2026-12-09: X4 gives a quick bump and recovers when X2 is trailing and 2 has a clear curl into the lane.
+    decide("x4", "Guarding the first screener", "X2 is trailing and 2 has a clear curl into the lane.",
+      best("Bump the cutter, then recover to 4", "Curl slowed", "X2 is behind and nobody is between 2 and the lane. One quick bump gives X2 time to catch up, then you get back to 4.", { x4: [236, 318], "2": [306, 332], x2: [326, 306] }),
+      miss("Stay connected to 4", "2 has a free run", "Nobody slowed the curl. 2 gets to the rim ahead of X2.", { "2": [296, 378], x2: [352, 318] }, "2"),
+      miss("Leave 4 and follow the cutter", "4 is open at the elbow", "A bump is one step and back. If you stay with 2, your own player is open.", { x4: [286, 352], "2": [296, 378] }, "4")),
   ],
 };
 
@@ -99,6 +119,10 @@ const stepOut: Possession = {
     decide("x2", "Guarding the cutter", "X5 stepped out to stop 2 for you. What is your job?",
       best("Work back to 2", "Back on 2", "X5 can only go back to 5 once you have 2 again.", { x2: [356, 310], x5: [318, 314] }),
       miss("Stop and take 5", "Nobody called a switch", "X5 is stepping out, not switching. If you stay, both of you are guessing.", { "5": [286, 376], x2: [338, 276] }, "5")),
+    // Coach T, 2026-12-09: if X5 already has the curl contained, X4 stays connected to 4.
+    decide("x4", "Guarding the first screener", "X5 has stepped out and has the curl contained.",
+      best("Stay connected to 4", "4 is covered", "X5 already stopped the curl. Leaving 4 now only opens the elbow.", { x4: [186, 298] }),
+      miss("Leave 4 to bump the cutter", "4 is open at the elbow", "Two defenders are on a cut that was already stopped, and nobody is on 4.", { x4: [262, 300] }, "4")),
   ],
 };
 
@@ -162,8 +186,12 @@ const topLock: Possession = {
     // flash and hit the backdoor cutter.
     decide("4", "First screener", "X2 is denying 2, so your screen is dead. What can you do?",
       best("Step up to the slot and screen for 1", "Ball screen for 1", "With 2 denied, a screen on the ball gives 1 a new way to attack.", { "4": [206, 158], x4: [204, 196] }),
-      best("Flash to the ball, then hit 2 on the backcut", "Flash and backdoor", "You catch it at the top with X2 still high. 2 is cutting behind him to the rim.", { "4": [212, 206], x4: [196, 236], "2": [190, 366], x2: [140, 300] }, "4"),
+      best("Flash to the ball, then hit 2 on the backcut", "Flash and backdoor", "1 hits you at the top with X2 still high. 2 clears X2 on the backcut and you hit him at the rim.", { "4": [212, 206], x4: [196, 236], "2": [232, 400], x2: [150, 318] }, ["4", "2"], { "2": [[112, 312]] }),
       miss("Hold the screen and wait for 2", "Nobody can use it", "X2 is standing between 2 and your screen. Waiting there helps nobody.", { "2": [150, 240], x2: [164, 224] })),
+    // One big initiates and the other spaces (Coach T, 2026-12-09). Here 4 goes to the ball.
+    decide("5", "Second screener", "2 is denied and 4 is going to the ball.",
+      best("Stay at your elbow and keep X5 with you", "Lane stays open", "4 is the one going to the ball. Your spacing keeps X5 out of the backcut.", { "4": [212, 206], x4: [196, 236] }),
+      miss("Go to the ball too", "Two bigs at the ball", "Now X4 and X5 are both at the top and nobody has room to work.", { "4": [212, 206], x4: [196, 236], "5": [290, 204], x5: [284, 234] })),
   ],
 };
 const BACKCUT = { "2": [190, 364] as Point, x2: [140, 300] as Point };
@@ -179,7 +207,7 @@ const topLockHome: Possession = {
       best("Step in to tag 2, then recover to 3", "Tag at the rim", "Showing at the rim gives X2 time to recover. Then get back to your player in the corner.", { x3: [300, 392], "2": [232, 402], x2: [196, 372] }),
       miss("Hug the corner", "Nobody is at the rim", "X2 is behind the play and you are the only help. Staying on 3 gives up the layup.", { x3: [464, 412], "2": [232, 402] }, "2")),
     decide("3", "Corner spacer", "2 backcuts and X3 is still with you. What do you do?",
-      best("Stay wide in the corner", "The lane stays clear", "X3 has to stay with you out there. That is what keeps the rim open for 2.", { "2": [232, 402] }, "2"),
+      best("Hold the corner", "The lane stays clear", "X3 has to stay with you out there. That is what keeps the rim open for 2.", { "2": [232, 402] }, "2"),
       miss("Drift into the lane", "You brought the help", "You walked X3 to the rim. Now he is in the way of the backcut.", { "3": [372, 408], x3: [322, 398], "2": [232, 402] })),
   ],
 };
@@ -194,16 +222,42 @@ const topLockTag: Possession = {
       miss("Force it to 2 at the rim", "X3 is there", "The help is already in the lane. That pass goes into two defenders.", { x3: [262, 398], "2": [232, 402] })),
     // Coach T, 2026-12-09: 3 lifts when X3 tags.
     decide("3", "Corner spacer", "X3 left you to tag the cutter. What do you do?",
-      best("Lift up the sideline toward the wing", "Open on the lift", "Lifting gives 1 a shorter pass and gives X3 a longer run back to you.", { "3": [446, 300], x3: [392, 372] }, "3"),
+      best("Lift up the sideline into the passer's window", "Open on the lift", "Lifting puts you where 1 can see you and gives X3 a longer run back.", { "3": [446, 300], x3: [392, 372] }, "3"),
       miss("Stay in the corner", "X3 gets back", "The corner is the longest pass on the floor and the shortest recovery for X3.", { x3: [440, 404] }),
       miss("Cut to the rim", "Two cutters, one lane", "2 is already cutting there. You bring a second defender to him.", { "3": [372, 408], "2": [232, 402] })),
+  ],
+};
+
+// Coach T, 2026-12-09: 4 and 5 can always step up and screen, or catch and run a dribble handoff.
+// Against a trailing defender, use the handoff when 2 or 3 can come out of the corner and take it
+// tight. One big initiates and the other gets a spacing assignment. Here 5 initiates and 4 spaces.
+const handoff: Possession = {
+  ...base, id: "iverson-curl:handoff-trail", coverage: "handoff-trail", coverageName: "Trail", plain: "X3 trails 3 out of the corner",
+  action: "dho", actionName: "Dribble handoff",
+  cueActor: "x3", cue: "5 caught it and is dribbling at 3. 3 is coming out of the corner and X3 is behind him, trailing.",
+  frames: {
+    kind: "authored",
+    start: at({ "5": [336, 206], x5: [330, 240] }, "5"),
+    freeze: at({ "5": [396, 246], x5: [372, 268], "3": [452, 350], x3: [470, 380] }, "5"),
+  },
+  decisions: [
+    decide("5", "Initiates the handoff", "You caught it above the wing. 3 is coming out of the corner with X3 trailing him.",
+      best("Dribble at 3 and hand it off", "Handoff, 3 turns the corner", "X3 is behind 3. A tight handoff leaves him there and 3 comes off with a step.", { "5": [408, 262], "3": [372, 236], x3: [424, 292] }, "3"),
+      miss("Hold the ball above the wing", "The action stalls", "X3 catches up to 3 and the advantage is gone.", { x3: [444, 338] })),
+    decide("3", "Corner spacer", "5 is dribbling at you and X3 is trailing you out of the corner.",
+      best("Come out of the corner and take the handoff tight", "Handoff, turn the corner", "Tight off 5 leaves no room for X3 to get through. He stays behind you.", { "5": [408, 262], "3": [372, 236], x3: [424, 292] }, "3"),
+      miss("Go wide around 5", "X3 gets through", "The space you left between you and 5 is the space X3 runs through.", { "5": [408, 262], "3": [436, 222], x3: [414, 238] }, "3"),
+      miss("Stay in the corner", "No handoff", "5 dribbled at you to hand it off. Standing still ends the action.", { "5": [420, 292] })),
+    decide("4", "Spaces for the handoff", "5 has the ball and is running the handoff with 3.",
+      best("Space to the far slot", "Room for the handoff", "The other big stays away from the action so X4 cannot help on it.", { "4": [166, 184], x4: [190, 216], "5": [408, 262], "3": [372, 236], x3: [424, 292] }, "3"),
+      miss("Cut to the ball", "X4 is in the handoff", "You brought a third defender to a two player action.", { "4": [304, 250], x4: [322, 270] })),
   ],
 };
 
 export const iversonCurl: Drill = {
   id: "iverson-curl",
   name: "Iverson Curl",
-  possessions: [trail, under, stepOut, switchSlip, switchMismatch, topLock, topLockHome, topLockTag],
+  possessions: [trail, under, stepOut, switchSlip, switchMismatch, topLock, topLockHome, topLockTag, handoff].map(neutral),
 };
 // What each player is called in this play.
 export const IVERSON_ROLES: Record<string, string> = {

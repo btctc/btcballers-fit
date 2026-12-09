@@ -24,14 +24,14 @@ test.describe("decision drill", () => {
     await fresh(page, "/lab/drill/iverson-curl");
     await expect(drill(page).getByRole("heading", { name: "Iverson Curl" })).toBeVisible();
     // every authored assignment on both sides, and only those
-    await expect(drill(page).getByRole("group", { name: "Offense" }).getByRole("button")).toHaveText([/^1Ball handler6 reads$/, /^2Cutter4 reads$/, /^3Corner spacer2 reads$/, /^4First screener1 read$/, /^5Second screener2 reads$/]);
-    await expect(drill(page).getByRole("group", { name: "Defense" }).getByRole("button")).toHaveText([/^X2Guarding the cutter5 reads$/, /^X3Low helper1 read$/, /^X5Guarding the second screener3 reads$/]);
+    await expect(drill(page).getByRole("group", { name: "Offense" }).getByRole("button")).toHaveText([/^1Ball handler/, /^2Cutter/, /^3Corner spacer/, /^4First screener/, /^5Second screener/]);
+    await expect(drill(page).getByRole("group", { name: "Defense" }).getByRole("button")).toHaveText([/^X1Guarding the ball/, /^X2Guarding the cutter/, /^X3Low helper/, /^X4Guarding the first screener/, /^X5Guarding the second screener/]);
     await shot(page, "1-pick-assignment");
     await drill(page).getByRole("button", { name: /Cutter/ }).click();
     await drill(page).getByRole("button", { name: "Start as 2" }).click();
 
     // the freeze: the court and every choice are on screen together, above the app dock
-    await expect(drill(page).getByRole("heading", { name: "X2 is trailing you over the screens. What is your cut?" })).toBeFocused();
+    await expect(drill(page).getByRole("heading", { name: "What's your cut?" })).toBeFocused();
     await expectOnScreen(page, choices(page), "choices");
     await expectOnScreen(page, drill(page).locator("figure svg").first(), "court");
     // the athlete is their avatar on the court, never the word You, and the coverage is not named yet
@@ -83,7 +83,7 @@ test.describe("decision drill", () => {
 
   test("defense reads what the offense does next: the low helper on the top-lock", async ({ page }) => {
     await begin(page, /Low helper/);
-    await expect(drill(page).getByRole("heading", { name: "2 backcuts behind X2 and you are the low help. What do you do?" })).toBeVisible();
+    await expect(drill(page).getByRole("heading", { name: "How do you guard it?" })).toBeVisible();
     await choices(page).filter({ hasText: "Hug the corner" }).click();
     await expect(drill(page).getByRole("heading", { name: "Nobody is at the rim" })).toBeVisible();
     await shot(page, "7-defense-low-helper");
@@ -92,10 +92,11 @@ test.describe("decision drill", () => {
   test("the switch: X2 takes the screener, and the slip is the read while he is not goal-side", async ({ page }) => {
     await begin(page, /Ball handler/);
     for (const best of ["Hit 2 on the curl", "Hit 2 on the wing", "Hit 5 rolling to the rim"]) {
+      await expect(drill(page).getByRole("heading", { name: "What do you do with the ball?" })).toBeVisible();
       await choices(page).filter({ hasText: best }).click();
       await drill(page).getByRole("button", { name: "Next read" }).click();
     }
-    await expect(drill(page).getByRole("heading", { name: "X5 is in the lane to 2. X2 is not between 5 and the rim. What is open?" })).toBeVisible();
+    await expect(drill(page).getByRole("heading", { name: "What do you do with the ball?" })).toBeVisible();
     await shot(page, "8-switch-freeze");
     await choices(page).filter({ hasText: "Hit 5 slipping to the rim" }).click();
     await expect(drill(page).getByText("Read won · Switch")).toBeVisible();
@@ -109,7 +110,7 @@ test.describe("decision drill", () => {
     await drill(page).getByRole("button", { name: "Start as 2" }).focus();
     await page.keyboard.press("Enter");
     await expect(drill(page).getByRole("heading", { name: "Watch the action" })).toBeVisible();
-    await expect(drill(page).getByRole("heading", { name: /What is your cut\?/ })).toBeFocused({ timeout: 8000 });
+    await expect(drill(page).getByRole("heading", { name: "What's your cut?" })).toBeFocused({ timeout: 8000 });
     await page.keyboard.press("Tab");
     await expect(choices(page).first()).toBeFocused();
     await page.keyboard.press("Enter");
@@ -178,7 +179,7 @@ test.describe("decision drill", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await fresh(page, "/lab/drill/iverson-curl");
     const n = await drill(page).locator("fieldset button, [role=group] button").count();
-    expect(n).toBe(8);
+    expect(n).toBe(10);
     for (let i = 0; i < n; i += 1) {
       await page.goto("/lab/drill/iverson-curl");
       await drill(page).locator("fieldset button, [role=group] button").nth(i).click();
