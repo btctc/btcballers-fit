@@ -2,7 +2,7 @@
 
 Made from the data by `tests/decisions.test.ts`. Do not edit by hand: run `UPDATE_MATRIX=1 npx vitest run tests/decisions.test.ts`.
 
-Drills: 50 (49 plays and the 3v3 Lab). Possessions: 160. Decisions: 185.
+Drills: 50 (49 plays and the 3v3 Lab). Possessions: 160. Decisions: 188.
 
 Review status uses the play statuses. Nothing here is marked as approved by Coach T.
 - `Coach review required`: the reads are waiting for Coach T. Practice only.
@@ -12,7 +12,7 @@ Review status uses the play statuses. Nothing here is marked as approved by Coac
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Elbow Scissors | `elbow-scissors` | 3 | The defender on 2 gets caught trailing behind 5 / Both cutters are covered and the defender on 5 backs off / The corner defender on 3 leaves the corner to help on the cutters | 5 Has the ball (3) | One playable read per coverage, role coverage in progress | Right read only | Draft |
 | Post Splits | `post-splits` | 3 | The defender on 1 gets caught on the screen / Both defenders go with the cutter / The defender on 3 leaves to trap the post | 5 Has the ball (3) | One playable read per coverage, role coverage in progress | Right read only | Draft |
-| Iverson Curl | `iverson-curl` | 8 | Trail / Under / Step out (X5 steps out, then X2 works back to 2) / Switch (X5 takes 2 and X2 takes 5) / Switch (2 has the ball with X5 on him) / Top-lock (Deny the cut) / Top-lock (Deny the cut) / Top-lock (Deny the cut) | 1 Ball handler (6); 2 Cutter (4); 5 Screener (2); X2 Guarding the cutter (5); X3 Low helper (1); X5 Guarding the screener (3) | Authored for each role | Every choice | Coach review required |
+| Iverson Curl | `iverson-curl` | 8 | Trail / Under / Step out (X5 steps out, then X2 works back to 2) / Switch (X5 takes 2 and X2 takes 5) / Switch (2 has the ball with X5 on him) / Top-lock (Deny the cut) / Top-lock (Deny the cut) / Top-lock (Deny the cut) | 1 Ball handler (6); 2 Cutter (4); 3 Corner spacer (2); 4 First screener (1); 5 Screener (2); X2 Guarding the cutter (5); X3 Low helper (1); X5 Guarding the screener (3) | Authored for each role | Every choice | Coach review required |
 | Zoom Action | `zoom` | 3 | The defender on 2 trails over the top / The defender on 2 cuts under the handoff / The defender on 5 steps up to take 2 on the handoff | 5 Has the ball (3) | One playable read per coverage, role coverage in progress | Right read only | Draft |
 | Horns Flare Dive | `horns-flare-dive` | 3 | The defender on 5 jumps out at 4 to stop the shot / The defender on 5 stays with 5 on the dive / The corner defender on 2 leaves the corner to stop the lob | 4 Has the ball (3) | One playable read per coverage, role coverage in progress | Right read only | Draft |
 | Horns Twist | `horns-twist` | 3 | The defender on 4 stays with 4 on the roll / The defender on 4 steps up to stop the ball / The defender on 5 leaves 5 to help in the lane | 1 Has the ball (3) | One playable read per coverage, role coverage in progress | Right read only | Draft |
@@ -64,5 +64,5 @@ Review status uses the play statuses. Nothing here is marked as approved by Coac
 ## Still to author, for coaching review
 
 - 48 plays have one playable read per coverage, for the player with the ball, with role coverage in progress. Each still needs: role decisions for the other offensive players, defensive decisions, and an authored consequence for each wrong read. They come in batches after Iverson Curl is complete.
-- Iverson Curl: players 3 and 4 and defenders X1 and X4 have no decision in the app yet. Proposed decisions for them are in `docs/DECISION_REVIEW_SHEET.html` for Coach T. Every Iverson Curl decision is waiting for review.
+- Iverson Curl: defenders X1 and X4 have no decision in the app yet. Proposed decisions for them are in `docs/DECISION_REVIEW_SHEET.html` for Coach T. Still to build from his ruling of 2026-12-09: 4 or 5 stepping up to screen, or catching and running a handoff to 2 or 3 from the corner when the defense trails. Every Iverson Curl decision is waiting for review.
 - 3v3 Lab: all 18 decisions are waiting for review.

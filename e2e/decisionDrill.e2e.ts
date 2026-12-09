@@ -24,7 +24,7 @@ test.describe("decision drill", () => {
     await fresh(page, "/lab/drill/iverson-curl");
     await expect(drill(page).getByRole("heading", { name: "Iverson Curl" })).toBeVisible();
     // every authored assignment on both sides, and only those
-    await expect(drill(page).getByRole("group", { name: "Offense" }).getByRole("button")).toHaveText([/^1Ball handler6 reads$/, /^2Cutter4 reads$/, /^5Second screener2 reads$/]);
+    await expect(drill(page).getByRole("group", { name: "Offense" }).getByRole("button")).toHaveText([/^1Ball handler6 reads$/, /^2Cutter4 reads$/, /^3Corner spacer2 reads$/, /^4First screener1 read$/, /^5Second screener2 reads$/]);
     await expect(drill(page).getByRole("group", { name: "Defense" }).getByRole("button")).toHaveText([/^X2Guarding the cutter5 reads$/, /^X3Low helper1 read$/, /^X5Guarding the second screener3 reads$/]);
     await shot(page, "1-pick-assignment");
     await drill(page).getByRole("button", { name: /Cutter/ }).click();
@@ -178,7 +178,7 @@ test.describe("decision drill", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await fresh(page, "/lab/drill/iverson-curl");
     const n = await drill(page).locator("fieldset button, [role=group] button").count();
-    expect(n).toBe(6);
+    expect(n).toBe(8);
     for (let i = 0; i < n; i += 1) {
       await page.goto("/lab/drill/iverson-curl");
       await drill(page).locator("fieldset button, [role=group] button").nth(i).click();

@@ -92,6 +92,10 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Wherever the court would say "You", it shows the athlete's avatar. (2026-12-09)
   - Every offensive player who moves has a line in their own color, so one player's movement is
     never mixed up with another's. (2026-12-09)
+  - Iverson Curl: 3 lifts when X3 tags. When 2 is denied, 4 can go to the slot and screen for the
+    ball handler, or flash and hit the backdoor cutter. (2026-12-09)
+  - 4 and 5 can always step up and screen, or receive the ball and run a handoff. If the defense is
+    trailing, that becomes a dribble handoff to 2 or 3 coming out of the corner. (2026-12-09)
   - A drill question is for one player. The selected player, the ball holder and the prompt have
     to agree on the exact frame the court freezes on. (2026-12-09)
 - The IQ Game's vocabulary questions are not timed (Coach T, 2026-12-01). The clock is for decisions:

@@ -158,6 +158,12 @@ const topLock: Possession = {
     decide("x2", "Guarding the cutter", "You are top-locking 2 and he backcuts. What now?",
       best("Turn and chase him to the rim", "Chasing the backcut", "A top-lock gives up the backcut. You have to run with it and trust your help.", { "2": [190, 366], x2: [170, 334] }),
       miss("Stay high", "2 is behind you", "Your player is cutting to the rim and you are still guarding a route he left.", { "2": [190, 366] })),
+    // Coach T, 2026-12-09: with 2 denied, 4 can go to the slot and screen for the ball handler, or
+    // flash and hit the backdoor cutter.
+    decide("4", "First screener", "X2 is denying 2, so your screen is dead. What can you do?",
+      best("Step up to the slot and screen for 1", "Ball screen for 1", "With 2 denied, a screen on the ball gives 1 a new way to attack.", { "4": [206, 158], x4: [204, 196] }),
+      best("Flash to the ball, then hit 2 on the backcut", "Flash and backdoor", "You catch it at the top with X2 still high. 2 is cutting behind him to the rim.", { "4": [212, 206], x4: [196, 236], "2": [190, 366], x2: [140, 300] }, "4"),
+      miss("Hold the screen and wait for 2", "Nobody can use it", "X2 is standing between 2 and your screen. Waiting there helps nobody.", { "2": [150, 240], x2: [164, 224] })),
   ],
 };
 const BACKCUT = { "2": [190, 364] as Point, x2: [140, 300] as Point };
@@ -172,6 +178,9 @@ const topLockHome: Possession = {
     decide("x3", "Low helper", "2 backcuts behind X2 and you are the low help. What do you do?",
       best("Step in to tag 2, then recover to 3", "Tag at the rim", "Showing at the rim gives X2 time to recover. Then get back to your player in the corner.", { x3: [300, 392], "2": [232, 402], x2: [196, 372] }),
       miss("Hug the corner", "Nobody is at the rim", "X2 is behind the play and you are the only help. Staying on 3 gives up the layup.", { x3: [464, 412], "2": [232, 402] }, "2")),
+    decide("3", "Corner spacer", "2 backcuts and X3 is still with you. What do you do?",
+      best("Stay wide in the corner", "The lane stays clear", "X3 has to stay with you out there. That is what keeps the rim open for 2.", { "2": [232, 402] }, "2"),
+      miss("Drift into the lane", "You brought the help", "You walked X3 to the rim. Now he is in the way of the backcut.", { "3": [372, 408], x3: [322, 398], "2": [232, 402] })),
   ],
 };
 const topLockTag: Possession = {
@@ -180,9 +189,14 @@ const topLockTag: Possession = {
   frames: { kind: "authored", start: START, freeze: at({ ...BACKCUT, x3: [298, 392] }), via: { "2": [[110, 310]] } },
   decisions: [
     decide("1", "Ball handler", "2 backcut behind X2 and X3 stepped in to tag him. What is open?",
-      best("Pass to 3 in the corner", "Corner is open", "X3 tells you what is open. He left 3 to tag the cutter.", { x3: [392, 402] }, "3"),
+      best("Pass to 3 lifting out of the corner", "3 is open on the lift", "X3 tells you what is open. He left 3 to tag the cutter, and 3 lifts to make the pass easy.", { "3": [446, 300], x3: [392, 372] }, "3"),
       best("Swing it away and keep the ball moving", "Ball keeps moving", "With the cutter tagged, moving the ball makes the defense recover again.", { "4": [150, 232], x4: [172, 262] }, "4"),
       miss("Force it to 2 at the rim", "X3 is there", "The help is already in the lane. That pass goes into two defenders.", { x3: [262, 398], "2": [232, 402] })),
+    // Coach T, 2026-12-09: 3 lifts when X3 tags.
+    decide("3", "Corner spacer", "X3 left you to tag the cutter. What do you do?",
+      best("Lift up the sideline toward the wing", "Open on the lift", "Lifting gives 1 a shorter pass and gives X3 a longer run back to you.", { "3": [446, 300], x3: [392, 372] }, "3"),
+      miss("Stay in the corner", "X3 gets back", "The corner is the longest pass on the floor and the shortest recovery for X3.", { x3: [440, 404] }),
+      miss("Cut to the rim", "Two cutters, one lane", "2 is already cutting there. You bring a second defender to him.", { "3": [372, 408], "2": [232, 402] })),
   ],
 };
 
@@ -191,7 +205,7 @@ export const iversonCurl: Drill = {
   name: "Iverson Curl",
   possessions: [trail, under, stepOut, switchSlip, switchMismatch, topLock, topLockHome, topLockTag],
 };
-// What each offensive player is called in this play, for the players with no decision yet.
+// What each player is called in this play.
 export const IVERSON_ROLES: Record<string, string> = {
   "1": "Ball handler", "2": "Cutter", "3": "Corner spacer", "4": "First screener", "5": "Second screener",
   x1: "Guarding the ball", x2: "Guarding the cutter", x3: "Low helper", x4: "Guarding the first screener", x5: "Guarding the second screener",

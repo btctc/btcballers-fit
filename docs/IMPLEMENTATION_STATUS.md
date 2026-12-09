@@ -486,7 +486,7 @@ Built on commit `1004ecc` with Codex's 3v3 patch applied first. Phase 1A Revisio
 
 What it is:
 - `src/lib/decisions.ts` is the one model. A decision is named by play, action, coverage and player. A possession has a setup, a freeze on the cue, choices and a consequence. A session scores a pick once and a replay never scores.
-- `src/lib/iversonCurl.ts` is Iverson Curl written out role by role with Coach T's rulings of 2026-12-09 (recorded in `CLAUDE.md`). Players 1, 2, 5, X2, X3 and X5 are playable. Decisions for 3, 4, X1 and X4 are proposed in `docs/DECISION_REVIEW_SHEET.html` and are not built.
+- `src/lib/iversonCurl.ts` is Iverson Curl written out role by role with Coach T's rulings of 2026-12-09 (recorded in `CLAUDE.md`). Players 1, 2, 3, 4, 5, X2, X3 and X5 are playable. 3 and 4 were added after the checkpoint commit from Coach T's rulings (3 lifts when X3 tags; with 2 denied, 4 screens for 1 in the slot or flashes and hits the backdoor). Decisions for X1 and X4 are proposed in `docs/DECISION_REVIEW_SHEET.html` and are not built.
 - `src/lib/decisionLibrary.ts` brings in the other 48 plays: one playable read per coverage, for the player with the ball, with role coverage in progress.
 - `src/components/DecisionDrill.tsx` is the one screen, at `/lab/drill/[play]`, linked from the Lab, the Chalkboard and Study hall.
 - The 3v3 Lab runs on that same screen: the same six possessions and 18 role decisions, sides switching every possession, replay that never scores twice.
