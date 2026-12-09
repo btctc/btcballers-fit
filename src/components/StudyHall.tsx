@@ -6,6 +6,7 @@ import { studyDiagramFor, type DiagramKey } from "@/lib/diagrams";
 import { glossaryEntryCount, glossarySections } from "@/lib/playbookGlossary";
 import { searchItems, termAnchor, termHref } from "@/lib/playbookLinks";
 import { playIdFor } from "@/lib/plays";
+import { drillHref } from "@/lib/decisions";
 
 // Study hall: search, then every term by letter. Each entry has its own id (term-<concept id>)
 // so the games and the search can link straight to it.
@@ -79,6 +80,11 @@ export default function StudyHall() {
                         {entry.definition}
                         {full ? <GlossaryDiagram playId={full} /> : play ? <GlossaryDiagram name={play} /> : null}
                       </div>
+                      {full ? (
+                        <Link href={drillHref(full)} className="mono mt-3 inline-block min-h-[44px] border border-white/25 px-3 py-2.5 text-sm text-btc-white transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
+                          Practice the reads as a player <span aria-hidden="true">→</span>
+                        </Link>
+                      ) : null}
                     </div>
                   );
                 })}

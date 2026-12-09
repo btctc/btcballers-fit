@@ -71,6 +71,29 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - Two offensive players changing spots is an Exchange. If one of them screens for the other after
     passing the other way, it is a Screen Away. Do not say they trade places. (2026-12-01)
   - In the labs, the green ring at the freeze is labeled "Open". (2026-12-01)
+  - Step-out and switch are two separate reads. On the step-out (show and recover) X5 steps out to
+    stop 2 while X2 works back to 2. On the switch X5 takes 2 and X2 takes 5. Both can open the rim
+    for 5. The freeze has to show whether X2 is recovering to 2 or taking over the screener. (2026-12-09)
+  - A switch is graded by the window the athlete can see. X5 in the passing lane to 2 and X2 not yet
+    goal-side of 5, with a clean lane to 5: feeding 5 is the best read for the passer. A separate
+    freeze where 2 has a clean catch and room to get downhill against X5: attacking the mismatch can
+    be equally good. (2026-12-09)
+  - On a top-lock, X3 starts in normal weak-side help: he can see the ball and his player and still
+    recover to the corner. The top-lock tells 2 to backcut. X3 tells the passer what is open. X3
+    stays home and the lane is clear: hit the cutter. X3 tags the cutter: read the corner or move the
+    ball. Hugging the corner is taught as a separate defensive mistake. (2026-12-09)
+  - Say "Top-lock", with "Deny the cut" as the plain words. The internal id stays `top-lock`.
+    A slip is 5 leaving early, before he sets the screen. A roll to the rim is 5 setting the screen
+    and then turning to the basket. The animation has to show that timing. (2026-12-09)
+  - The display name is "Top-lock" in the registry, the IQ Game and Study hall. "Top Lock" stays as
+    a search alias. "Deny the cut" is the plain teaching cue. (2026-12-09)
+  - In a drill that tests reading the coverage, the coverage name shows after the answer or when
+    the athlete asks for the hint, not before. (2026-12-09)
+  - Wherever the court would say "You", it shows the athlete's avatar. (2026-12-09)
+  - Every offensive player who moves has a line in their own color, so one player's movement is
+    never mixed up with another's. (2026-12-09)
+  - A drill question is for one player. The selected player, the ball holder and the prompt have
+    to agree on the exact frame the court freezes on. (2026-12-09)
 - The IQ Game's vocabulary questions are not timed (Coach T, 2026-12-01). The clock is for decisions:
   the labs and 5 on 5. Do not add a clock to vocabulary.
 - Coach T does not want a "Coach-approved" tag on anything. Record his rulings in this list and in

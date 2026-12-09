@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import PnrLab from "@/components/PnrLab";
 import { pnrLab, type Lab } from "@/lib/pnrLab";
 import { sidePnrLab } from "@/lib/sidePnrLab";
@@ -16,23 +17,33 @@ export default function LabHub() {
   const [on, setOn] = useState(0);
   return (
     <div>
-      <div role="tablist" aria-label="Labs" className="mb-3 grid grid-cols-2 gap-2">
-        {labs.map((l, i) => (
-          <button
-            key={l.lab.id}
-            type="button"
-            role="tab"
-            aria-selected={on === i}
-            onClick={() => setOn(i)}
-            className={`border px-3 py-2.5 text-left transition ${on === i ? "border-btc-orange bg-btc-orange/10" : "border-white/15 hover:border-white/40"}`}
-          >
-            <span className="block text-base font-semibold">
-              {l.name}
-              {l.draft ? <span className="mono ml-2 border border-white/30 px-1 py-0.5 text-xs uppercase tracking-normal text-btc-white/70">New</span> : null}
-            </span>
-            <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">{l.about}</span>
-          </button>
-        ))}
+      <div className="mb-3 grid grid-cols-3 gap-2">
+        <div role="tablist" aria-label="Pick and Roll Labs" className="col-span-2 grid grid-cols-2 gap-2">
+          {labs.map((l, i) => (
+            <button
+              key={l.lab.id}
+              type="button"
+              role="tab"
+              aria-selected={on === i}
+              onClick={() => setOn(i)}
+              className={`border px-3 py-2.5 text-left transition ${on === i ? "border-btc-orange bg-btc-orange/10" : "border-white/15 hover:border-white/40"}`}
+            >
+              <span className="block text-base font-semibold">
+                {l.name}
+                {l.draft ? <span className="mono ml-2 border border-white/30 px-1 py-0.5 text-xs uppercase tracking-normal text-btc-white/70">New</span> : null}
+              </span>
+              <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">{l.about}</span>
+            </button>
+          ))}
+        </div>
+        <Link href="/lab/3v3" className="min-h-[44px] border border-white/15 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
+          <span className="block text-base font-semibold">3v3 Lab</span>
+          <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Six possessions. Play both sides.</span>
+        </Link>
+        <Link href="/lab/drill/iverson-curl" className="min-h-[44px] border border-white/15 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
+          <span className="block text-base font-semibold">Iverson Curl</span>
+          <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Pick a player. Read every coverage.</span>
+        </Link>
       </div>
       {/* the key makes each lab start clean when the athlete switches */}
       <PnrLab key={labs[on].lab.id} lab={labs[on].lab} />

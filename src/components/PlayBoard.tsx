@@ -13,6 +13,8 @@ import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
 import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
+import Link from "next/link";
+import { drillHref } from "@/lib/decisions";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -545,6 +547,12 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
         <p className="mt-3 text-base leading-relaxed text-btc-white/80">
           <span className="text-btc-white">What it gets you:</span> {play.goal}
         </p>
+
+        <div className="mt-4">
+          <Link href={drillHref(play.id)} className="mono inline-block min-h-[44px] border border-white/25 px-3 py-2.5 text-sm text-btc-white transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange" data-testid="play-drill-link">
+            Practice the reads as a player <span aria-hidden="true">→</span>
+          </Link>
+        </div>
 
         <div className="mt-4">
           <div className="label">Built from</div>

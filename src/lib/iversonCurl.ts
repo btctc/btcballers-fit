@@ -1,0 +1,198 @@
+// Iverson Curl, every coverage, as possessions for the shared decision engine.
+//
+// The first three keep the reads the play already had (src/lib/plays.ts, "iverson-curl"): curl
+// when the defender trails, stop on the wing when he goes under, and 5 rolls when X5 steps out.
+// The switch and the top-lock come from the starter Coach T reviewed on 2026-12-09. His rulings:
+//   - The step-out and the switch are separate reads. On the step-out X5 stops 2 while X2 works
+//     back to 2. On the switch X5 takes 2 and X2 takes 5. The freeze has to show which.
+//   - The switch is graded by the window the athlete can see. Lane to 5 clean: feed 5. A clean
+//     catch for 2 with room to go downhill at X5, in its own freeze: attack the mismatch.
+//   - X3 starts in normal weak-side help, seeing the ball and his player. The top-lock tells 2 to
+//     backcut. X3 tells the passer what is open. Hugging the corner is a separate mistake.
+//   - "Top-lock", with "Deny the cut" as the plain words. 5 slips when he leaves before setting
+//     the screen. 5 rolls when he sets it and then turns to the basket.
+// Every decision here still needs his review. None is marked as approved.
+import type { Point } from "@/lib/courtMath";
+import type { Choice, Decision, Drill, Frame, Moves, Possession } from "@/lib/decisions";
+
+const START: Frame = {
+  holder: "1",
+  spots: {
+    "1": [250, 138], "2": [72, 270], "3": [480, 420], "4": [170, 272], "5": [330, 272],
+    x1: [250, 172], x2: [100, 288], x3: [430, 388], x4: [184, 302], x5: [316, 302],
+  },
+};
+const at = (moves: Moves, holder = START.holder): Frame => ({ spots: { ...START.spots, ...(moves as Record<string, Point>) }, holder });
+const OVER_THE_TOP: Point[] = [[170, 232], [250, 236]]; // 2's Iverson cut, over 4 and then 5
+
+let n = 0;
+const choice = (best: boolean, label: string, result: string, why: string, move?: Moves, passTo?: string): Choice => ({ id: `c${(n += 1)}`, label, result, why, best, move, passTo });
+const best = (label: string, result: string, why: string, move?: Moves, passTo?: string) => choice(true, label, result, why, move, passTo);
+const miss = (label: string, result: string, why: string, move?: Moves, passTo?: string) => choice(false, label, result, why, move, passTo);
+const decide = (actor: string, role: string, prompt: string, ...choices: Choice[]): Decision => ({ actor, role, prompt, choices });
+
+const base = { play: "iverson-curl", playName: "Iverson Curl", action: "iverson", actionName: "Iverson cut", review: "Coach review required" as const };
+
+const trail: Possession = {
+  ...base, id: "iverson-curl:trail", coverage: "trail", coverageName: "Trail",
+  cueActor: "x2", cue: "X2 is following 2 over the top of both screens. X5 is still with 5.",
+  frames: {
+    kind: "authored", start: START,
+    freeze: at({ "2": [374, 248], x2: [320, 234] }),
+    screens: [{ actor: "4", t: 0.35 }, { actor: "5", t: 0.8 }],
+    via: { "2": OVER_THE_TOP, x2: [[150, 252], [236, 226]] },
+  },
+  decisions: [
+    decide("2", "Cutter", "X2 is trailing you over the screens. What is your cut?",
+      best("Curl tight around 5 to the rim", "Curl to the rim", "A trailing defender is behind you. Curling keeps him there all the way to the rim.", { "2": [296, 378], x2: [352, 318] }, "2"),
+      miss("Stop on the wing", "X2 catches up", "Stopping gives the trailing defender time to get back in front of you.", { "2": [426, 240], x2: [404, 250] })),
+    decide("1", "Ball handler", "2 curls with X2 on his back. What do you do with the ball?",
+      best("Hit 2 on the curl", "Curl to the rim", "2 is ahead of his defender now. The pass has to leave while he is still ahead.", { "2": [296, 378], x2: [352, 318] }, "2"),
+      miss("Hold it and wait", "The gap closes", "Waiting lets X2 catch up. The advantage was 2's head start.", { "2": [296, 378], x2: [292, 352] })),
+    decide("x2", "Guarding the cutter", "You trailed 2 over the screens and he curls. How do you guard it?",
+      best("Stay on his hip to the rim", "Still attached", "Chasing on his hip keeps you close enough to bother the catch.", { "2": [296, 378], x2: [318, 362] }),
+      miss("Leave him to go for the steal", "2 is alone at the rim", "If you miss the ball, nobody is guarding the cutter.", { "2": [296, 378], x2: [300, 250] }, "2")),
+  ],
+};
+
+const under: Possession = {
+  ...base, id: "iverson-curl:under", coverage: "under", coverageName: "Under",
+  cueActor: "x2", cue: "X2 cut under the screens and is waiting in the lane.",
+  frames: {
+    kind: "authored", start: START,
+    freeze: at({ "2": [374, 248], x2: [300, 304] }),
+    screens: [{ actor: "4", t: 0.35 }, { actor: "5", t: 0.8 }],
+    via: { "2": OVER_THE_TOP, x2: [[160, 304], [240, 312]] },
+  },
+  decisions: [
+    decide("2", "Cutter", "X2 went under the screens and is waiting in the lane. What is your cut?",
+      best("Stop on the wing", "Open on the wing", "The defender is in the lane, so the room is on the wing.", { "2": [426, 240], x2: [286, 306] }, "2"),
+      miss("Curl into the lane", "X2 is waiting", "Curling takes you straight to the defender who went under.", { "2": [316, 344], x2: [304, 332] })),
+    decide("1", "Ball handler", "X2 is in the lane and 2 stops on the wing. What do you do with the ball?",
+      best("Hit 2 on the wing", "Open on the wing", "2 has room because his defender chose the lane.", { "2": [426, 240], x2: [286, 306] }, "2"),
+      miss("Wait for the curl", "No curl is coming", "2 will not curl into a defender who is waiting. The wing is open now.", { "2": [426, 240], x2: [372, 262] })),
+    decide("x2", "Guarding the cutter", "You went under and 2 stops on the wing with the ball coming. What now?",
+      best("Close out under control", "Shot contested", "Going under gives up room. Close it with a hand up, on balance.", { "2": [426, 240], x2: [398, 256] }, "2"),
+      miss("Stay in the lane", "2 is open", "Nobody is near the shooter.", { "2": [426, 240] }, "2")),
+  ],
+};
+
+const stepOut: Possession = {
+  ...base, id: "iverson-curl:step-out", coverage: "step-out", coverageName: "Step out", plain: "X5 steps out, then X2 works back to 2",
+  cueActor: "x5", cue: "X5 has stepped out to stop 2. X2 is working back to 2, not taking 5.",
+  frames: {
+    kind: "authored", start: START,
+    freeze: at({ "2": [352, 318], x2: [380, 280], x5: [326, 336] }),
+    screens: [{ actor: "4", t: 0.3 }, { actor: "5", t: 0.62 }],
+    via: { "2": [[250, 236], [374, 248]], x2: [[236, 226], [330, 236]] },
+  },
+  decisions: [
+    decide("5", "Screener", "You set the screen. X5 stepped out to stop 2. What do you do?",
+      best("Roll to the rim", "Roll to the rim", "You set the screen, then turn to the basket. Nobody is on you while X5 is out on 2.", { "5": [286, 376], x5: [330, 336], x2: [362, 300] }, "5"),
+      miss("Hold the screen", "X5 gets back", "Standing still gives X5 time to get back to you once X2 is on 2.", { x2: [356, 306], x5: [322, 306] })),
+    decide("1", "Ball handler", "X5 stepped out to stop 2 and X2 is working back. What is open?",
+      best("Hit 5 rolling to the rim", "Roll to the rim", "X5 left 5 to stop the curl. 5 is open until X5 gets back.", { "5": [286, 376], x5: [330, 336], x2: [362, 300] }, "5"),
+      miss("Force it to 2", "Two on the ball", "X5 is in front of 2 and X2 is arriving. That is two defenders on one player.", { x2: [364, 300], x5: [334, 330] })),
+    decide("x5", "Guarding the screener", "You stepped out to stop the curl and 5 rolls behind you. What now?",
+      best("Get back to 5 when X2 is on 2", "Back on 5", "The step-out is only for a moment. Once X2 has 2, your player is 5 again.", { "5": [286, 376], x5: [296, 356], x2: [354, 312] }),
+      miss("Stay with 2", "5 is alone", "Two defenders are on 2 and nobody is on 5.", { "5": [286, 376], x2: [358, 306] }, "5")),
+    decide("x2", "Guarding the cutter", "X5 stepped out to stop 2 for you. What is your job?",
+      best("Work back to 2", "Back on 2", "X5 can only go back to 5 once you have 2 again.", { x2: [356, 310], x5: [318, 314] }),
+      miss("Stop and take 5", "Nobody called a switch", "X5 is stepping out, not switching. If you stay, both of you are guessing.", { "5": [286, 376], x2: [338, 276] }, "5")),
+  ],
+};
+
+const switchSlip: Possession = {
+  ...base, id: "iverson-curl:switch-slip", coverage: "switch", coverageName: "Switch", plain: "X5 takes 2 and X2 takes 5",
+  cueActor: "x2", cue: "X5 is in the passing lane to 2. X2 has 5 now, but is not between 5 and the rim yet. 5 left before setting the screen.",
+  frames: {
+    kind: "authored", start: START,
+    freeze: at({ "2": [366, 244], x5: [318, 200], x2: [326, 270], "5": [322, 300] }),
+    screens: [{ actor: "4", t: 0.35 }], // 5 slips: he never sets his screen
+    via: { "2": OVER_THE_TOP, x2: [[150, 252], [240, 228]] },
+  },
+  decisions: [
+    decide("1", "Ball handler", "X5 is in the lane to 2. X2 is not between 5 and the rim. What is open?",
+      best("Hit 5 slipping to the rim", "Slip to the rim", "5 left early and X2 is still on his high side. The lane to 5 is clean right now.", { "5": [276, 388], x2: [314, 332] }, "5"),
+      miss("Force the wing pass to 2", "X5 is in the lane", "X5 is standing between the ball and 2. That pass goes to a defender's hands.", { x5: [328, 204] })),
+    decide("5", "Screener", "X5 jumped out to take 2 before you set your screen. What do you do?",
+      best("Slip to the rim", "Slip to the rim", "Leaving before the screen is a slip. X2 is not between you and the rim yet.", { "5": [276, 388], x2: [314, 332] }, "5"),
+      miss("Stop and set the screen", "X2 gets goal-side", "While you stand, X2 gets between you and the rim and the window is gone.", { x2: [318, 322] })),
+    decide("x2", "Takes the screener on the switch", "X5 called the switch and took 2. What is your job?",
+      best("Get between 5 and the rim", "Slip covered", "On a switch you take the screener. Getting goal-side early shuts the slip.", { x2: [306, 330], "5": [312, 322] }),
+      miss("Keep chasing 2", "Nobody has 5", "Two defenders are on the cutter. 5 slips to the rim alone.", { x2: [350, 224], "5": [276, 388] }, "5")),
+    decide("x5", "Takes the cutter on the switch", "You switched onto 2. Where do you play him?",
+      best("Stay in the passing lane to 2", "No pass to 2", "Taking away the wing pass makes the offense find something else.", { x5: [336, 216] }),
+      miss("Drop back toward 5", "2 catches alone", "You and X2 are both near 5 and 2 is open on the wing.", { x5: [322, 268], "2": [404, 238] }, "2")),
+  ],
+};
+
+const switchMismatch: Possession = {
+  ...base, id: "iverson-curl:switch-mismatch", coverage: "switch-mismatch", coverageName: "Switch", plain: "2 has the ball with X5 on him",
+  cueActor: "x5", cue: "2 caught it clean with X5, a big, closing from above. X2 is already between 5 and the rim.",
+  frames: {
+    kind: "authored", start: START,
+    freeze: at({ "2": [404, 238], x5: [378, 210], x2: [312, 320], "5": [326, 292] }, "2"),
+    screens: [{ actor: "4", t: 0.3 }, { actor: "5", t: 0.6 }],
+    via: { "2": OVER_THE_TOP, x2: [[150, 252], [250, 260]] },
+  },
+  decisions: [
+    decide("2", "Cutter", "You caught it clean and X5 is on you. X2 is between 5 and the rim. What is your advantage?",
+      best("Attack X5 downhill", "Downhill at a big", "You have room and a bigger, slower defender. Go before help is set.", { "2": [346, 348], x5: [368, 318] }),
+      miss("Throw it inside to 5", "X2 is in front of 5", "X2 already has goal-side position. That window is closed in this picture.", { x2: [318, 310] })),
+    decide("x5", "Takes the cutter on the switch", "You switched onto 2 and he has the ball with room. How do you guard him?",
+      best("Stay in front and keep him out of the lane", "Contained", "You are giving up speed. Stay between him and the rim and make him shoot over you.", { x5: [386, 276], "2": [404, 262] }),
+      miss("Reach for the ball", "2 is past you", "A reach takes you off balance against a quicker player.", { "2": [346, 348], x5: [392, 250] })),
+  ],
+};
+
+const TOP_LOCK = { coverage: "top-lock", coverageName: "Top-lock", plain: "Deny the cut" };
+const topLock: Possession = {
+  ...base, ...TOP_LOCK, id: "iverson-curl:top-lock",
+  cueActor: "x2", cue: "X2 is above 2's route, between 2 and the ball. The space behind X2 is open.",
+  frames: { kind: "authored", start: START, freeze: at({ "2": [84, 262], x2: [112, 240] }) },
+  decisions: [
+    decide("2", "Cutter", "X2 is sitting on your route over the top. Where do you go?",
+      best("Backcut behind X2", "Backcut", "He took away the high route. The open space is behind him, toward the rim.", { "2": [190, 366], x2: [140, 300] }),
+      miss("Run the high route anyway", "X2 owns that route", "Running into the denial delays the catch and leaves the open lane unused.", { "2": [150, 240], x2: [164, 224] })),
+    decide("x2", "Guarding the cutter", "You are top-locking 2 and he backcuts. What now?",
+      best("Turn and chase him to the rim", "Chasing the backcut", "A top-lock gives up the backcut. You have to run with it and trust your help.", { "2": [190, 366], x2: [170, 334] }),
+      miss("Stay high", "2 is behind you", "Your player is cutting to the rim and you are still guarding a route he left.", { "2": [190, 366] })),
+  ],
+};
+const BACKCUT = { "2": [190, 364] as Point, x2: [140, 300] as Point };
+const topLockHome: Possession = {
+  ...base, ...TOP_LOCK, id: "iverson-curl:top-lock-x3-home", coverage: "top-lock-x3-home",
+  cueActor: "x3", cue: "2 is behind X2 on the backcut. X3 is in help, off the corner, but has not stepped into the lane.",
+  frames: { kind: "authored", start: START, freeze: at(BACKCUT), via: { "2": [[110, 310]] } },
+  decisions: [
+    decide("1", "Ball handler", "2 backcut behind X2 and X3 has stayed home. What is open?",
+      best("Hit 2 on the backcut", "Backcut to the rim", "X3 tells you what is open. He stayed with 3, so the lane is clear for the cutter.", { "2": [232, 402] }, "2"),
+      miss("Hold the ball", "X2 recovers", "The lane was clear for a moment. Holding it lets X2 catch up.", { "2": [232, 402], x2: [214, 384] })),
+    decide("x3", "Low helper", "2 backcuts behind X2 and you are the low help. What do you do?",
+      best("Step in to tag 2, then recover to 3", "Tag at the rim", "Showing at the rim gives X2 time to recover. Then get back to your player in the corner.", { x3: [300, 392], "2": [232, 402], x2: [196, 372] }),
+      miss("Hug the corner", "Nobody is at the rim", "X2 is behind the play and you are the only help. Staying on 3 gives up the layup.", { x3: [464, 412], "2": [232, 402] }, "2")),
+  ],
+};
+const topLockTag: Possession = {
+  ...base, ...TOP_LOCK, id: "iverson-curl:top-lock-x3-tags", coverage: "top-lock-x3-tags",
+  cueActor: "x3", cue: "X3 has left 3 and stepped into the lane to tag the cutter. 3 is alone in the corner.",
+  frames: { kind: "authored", start: START, freeze: at({ ...BACKCUT, x3: [298, 392] }), via: { "2": [[110, 310]] } },
+  decisions: [
+    decide("1", "Ball handler", "2 backcut behind X2 and X3 stepped in to tag him. What is open?",
+      best("Pass to 3 in the corner", "Corner is open", "X3 tells you what is open. He left 3 to tag the cutter.", { x3: [392, 402] }, "3"),
+      best("Swing it away and keep the ball moving", "Ball keeps moving", "With the cutter tagged, moving the ball makes the defense recover again.", { "4": [150, 232], x4: [172, 262] }, "4"),
+      miss("Force it to 2 at the rim", "X3 is there", "The help is already in the lane. That pass goes into two defenders.", { x3: [262, 398], "2": [232, 402] })),
+  ],
+};
+
+export const iversonCurl: Drill = {
+  id: "iverson-curl",
+  name: "Iverson Curl",
+  possessions: [trail, under, stepOut, switchSlip, switchMismatch, topLock, topLockHome, topLockTag],
+};
+// What each offensive player is called in this play, for the players with no decision yet.
+export const IVERSON_ROLES: Record<string, string> = {
+  "1": "Ball handler", "2": "Cutter", "3": "Corner spacer", "4": "First screener", "5": "Second screener",
+  x1: "Guarding the ball", x2: "Guarding the cutter", x3: "Low helper", x4: "Guarding the first screener", x5: "Guarding the second screener",
+};

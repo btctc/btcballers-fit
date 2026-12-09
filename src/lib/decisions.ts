@@ -1,0 +1,223 @@
+// One decision model for 5 on 5 plays, coverage reads and 3 on 3 practice.
+//
+// A possession is one look at one coverage: the action runs, the court freezes on something the
+// athlete can see, and each player who has a read at that moment gets a decision. A decision is
+// named by four things that never change: the play, the action, the coverage and the player.
+//
+// A player keeps the same id from the first frame to the last. A switch changes who a defender
+// is guarding, never which circle on the court he is. What he is called ("2's defender", "takes
+// the cutter on the switch") comes from his assignment in that possession, not from his number.
+//
+// Nothing here draws, keeps time or saves. A possession is turned into the same court timeline
+// (StagePlay) every screen already uses, and the score lives in the session that is playing.
+import type { StagePlay } from "@/components/CourtStage";
+import type { Point } from "@/lib/courtMath";
+
+export type ActorId = string; // "1".."5" on offense, "x1".."x5" on defense
+export type Side = "offense" | "defense";
+export const sideOf = (actor: ActorId): Side => (actor.startsWith("x") ? "defense" : "offense");
+
+export type Frame = { spots: Record<ActorId, Point>; holder: ActorId };
+export type Moves = Partial<Record<ActorId, Point>>;
+// The same three statuses the plays use. Nothing is ever marked as approved by Coach T here.
+export type Review = "Draft" | "Source-supported" | "Coach review required";
+
+export type Choice = {
+  id: string;
+  label: string;
+  result: string; // what happened, in a few words
+  why: string; // the coaching reason, shown for a right and a wrong read alike
+  best: boolean; // more than one choice may be best
+  // What the court shows after the choice. Authored frames: where players go and who gets the
+  // ball. A choice with neither has no authored consequence, and the screen says so by not
+  // inventing one.
+  move?: Moves;
+  passTo?: ActorId;
+};
+export type Decision = {
+  actor: ActorId;
+  role: string; // this player's assignment in this possession
+  prompt: string;
+  choices: readonly Choice[];
+};
+// A stretch of a court timeline: paint `stage` from `from` to `to` (0 to 1).
+export type Timeline = { stage: StagePlay; from: number; to: number };
+
+export type Possession = {
+  id: string;
+  play: string; // play id, or the practice game's id
+  playName: string;
+  action: string; // concept id of the action being read
+  actionName: string;
+  coverage: string; // coverage id
+  coverageName: string;
+  plain?: string; // the same coverage in plain words, when the term needs it
+  cueActor: ActorId; // the player whose position is the cue
+  cue: string; // what to look at, shown only when the athlete asks for the hint
+  decisions: readonly Decision[];
+  review: Review;
+  // where the frames come from: authored here, or an existing play's own timeline
+  frames:
+    | { kind: "authored"; start: Frame; freeze: Frame; screens?: readonly { actor: ActorId; t: number }[]; via?: Partial<Record<ActorId, readonly Point[]>> }
+    | { kind: "timeline"; stage: StagePlay; freezeAt: number; consequence: (choice: Choice) => StagePlay | null };
+};
+
+export const decisionKey = (p: Pick<Possession, "play" | "action" | "coverage">, actor: ActorId) => `${p.play}/${p.action}/${p.coverage}/${actor}`;
+export const decisionFor = (p: Possession, actor: ActorId): Decision | undefined => p.decisions.find((d) => d.actor === actor);
+export const bestOf = (d: Decision): Choice[] => d.choices.filter((c) => c.best);
+
+export const frameAfter = (from: Frame, move: Moves = {}, passTo?: ActorId): Frame => ({ spots: { ...from.spots, ...(move as Record<ActorId, Point>) }, holder: passTo ?? from.holder });
+
+const order = (a: ActorId, b: ActorId) => (sideOf(a) === sideOf(b) ? a.localeCompare(b) : sideOf(a) === "offense" ? -1 : 1);
+// The court timeline from one frame to the next. Every player is in both frames, under the same id.
+export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor: ActorId; t: number }[], via: Partial<Record<ActorId, readonly Point[]>> = {}): StagePlay {
+  const ids = Object.keys(from.spots).sort(order);
+  return {
+    actors: ids.map((id) => {
+      const mid = via[id] ?? [];
+      return {
+        id,
+        team: sideOf(id),
+        path: [[...from.spots[id], 0], ...mid.map((p, i) => [...p, (i + 1) / (mid.length + 1)] as [number, number, number]), [...to.spots[id], 1]],
+      };
+    }),
+    ball: from.holder === to.holder ? [{ actor: from.holder, until: 1 }] : [{ actor: from.holder, until: 0.57 }, { actor: to.holder, until: 1 }],
+    ...(screens?.length ? { screens: screens.map((s) => ({ ...s })) } : {}),
+  };
+}
+
+// The action up to the freeze.
+export function setupTimeline(p: Possession): Timeline {
+  if (p.frames.kind === "timeline") return { stage: p.frames.stage, from: 0, to: p.frames.freezeAt };
+  return { stage: stageBetween(p.frames.start, p.frames.freeze, p.frames.screens, p.frames.via), from: 0, to: 1 };
+}
+// What the choice leads to, starting from the exact frame the court froze on. null when no
+// consequence has been authored for that choice.
+export function consequenceTimeline(p: Possession, choice: Choice): Timeline | null {
+  if (p.frames.kind === "timeline") {
+    const stage = p.frames.consequence(choice);
+    return stage ? { stage, from: p.frames.freezeAt, to: 1 } : null;
+  }
+  if (!choice.move && !choice.passTo) return null;
+  return { stage: stageBetween(p.frames.freeze, frameAfter(p.frames.freeze, choice.move, choice.passTo)), from: 0, to: 1 };
+}
+// Where a player stands when the court freezes.
+export function freezeSpot(p: Possession, actor: ActorId): Point | null {
+  if (p.frames.kind === "authored") return p.frames.freeze.spots[actor] ?? null;
+  const path = p.frames.stage.actors.find((a) => a.id === actor)?.path;
+  if (!path?.length) return null;
+  const t = p.frames.freezeAt;
+  let last = path[0];
+  for (const stop of path) {
+    if (stop[2] > t) {
+      const span = stop[2] - last[2] || 1;
+      const k = (t - last[2]) / span;
+      return [last[0] + (stop[0] - last[0]) * k, last[1] + (stop[1] - last[1]) * k];
+    }
+    last = stop;
+  }
+  return [last[0], last[1]];
+}
+
+// A set of possessions that are practised together: one play, or one practice game.
+export type Drill = { id: string; name: string; possessions: readonly Possession[]; sides?: boolean };
+export type Assignment = { actor: ActorId; side: Side; role: string; count: number };
+// Every player with at least one authored decision, offense first. The role shown is the one
+// from the first possession that player decides in.
+export function assignmentsOf(drill: Drill): Assignment[] {
+  const out = new Map<ActorId, Assignment>();
+  for (const p of drill.possessions)
+    for (const d of p.decisions) {
+      const had = out.get(d.actor);
+      if (had) had.count += 1;
+      else out.set(d.actor, { actor: d.actor, side: sideOf(d.actor), role: d.role, count: 1 });
+    }
+  return [...out.values()].sort((a, b) => order(a.actor, b.actor));
+}
+export const possessionsFor = (drill: Drill, actor: ActorId): Possession[] => drill.possessions.filter((p) => decisionFor(p, actor));
+
+// ---- a practice session: the score is here and nowhere else ----
+//
+// ready    pick an assignment
+// setup    the action runs
+// read     the court is frozen and a choice is offered
+// outcome  the consequence runs
+// review   the reason is on screen; replay or go on
+// summary  the session's recap
+// A pick is scored once. Replaying a consequence never adds a pick.
+// A drill that switches sides (the 3v3 Lab) is played from two seats: one player on offense and
+// one on defense. Every other drill is played as one player, `actor`.
+export type Session = { phase: "ready" | "setup" | "read" | "outcome" | "review" | "summary"; actor: ActorId | null; seats?: Record<Side, ActorId>; turn: number; picks: number[]; replay: number };
+export const firstSession: Session = { phase: "ready", actor: null, turn: 0, picks: [], replay: 0 };
+export type SessionEvent =
+  | { type: "assign"; actor: ActorId }
+  | { type: "start" | "next" | "replay" | "restart" }
+  | { type: "settle"; phase: "setup" | "outcome"; turn: number; replay: number }
+  | { type: "pick"; choice: number; turn: number };
+
+export function sessionFor(drill: Drill): Session {
+  if (!drill.sides) return firstSession;
+  const all = assignmentsOf(drill);
+  return { ...firstSession, seats: { offense: all.find((a) => a.side === "offense")!.actor, defense: all.find((a) => a.side === "defense")!.actor } };
+}
+// The reads this session runs through, in order, and who the athlete is in each one.
+export type Turn = { possession: Possession; actor: ActorId };
+export function turnsOf(drill: Drill, s: Session): Turn[] {
+  if (drill.sides) {
+    const seats = s.seats;
+    if (!seats) return [];
+    return drill.possessions.flatMap((p) => {
+      const actor = seats[sideOf(p.decisions[0].actor)];
+      return decisionFor(p, actor) ? [{ possession: p, actor }] : [];
+    });
+  }
+  return s.actor ? possessionsFor(drill, s.actor).map((possession) => ({ possession, actor: s.actor! })) : [];
+}
+
+export function playSession(drill: Drill, s: Session, e: SessionEvent): Session {
+  const queue = turnsOf(drill, s);
+  switch (e.type) {
+    case "assign":
+      if (s.phase !== "ready" || !possessionsFor(drill, e.actor).length) return s;
+      return drill.sides ? { ...s, seats: { ...sessionFor(drill).seats!, ...s.seats, [sideOf(e.actor)]: e.actor } } : { ...s, actor: e.actor };
+    case "start":
+      return s.phase === "ready" && queue.length ? { ...s, phase: "setup" } : s;
+    case "settle":
+      if (s.phase !== e.phase || s.turn !== e.turn || s.replay !== e.replay) return s;
+      return { ...s, phase: e.phase === "setup" ? "read" : "review" };
+    case "pick": {
+      if (s.phase !== "read" || s.turn !== e.turn || s.picks.length !== s.turn) return s;
+      const d = decisionFor(queue[s.turn].possession, queue[s.turn].actor);
+      return d && d.choices[e.choice] ? { ...s, phase: "outcome", picks: [...s.picks, e.choice] } : s;
+    }
+    case "replay":
+      return s.phase === "review" ? { ...s, phase: "outcome", replay: s.replay + 1 } : s;
+    case "next":
+      if (s.phase !== "review") return s;
+      return s.turn + 1 >= queue.length ? { ...s, phase: "summary" } : { ...s, phase: "setup", turn: s.turn + 1, replay: 0 };
+    case "restart":
+      return s.phase === "summary" ? { ...firstSession, actor: s.actor, ...(s.seats ? { seats: s.seats } : {}) } : s;
+  }
+}
+export function pickedChoice(drill: Drill, s: Session, turn: number): Choice | undefined {
+  const at = turnsOf(drill, s)[turn];
+  if (!at || s.picks[turn] === undefined) return undefined;
+  return decisionFor(at.possession, at.actor)?.choices[s.picks[turn]];
+}
+export const readsWon = (drill: Drill, s: Session): number => s.picks.filter((_, i) => pickedChoice(drill, s, i)?.best).length;
+
+// Who has the ball at a moment of a timeline.
+export const holderAt = (stage: StagePlay, t: number): ActorId => (stage.ball.find((b) => b.until > t + 1e-6) ?? stage.ball[stage.ball.length - 1]).actor;
+// Where a player is at a moment of a timeline.
+export function spotAt(stage: StagePlay, actor: ActorId, t: number): [number, number] | null {
+  const path = stage.actors.find((a) => a.id === actor)?.path;
+  if (!path) return null;
+  let k = 0;
+  while (k < path.length - 1 && path[k + 1][2] <= t) k += 1;
+  const [a, b] = [path[k], path[Math.min(k + 1, path.length - 1)]];
+  const f = b[2] > a[2] ? Math.min(Math.max((t - a[2]) / (b[2] - a[2]), 0), 1) : 0;
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+}
+
+// Where a play's drill lives. The Lab, the Chalkboard and Study hall all link here.
+export const drillHref = (playId: string) => `/lab/drill/${playId}`;

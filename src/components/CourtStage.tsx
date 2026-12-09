@@ -22,6 +22,13 @@ export type StageRefs = {
   rings: (SVGCircleElement | null)[];
   ball: SVGGElement | null;
 };
+// Coach T, 2026-12-09: every offensive player who moves gets a line in their own color, with a
+// matching ring on the player, so one player's path is never read as another's. None of these is
+// the sky blue of a tappable choice, the green of "Open", or the white of the defense.
+export const ROUTE_COLORS: Record<string, string> = { "1": "#F4942A", "2": "#F472B6", "3": "#A78BFA", "4": "#FDE047", "5": "#2DD4BF" };
+const movesIn = (a: StageActor) => a.path.some((s) => s[0] !== a.path[0][0] || s[1] !== a.path[0][1]);
+const routeColor = (a: StageActor) => (a.team === "offense" && movesIn(a) ? ROUTE_COLORS[a.id] : undefined);
+
 export const makeStageRefs = (): StageRefs => ({ svg: null, nodes: {}, trails: {}, rings: [], ball: null });
 
 const SAMPLES = 72;
@@ -144,7 +151,9 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
-          stroke={a.team === "offense" ? "rgba(244,148,42,0.6)" : "rgba(255,255,255,0.28)"}
+          stroke={a.team === "offense" ? (routeColor(a) ?? "#F4942A") : "rgba(255,255,255,0.28)"}
+          strokeOpacity={a.team === "offense" ? 0.8 : undefined}
+          data-route={a.team === "offense" ? a.id : undefined}
           strokeDasharray={a.team === "offense" ? undefined : "1 8"}
         />
       ))}
@@ -169,7 +178,9 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
         .sort((a, b) => (a.team === b.team ? 0 : a.team === "defense" ? -1 : 1))
         .map((a) => {
           const start = a.path[0];
-          const name = a.id === you ? "You" : names[a.id];
+          // Coach T, 2026-12-09: wherever the court would say "You", it shows the athlete's avatar.
+          // With the avatar drawn, the label is the player's own name (2, X2), so who they are stays clear.
+          const name = a.id === you ? (faces[a.id] ? names[a.id] : "You") : names[a.id];
           const side: LabelSide = labelSide[a.id] ?? (at(a.path, 1)[0] > 330 ? "left" : "right");
           return (
             <g
@@ -185,6 +196,7 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
                 faces[a.id]
               ) : a.team === "offense" ? (
                 <>
+                  {routeColor(a) ? <circle r="18" fill="none" stroke={routeColor(a)} strokeWidth="2.5" data-route-ring={a.id} /> : null}
                   <circle r="15" fill="#F4942A" stroke="#0A0A0A" strokeWidth="2" />
                   <text textAnchor="middle" dy="5.5" fontSize="16" fontWeight="800" fill="#0A0A0A">
                     {a.id}
@@ -249,6 +261,9 @@ export function CourtLegend() {
       </span>
       <span className="flex items-center gap-2">
         <span className="inline-block h-2 w-2 rounded-full bg-[#E8762C]" /> Ball
+      </span>
+      <span className="flex items-center gap-2">
+        <span className="inline-block h-0.5 w-4 rounded bg-[#F472B6]" /> A line is the color of its player&apos;s ring
       </span>
     </figcaption>
   );

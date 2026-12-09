@@ -479,3 +479,35 @@ Nothing else in `src` changed. No copy, layout, play, term or definition was edi
 ## Next
 
 The first review batch of 20 concepts for Coach T.
+
+## Decision engine and 3v3 Lab (2026-12-09, branch `feature/decision-engine-3v3`, local only)
+
+Built on commit `1004ecc` with Codex's 3v3 patch applied first. Phase 1A Revision 7 is not in this branch and stays on hold.
+
+What it is:
+- `src/lib/decisions.ts` is the one model. A decision is named by play, action, coverage and player. A possession has a setup, a freeze on the cue, choices and a consequence. A session scores a pick once and a replay never scores.
+- `src/lib/iversonCurl.ts` is Iverson Curl written out role by role with Coach T's rulings of 2026-12-09 (recorded in `CLAUDE.md`). Players 1, 2, 5, X2, X3 and X5 are playable. Decisions for 3, 4, X1 and X4 are proposed in `docs/DECISION_REVIEW_SHEET.html` and are not built.
+- `src/lib/decisionLibrary.ts` brings in the other 48 plays: one playable read per coverage, for the player with the ball, with role coverage in progress.
+- `src/components/DecisionDrill.tsx` is the one screen, at `/lab/drill/[play]`, linked from the Lab, the Chalkboard and Study hall.
+- The 3v3 Lab runs on that same screen: the same six possessions and 18 role decisions, sides switching every possession, replay that never scores twice.
+- The score is for the session only. Nothing is written to saved progress, mastery or assessment.
+
+Second pass, same day, from Coach T's review:
+- The question is always for the player holding the ball on the exact freeze frame. On Zoom Action that is 5 (checked from the timeline). Two of its reads were written as what 2 does after the handoff, so from 5's seat they now read "Get it to 2: ...". A test holds this for every play.
+- The athlete is drawn as their avatar wherever the court said "You", with the player's own name (2, X2) beside it on the side with the most room.
+- Each offensive player who moves has a line and a ring in their own color. This is in `CourtStage`, so it shows on the Chalkboard, the labs and the Film Room too.
+- "Top-lock" is the display name in the registry, the IQ Game, Study hall and the plays. The id is unchanged and "Top Lock" is an alias.
+- For an offensive read the coverage name is hidden until the answer or the hint.
+- On a phone the Start, Next read and Replay buttons stay above the app dock.
+
+What was run on the final tree (cloud Linux, Node 22, Chromium):
+- `npm run check`: exit 0. Type check clean. Lint 0 errors, 20 warnings, all in files this work did not add. Unit tests 2,436 passed in 33 files. Production build made 257 pages.
+- Browser suite at phone 393 x 660 and laptop 1280 x 720, run in two halves: 241 passed, 3 skipped, 0 failed. Lab 11, Chalkboard 12, IQ Game and Film Room 21, the drill 19, 3v3 2, the rest 176.
+- The drill checks cover every play and every Iverson Curl seat at 393 x 660, Iverson Curl again at 320 wide, keyboard only, reduced motion, replay without extra points, and nothing saved.
+- `e2e/threeOnThree.e2e.ts` was rewritten because the 3v3 screen changed. It checks the same things on the new screen.
+- Rollout matrix: `docs/DECISION_ENGINE_ROLLOUT.md`. Review sheet: `docs/DECISION_REVIEW_SHEET.html`. Both are made by `tests/decisions.test.ts`.
+- Screens: `docs/decision-engine-screens/`.
+
+Not verified: a real iPhone or Android phone, a screen reader, Safari and Firefox.
+
+Waiting on Coach T: every row of `docs/DECISION_REVIEW_SHEET.html` (Iverson Curl in the app, the proposed decisions for 3, 4, X1 and X4, and all 18 3v3 decisions).

@@ -725,7 +725,7 @@ export const plays: Play[] = [
           see: "The defender on 2 jumps on top, between 2 and the screen",
           open: "Backdoor cut",
           steps: [
-            { say: "5 sets the pindown. This time the defender on 2 jumps on top and stands between 2 and the screen. That is a top lock.", go: { "x2": [36, 384] }, screen: ["5"] },
+            { say: "5 sets the pindown. This time the defender on 2 jumps on top and stands between 2 and the screen. That is a top-lock.", go: { "x2": [36, 384] }, screen: ["5"] },
             { say: "2 cuts backdoor along the baseline and 1 passes to 2.", go: { "2": [80, 444, 200, 400], "x2": [60, 408, 120, 418] }, pass: "2" },
           ],
           shot: "2",
@@ -942,7 +942,7 @@ export const plays: Play[] = [
           see: "The defender on 2 jumps on top, between 2 and the screen",
           open: "Backdoor cut",
           steps: [
-            { say: "This time the defender on 2 jumps on top and stands between 2 and the screen. That is a top lock.", go: { "x2": [36, 384] } },
+            { say: "This time the defender on 2 jumps on top and stands between 2 and the screen. That is a top-lock.", go: { "x2": [36, 384] } },
             { say: "2 cuts backdoor along the baseline and 1 passes to 2.", go: { "2": [80, 444, 200, 400], "x2": [60, 408, 120, 418] }, pass: "2" },
           ],
           shot: "2",
@@ -1085,7 +1085,7 @@ export const plays: Play[] = [
           see: "The defender on 2 stands between 2 and the screens",
           open: "The backdoor cut",
           steps: [
-            { say: "This time the defender on 2 jumps on top and stands between 2 and the screens, so 2 cannot use them. That is a top lock.", go: { "x2": [468, 384] } },
+            { say: "This time the defender on 2 jumps on top and stands between 2 and the screens, so 2 cannot use them. That is a top-lock.", go: { "x2": [468, 384] } },
             { say: "2 does not fight it. 2 cuts backdoor along the baseline.", go: { "2": [420, 442, 302, 398], "x2": [452, 404, 404, 416] } },
             { say: "1 passes to 2 for the layup.", pass: "2" },
           ],
@@ -2157,10 +2157,10 @@ export const plays: Play[] = [
           shot: "2",
         },
         {
-          see: "Top lock: the defender stands between 2 and the screen",
+          see: "Top-lock: the defender stands between 2 and the screen",
           open: "Backdoor cut",
           steps: [
-            { say: "This time the defender jumps on top and stands between 2 and the screen. That is a top lock.", go: { "x2": [468, 386] } },
+            { say: "This time the defender jumps on top and stands between 2 and the screen. That is a top-lock.", go: { "x2": [468, 386] } },
             { say: "2 does not fight it. 2 cuts backdoor along the baseline and 1 passes to 2 for the layup.", go: { "2": [420, 444, 304, 398], "x2": [452, 406, 402, 418] }, pass: "2" },
           ],
           shot: "2",
@@ -2177,7 +2177,7 @@ export const plays: Play[] = [
       ],
     },
     shot: "2",
-    actions: ["Pindown", "Lock and trail", "Shoot the gap", "Top lock", "Switch"],
+    actions: ["Pindown", "Lock and trail", "Shoot the gap", "Top-lock", "Switch"],
     entry: "Live ball",
   },
 ];

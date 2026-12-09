@@ -848,7 +848,7 @@ const studyOnly: Record<string, DiagramKey> = {
   Tag: "tag",
   "Pocket Pass": "pocketPass",
   Boomerang: "boomerang",
-  "Top Lock": "topLock",
+  "Top-lock": "topLock",
   "45 Cut": "cut45",
   "Forty-Five Cut": "cut45",
   Denial: "denial",
