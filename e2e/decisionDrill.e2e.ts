@@ -307,13 +307,13 @@ test("Elbow Scissors accepts the outside-shoulder counter from the same freeze a
 // phone (320 x 568), this project's own size, and a tablet: the court, the cue and every answer
 // stay on screen together, and the feedback buttons stay clear of the dock.
 for (const size of [{ width: 320, height: 568 }, null, { width: 820, height: 1180 }])
-  test(`Line, Elbow Scissors and Zoom: every seat and read fits at ${size ? `${size.width} x ${size.height}` : "this project's size"}`, async ({ page }) => {
+  test(`Line, Elbow Scissors, Zoom, Hammer and Post Splits: every seat and read fits at ${size ? `${size.width} x ${size.height}` : "this project's size"}`, async ({ page }) => {
     test.skip(!!size && test.info().project.name !== "phone", "the extra sizes run once");
-    test.setTimeout(240_000);
+    test.setTimeout(420_000);
     if (size) await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await fresh(page, "/film-room");
-    for (const id of ["line", "elbow-scissors", "zoom"]) {
+    for (const id of ["line", "elbow-scissors", "zoom", "hammer", "post-splits"]) {
       await page.goto(`/film-room/${id}`);
       const seats = drill(page).locator("fieldset button, [role=group] button");
       const n = await seats.count();

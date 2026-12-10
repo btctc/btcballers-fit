@@ -104,7 +104,9 @@ test("Film Room includes each playable catalog entry once and features the autho
   expect(filmShelf).toHaveLength(plays.length);
   expect(new Set(filmShelf.map((p) => p.id)).size).toBe(plays.length);
   expect(filmShelf.find((p) => p.id === iversonCurl.id)).toMatchObject({ reads: 11, mode: "Court reads" });
-  expect(filmShelf.find((p) => p.id === "hammer")).toMatchObject({ mode: "Guided practice" });
+  // Hammer has scored court reads since the 2026-12-10 role batch. Flex is still guided practice.
+  expect(filmShelf.find((p) => p.id === "hammer")).toMatchObject({ reads: 6, mode: "Court reads" });
+  expect(filmShelf.find((p) => p.id === "flex")).toMatchObject({ mode: "Guided practice" });
 });
 
 

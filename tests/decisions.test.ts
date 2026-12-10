@@ -306,9 +306,11 @@ describe("the role batch after Iverson Curl: Line, Elbow Scissors, Zoom (2026-12
     expect(seats("line")).toEqual(["2", "3", "4", "5", "x2", "x5"]);
     expect(seats("elbow-scissors")).toEqual(["4", "5", "x3", "x5"]);
     expect(seats("zoom")).toEqual(["2", "5", "x5"]);
+    expect(seats("hammer")).toEqual(["2", "3", "4", "5", "x1", "x3"]);
+    expect(seats("post-splits")).toEqual(["1", "2", "3", "5", "x1", "x3"]);
   });
   it("every new decision is a scored read with a neutral prompt, a miss, and a consequence for every choice", () => {
-    for (const id of ["line", "elbow-scissors", "zoom"])
+    for (const id of ["line", "elbow-scissors", "zoom", "hammer", "post-splits"])
       for (const p of roleReads(id)) {
         expect(p.mode, p.id).toBeUndefined();
         expect(p.review, p.id).toBe("Coach review required");
@@ -357,12 +359,66 @@ describe("the role batch after Iverson Curl: Line, Elbow Scissors, Zoom (2026-12
   });
 });
 
+describe("the third role batch: Hammer and Post Splits (2026-12-10)", () => {
+  const read = (id: string, coverage: string) => drillFor(id)!.possessions.find((p) => p.coverage === coverage)!;
+  const frame = (p: ReturnType<typeof read>) => (p.frames.kind === "authored" ? p.frames.freeze : (null as never));
+  const bestLabels = (id: string, coverage: string, actor: string) => bestOf(decisionFor(read(id, coverage), actor)!).map((c) => c.label);
+  it("Hammer: the driver's three reads are three different pictures, taken from the play's own timeline", () => {
+    const [corner, big, top] = [frame(read("hammer", "driver-hammer")), frame(read("hammer", "driver-big")), frame(read("hammer", "driver-top"))];
+    for (const f of [corner, big, top]) expect(f.holder).toBe("2");
+    expect(dist(corner.spots.x3, corner.spots["3"])).toBeGreaterThan(70); // X3 is caught on the screen, 3 is in the corner
+    expect(corner.spots["3"][1]).toBeGreaterThan(400);
+    expect(dist(big.spots.x5, big.spots["2"])).toBeLessThan(45); // X5 has come to the ball
+    expect(dist(big.spots.x3, big.spots["3"])).toBeLessThan(40); // and X3 stayed home
+    expect(dist(top.spots.x1, top.spots["2"])).toBeLessThan(60); // X1 dropped to the ball
+    expect(dist(top.spots.x1, top.spots["1"])).toBeGreaterThan(200);
+    expect(bestLabels("hammer", "driver-hammer", "2")).toEqual(["Baseline pass to 3 in the corner"]);
+    expect(bestLabels("hammer", "driver-big", "2")).toEqual(["Drop it off to 5 cutting to the rim"]);
+    expect(bestLabels("hammer", "driver-top", "2")).toEqual(["Kick it out to 1 at the top"]);
+  });
+  it("Hammer: the screen is set before the shooter uses it, and the pass leaves after he is in the corner", () => {
+    const p = read("hammer", "hammer-coming");
+    const { stage, from } = consequenceTimeline(p, bestOf(decisionFor(p, "4")!)[0])!;
+    const set = stage.screens!.find((s) => s.actor === "4")!.t;
+    const release = stage.ball[0].until;
+    expect(from).toBeLessThan(set); // the read comes before the screen
+    expect(set).toBeLessThan(release); // the screen is set before the pass
+    expect(spotAt(stage, "3", set)![1]).toBeLessThan(300); // 3 is still on the wing when the screen is set
+    expect(spotAt(stage, "3", release)![1]).toBeGreaterThan(400); // and in the corner when the ball leaves
+    expect(holderAt(stage, 1)).toBe("3");
+    // the defender's mistake plays the same sequence: ball watching gives up the hammer three
+    const watch = decisionFor(p, "x3")!.choices.find((c) => !c.best)!;
+    expect(holderAt(consequenceTimeline(p, watch)!.stage, 1)).toBe("3");
+  });
+  it("Post Splits: the passer's three reads are three different pictures, and the split screen is set before the cut", () => {
+    const [wing, rim, skip] = [frame(read("post-splits", "post-wing")), frame(read("post-splits", "post-rim")), frame(read("post-splits", "post-skip"))];
+    for (const f of [wing, rim, skip]) expect(f.holder).toBe("5");
+    expect(dist(wing.spots.x1, wing.spots["1"])).toBeGreaterThan(60); // X1 is caught
+    expect(dist(rim.spots.x1, rim.spots["1"])).toBeLessThan(45); // both went with the cutter
+    expect(dist(rim.spots.x2, rim.spots["1"])).toBeLessThan(45);
+    expect(dist(rim.spots.x2, rim.spots["2"])).toBeGreaterThan(80);
+    expect(dist(skip.spots.x3, skip.spots["5"])).toBeLessThan(45); // the trap has arrived
+    expect(dist(skip.spots.x3, skip.spots["3"])).toBeGreaterThan(200);
+    expect(bestLabels("post-splits", "post-wing", "5")).toEqual(["Pass out to 1 on the wing"]);
+    expect(bestLabels("post-splits", "post-rim", "5")).toEqual(["Hit 2 cutting to the rim"]);
+    expect(bestLabels("post-splits", "post-skip", "5")).toEqual(["Skip it to 3 on the weak side"]);
+    const split = read("post-splits", "split-screen");
+    const { stage, to } = setupTimeline(split);
+    expect(stage.screens!.find((s) => s.actor === "2")!.t).toBeLessThan(to); // 2 is set when 1 is asked for his cut
+    // Coach T: a slip comes before the screen is set. 2 sets this one first, so his cut is not called a slip.
+    for (const c of decisionFor(read("post-splits", "screener-rim"), "2")!.choices) expect(`${c.label} ${c.why}`).not.toMatch(/slip/i);
+    // the weak side has a job: 3 and 4 exchange, and it is a read for 3 and for X3
+    expect(bestLabels("post-splits", "split-screen", "3")).toEqual(["Exchange with 4: lift to the slot"]);
+    expect(bestLabels("post-splits", "weak-side-trap", "x3")).toEqual(["Stay with 3 through the exchange"]);
+  });
+});
+
 describe("every play and the 3 on 3 game", () => {
   it("all 49 plays are drills, with one possession for each authored coverage read", () => {
     expect(playDrills).toHaveLength(plays.length);
     for (const play of plays) {
       const d = drillFor(play.id)!;
-      if (play.id === "iverson-curl" || play.id === "line") continue; // written out role by role, with freezes of their own
+      if (["iverson-curl", "line", "hammer", "post-splits"].includes(play.id)) continue; // written out role by role, with freezes of their own
       const imported = d.possessions.filter((p) => p.coverage.startsWith("read-")); // role reads sit after the play's own reads
       expect(imported.map((p) => p.coverageName), play.id).toEqual(play.reads!.options.map((o) => o.see));
       for (const [i, p] of imported.entries()) {

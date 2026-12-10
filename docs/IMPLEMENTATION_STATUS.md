@@ -547,3 +547,15 @@ Final source: `npm run check` exit 0 with 2,459 unit tests passed and 307 pages 
 Not done in this batch: no weak-side movement or step timing was changed in any play. Game speed was reviewed only for the new sequences, from the clips in `docs/decision-engine-screens/` (`batch2-clip-*.mp4`).
 
 Plays not touched by these patches, still waiting for a weak-side, timing and role review: Post Splits, Horns Twist, Spain Pick and Roll, Stagger Twirl, Flare the Flarer, UCLA Cut, Zipper, Floppy, Flex, Veer, Ram Screen, Exit Screen, Double Drag, Drag to Wide Pindown, Oklahoma, Elevator Doors, Stagger Slip, Cross Screen, Screen the Screener, Hammer, Box Cross, Box Screen the Screener, Box Back Screen Lob, Elbow Get, Horns Flare, Inverted Pick and Roll, Nash, Snug Pick and Roll, Spain Leak, Flat Pick and Roll, Chin Ball Screen, Dive Pick and Roll, Roll and Replace, Shake Pick and Roll, Short Action, Wedge Roll, 77 Spain Veer.
+
+## Third role batch: Hammer and Post Splits (2026-12-10, after checkpoint 4 `9b7b5e3`, local, not committed)
+
+Built with the Basketball Decision Design skill, in `src/lib/roleReads.ts`. Every decision is a coaching draft marked Coach review required. No play step, weak-side route or timing in `plays.ts` was changed. Each freeze is a moment of the play's own timeline, so the athlete watches the real action run into it, and the right read carries the play on.
+
+- Hammer, six roles across six freezes: 2 baseline driver (three scored reads: hammer open, the big comes to the ball, the top drops down), 4 hammer screener, 3 weak-side shooter, 5 strong-side big, X3 on the weak-side wing, X1 at the top. The play's own three guided reads are replaced by the scored ones.
+- Post Splits, six roles across six freezes: 5 post passer (three scored reads: caught on the screen, both go with the cutter, trap from the weak side), 1 cutter, 2 screener on the split, 3 weak-side corner, X1 on the cutter, X3 in the weak-side corner. The play's own three guided reads are replaced by the scored ones.
+- Tests hold the pictures and the timing: in Hammer the screen is set before 3 uses it and the pass leaves after 3 is in the corner; in Post Splits the split screen is set before 1 is asked for his cut.
+
+Open question for Coach T: the Post Splits play text says the screener "slips to the rim" after setting the screen. By his ruling a slip comes before the screen is set. The new read for 2 says "Cut to the rim". The play text in `plays.ts` was left as it is.
+
+Run on this tree: `npm run check` exit 0 with 2,462 unit tests passed and 307 pages built. Focused browser tests: 74 passed, 4 skipped, 0 failed (Decision Drill 29, Chalkboard 14, Film Room 4, 3v3 8, Lab 11, court colors 8). Every seat of the five role plays was checked at 320 x 568, 393 x 660, 820 x 1180 and 1280 x 720. IQ Game, shots, player, share and site were not rerun. Not verified on a real phone. Clips and screenshots: `docs/decision-engine-screens/batch3-*`.
