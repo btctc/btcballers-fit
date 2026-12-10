@@ -10,8 +10,10 @@ export type Zone = { cx: number; cy: number; r: number } | { x: number; y: numbe
 export type StagePlay = {
   actors: StageActor[];
   zones?: Zone[];
-  ball: { until: number; actor: string }[];
+  ball: { until: number; actor: string; flight?: number }[];
   screens?: { t: number; actor: string }[];
+  inbounder?: string;
+  beatMs?: readonly number[];
   pass?: number; // share of the play a pass takes to travel, when it is not the default
 };
 
@@ -22,12 +24,11 @@ export type StageRefs = {
   rings: (SVGCircleElement | null)[];
   ball: SVGGElement | null;
 };
-// Coach T, 2026-12-09: every offensive player who moves gets a line in their own color, with a
-// matching ring on the player, so one player's path is never read as another's. None of these is
-// the sky blue of a tappable choice, the green of "Open", or the white of the defense.
+// The same number keeps its color on every court. Player labels and solid trails
+// identify the offense alongside the color. Choice and feedback accents are separate.
 export const ROUTE_COLORS: Record<string, string> = { "1": "#F4942A", "2": "#F472B6", "3": "#A78BFA", "4": "#FDE047", "5": "#2DD4BF" };
 const movesIn = (a: StageActor) => a.path.some((s) => s[0] !== a.path[0][0] || s[1] !== a.path[0][1]);
-const routeColor = (a: StageActor) => (a.team === "offense" && movesIn(a) ? ROUTE_COLORS[a.id] : undefined);
+const routeColor = (a: StageActor) => a.team === "offense" ? ROUTE_COLORS[a.id] ?? "#F4942A" : undefined;
 
 export const makeStageRefs = (): StageRefs => ({ svg: null, nodes: {}, trails: {}, rings: [], ball: null });
 
@@ -59,7 +60,7 @@ export function paintPlay(play: StagePlay, refs: StageRefs, routes: Routes, t: n
   if (n < 0) n = seq.length - 1;
   let b = at(paths[seq[n].actor], t);
   if (n > 0) {
-    const u = (t - seq[n - 1].until) / (play.pass ?? PASS);
+    const u = (t - seq[n - 1].until) / (seq[n].flight ?? play.pass ?? PASS);
     if (u < 1) {
       const from = at(paths[seq[n - 1].actor], t);
       b = [from[0] + (b[0] - from[0]) * u, from[1] + (b[1] - from[1]) * u];
@@ -97,23 +98,29 @@ type Props = {
   labelSide?: Record<string, LabelSide>; // where a player's name sits
   under?: ReactNode; // drawn below the players
   over?: ReactNode; // drawn above the players
-  extra?: number; // extra room under the baseline, for an inbounder
   faces?: Record<string, ReactNode>; // a player drawn as something other than the numbered circle, by id
 };
 
-export default function CourtStage({ play, refs, label, names = {}, you, labelSide = {}, under, over, extra = 0, faces = {} }: Props) {
+export default function CourtStage({ play, refs, label, names = {}, you, labelSide = {}, under, over, faces = {} }: Props) {
+  const spots = play.actors.flatMap((actor) => actor.path);
+  const left = Math.min(-16, ...spots.map(([x]) => x - 30));
+  const top = Math.min(96, ...spots.map(([, y]) => y - 30));
+  const right = Math.max(516, ...spots.map(([x]) => x + 30));
+  const bottom = Math.max(480, ...spots.map(([, y]) => y + 32));
+  const width = right - left;
+  const height = bottom - top;
   return (
     <svg
       ref={(el) => {
         refs.svg = el;
       }}
-      viewBox={`-16 96 532 ${384 + extra}`}
+      viewBox={`${left} ${top} ${width} ${height}`}
       role="img"
       aria-label={label}
       className="block h-auto w-full"
     >
       {/* floor */}
-      <rect x="-16" y="96" width="532" height={384 + extra} fill="#0D1016" />
+      <rect x={left} y={top} width={width} height={height} fill="#0D1016" />
       <rect x="0" y="96" width="500" height="366" fill="#141922" />
       <rect x="170" y="272" width="160" height="190" fill="rgba(244,148,42,0.12)" />
 
@@ -148,11 +155,12 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
             refs.trails[a.id] = el;
           }}
           fill="none"
-          strokeWidth="3"
+          strokeWidth={a.team === "offense" ? 3.5 : 3}
           strokeLinecap="round"
           strokeLinejoin="round"
-          stroke={a.team === "offense" ? (routeColor(a) ?? "#F4942A") : "rgba(255,255,255,0.28)"}
-          strokeOpacity={a.team === "offense" ? 0.8 : undefined}
+          stroke={routeColor(a) ?? "rgba(255,255,255,0.28)"}
+          strokeOpacity={a.team === "offense" ? 0.95 : undefined}
+          visibility={movesIn(a) ? undefined : "hidden"}
           data-route={a.team === "offense" ? a.id : undefined}
           strokeDasharray={a.team === "offense" ? undefined : "1 8"}
         />
@@ -178,6 +186,7 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
         .sort((a, b) => (a.team === b.team ? 0 : a.team === "defense" ? -1 : 1))
         .map((a) => {
           const start = a.path[0];
+          const color = routeColor(a);
           // Coach T, 2026-12-09: wherever the court would say "You", it shows the athlete's avatar.
           // With the avatar drawn, the label is the player's own name (2, X2), so who they are stays clear.
           const name = a.id === you ? (faces[a.id] ? names[a.id] : "You") : names[a.id];
@@ -185,6 +194,7 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
           return (
             <g
               key={a.id}
+              data-player={a.id}
               ref={(el) => {
                 refs.nodes[a.id] = el;
               }}
@@ -193,11 +203,13 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
               {a.id === you ? <circle className="read-you" r="21" fill="none" stroke="#FFFFFF" strokeWidth="2" /> : null}
               {names[a.id] ? <circle r="20" fill="none" stroke="#F4942A" strokeWidth="2.5" /> : null}
               {faces[a.id] ? (
-                faces[a.id]
-              ) : a.team === "offense" ? (
                 <>
-                  {routeColor(a) ? <circle r="18" fill="none" stroke={routeColor(a)} strokeWidth="2.5" data-route-ring={a.id} /> : null}
-                  <circle r="15" fill="#F4942A" stroke="#0A0A0A" strokeWidth="2" />
+                  {color ? <circle r="23.5" fill="none" stroke={color} strokeWidth="3" data-route-ring={a.id} /> : null}
+                  {faces[a.id]}
+                </>
+              ) : color ? (
+                <>
+                  <circle r="15" fill={color} stroke="#0A0A0A" strokeWidth="2" data-route-ring={a.id} />
                   <text textAnchor="middle" dy="5.5" fontSize="16" fontWeight="800" fill="#0A0A0A">
                     {a.id}
                   </text>
@@ -250,20 +262,29 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
   );
 }
 
-export function CourtLegend() {
+export function OffenseRouteKey({ actors }: { actors: StageActor[] }) {
+  const players = actors.filter((a) => a.team === "offense").sort((a, b) => a.id.localeCompare(b.id));
   return (
-    <figcaption className="flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 px-4 py-2 text-xs text-btc-white/60">
-      <span className="flex items-center gap-2">
-        <span className="inline-block h-2.5 w-2.5 rounded-full bg-btc-orange" /> Offense
-      </span>
+    <span className="inline-flex items-center gap-1.5 text-xs text-btc-white/75" role="group" aria-label="Offensive player colors">
+      <span className="mr-0.5">Offense</span>
+      {players.map((a) => (
+        <span key={a.id} style={{ backgroundColor: routeColor(a) }} className="inline-flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 font-bold text-[#0A0A0A]">
+          {a.id}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function CourtLegend({ actors }: { actors: StageActor[] }) {
+  return (
+    <figcaption className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/10 px-4 py-2 text-xs text-btc-white/60">
+      <OffenseRouteKey actors={actors} />
       <span className="flex items-center gap-2">
         <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[#C9CED8] bg-[#0D1016]" /> Defense
       </span>
       <span className="flex items-center gap-2">
         <span className="inline-block h-2 w-2 rounded-full bg-[#E8762C]" /> Ball
-      </span>
-      <span className="flex items-center gap-2">
-        <span className="inline-block h-0.5 w-4 rounded bg-[#F472B6]" /> A line is the color of its player&apos;s ring
       </span>
     </figcaption>
   );

@@ -1,14 +1,11 @@
 // Every play and practice game, as drills for the shared decision engine.
 //
-// Iverson Curl is authored role by role (src/lib/iversonCurl.ts). Every other play is brought in
-// from what it already has: its own timeline (toStage) and its authored coverage reads. Each
-// read becomes one possession. The court freezes where the play's reads start, the player with
-// the ball decides, and the right read runs the play's own steps for that coverage. A wrong
-// read has no authored consequence yet, so none is shown. docs/DECISION_ENGINE_ROLLOUT.md
-// lists what each play still needs.
+// Iverson and 3v3 have their own authored freezes. Imported plays use a scored read
+// only where an existing step shows the coverage before the offensive response.
 import { holderAt, type Choice, type Drill, type Possession } from "@/lib/decisions";
+import { ROLE_NAMES, withRoleReads } from "@/lib/roleReads";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
-import { plays, stepsFor, toStage, UNREVIEWED_PLAYS, type Play } from "@/lib/plays";
+import { plays, playChoices, stepsFor, toStage, UNREVIEWED_PLAYS, type Play } from "@/lib/plays";
 import { possessions as threeOnThreePossessions } from "@/lib/threeOnThree";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -22,26 +19,58 @@ function forHolder(play: Play, k: number, holder: string): string {
   return to && to !== holder && !/\d/.test(open) ? `Get it to ${to}: ${lower(open)}` : open;
 }
 
+// Each of these branches has a coverage-only beat before the pass, pull-up, or drive.
+// Keys name the authored responses so reordering the coverage options preserves the cue.
+const visibleCues: Record<string, Record<string, string>> = {
+  zoom: {
+    "Turn the corner and attack": "x2",
+    "Stop behind the handoff and shoot": "x2",
+    "5 fakes the handoff, keeps it, and drives": "x5",
+  },
+  "cov-high-pnr": {
+    "Pull up for the jumper": "x5",
+    "Pass to 5 on the short roll": "x5",
+    "Throw it inside to 5 against the smaller defender": "x1",
+    "Shoot the three behind the screen": "x1",
+  },
+  "cov-side-pnr": {
+    "Turn the corner to the middle": "x5",
+    "Throw it back to 5 in the middle": "x1",
+    "Shoot the three behind the screen": "x1",
+  },
+};
+
 export function drillFromPlay(play: Play): Drill {
   const reads = play.reads;
   if (!reads) return { id: play.id, name: play.name, possessions: [] };
   const possessions: Possession[] = reads.options.map((option, i) => {
     const stage = toStage(play, i);
-    const freezeAt = reads.from / stepsFor(play, i).length;
-    const actor = holderAt(stage, freezeAt);
-    const opens = [...new Set(reads.options.map((o) => o.open))];
-    const choices: Choice[] = opens.map((open, k) => {
-      const mine = open === option.open;
-      const other = reads.options.find((o) => o.open === open)!;
-      const label = forHolder(play, reads.options.indexOf(other), actor);
+    const steps = stepsFor(play, i);
+    const originalFreeze = reads.from / steps.length;
+    const cueFreeze = (reads.from + 1) / steps.length;
+    const cueStep = steps[reads.from];
+    const target = visibleCues[play.id]?.[option.open];
+    const actor = holderAt(stage, originalFreeze);
+    const visible = target && cueFreeze < 1 && cueStep?.go?.[target] && !cueStep.pass && holderAt(stage, cueFreeze) === actor;
+    // This play's counter uses the same freeze as Chalkboard across all outcomes.
+    const hasCounter = reads.options.some((read) => read.counter);
+    const freezeAt = visible || hasCounter ? cueFreeze : originalFreeze;
+    const options = playChoices(play);
+    const choices: Choice[] = options.map(({ coverage, open, counter }, k) => {
+      const other = reads.options[coverage];
+      const mine = coverage === i || (!counter && other.open === option.open);
+      const label = counter ? open : forHolder(play, coverage, actor);
       return {
         id: `${play.id}:${i}:${k}`,
         label,
         best: mine,
-        result: mine ? option.open : "Not this time",
-        why: mine ? `${option.see}. That leaves: ${option.open.charAt(0).toLowerCase()}${option.open.slice(1)}.` : `That is the read when this happens: ${other.see.charAt(0).toLowerCase()}${other.see.slice(1)}. Here: ${option.see.charAt(0).toLowerCase()}${option.see.slice(1)}.`,
+        result: mine ? open : "Not this time",
+        why: mine ? (counter ? other.counter!.why : `${option.see}. That leaves: ${open.charAt(0).toLowerCase()}${open.slice(1)}.`) : `That is the read when this happens: ${other.see.charAt(0).toLowerCase()}${other.see.slice(1)}. Here: ${option.see.charAt(0).toLowerCase()}${option.see.slice(1)}.`,
       };
     });
+    const counterStage = option.counter ? toStage(play, i, true) : undefined;
+    const inbounder = stage.inbounder === actor;
+    const prompt = visible ? `You are ${actor} and you have the ball. What is open?` : inbounder ? "Who is open?" : "What is open?";
     return {
       id: `${play.id}:read-${i}`,
       play: play.id,
@@ -50,21 +79,21 @@ export function drillFromPlay(play: Play): Drill {
       actionName: play.actions.join(", "),
       coverage: `read-${i}`,
       coverageName: option.see,
-      cueActor: actor,
+      ...(visible ? { cueActor: target } : { mode: "guided" as const }),
       cue: option.see,
       review: UNREVIEWED_PLAYS.has(play.id) ? "Coach review required" : "Draft",
-      decisions: [{ actor, role: "Has the ball", prompt: `You are ${actor} and you have the ball. What is open?`, choices }],
-      frames: { kind: "timeline", stage, freezeAt, consequence: (c) => (c.best ? stage : null) },
+      decisions: [{ actor, role: inbounder ? "Inbounder" : "Has the ball", prompt, choices }],
+      frames: { kind: "timeline", stage, freezeAt, consequence: (c) => !c.best ? null : c.label === option.counter?.open ? counterStage! : stage },
     };
   });
   return { id: play.id, name: play.name, possessions };
 }
 
-export const playDrills: Drill[] = plays.map((p) => (p.id === iversonCurl.id ? iversonCurl : drillFromPlay(p)));
+export const playDrills: Drill[] = plays.map((p) => (p.id === iversonCurl.id ? iversonCurl : withRoleReads(drillFromPlay(p))));
 export const threeOnThreeDrill: Drill = { id: "three-on-three", name: "3v3 Lab", possessions: threeOnThreePossessions, sides: true };
 export const allDrills: Drill[] = [...playDrills, threeOnThreeDrill];
 export const drillFor = (id: string): Drill | undefined => allDrills.find((d) => d.id === id);
 // The 3v3 seats keep the names the game already used.
 const THREE_ON_THREE_SEATS: Record<string, string> = { "1": "Handler", "2": "Screener / wing", "3": "Spacer", x1: "Lead defender", x2: "Second defender", x3: "Low helper" };
-export const rolesFor = (id: string): Record<string, string> => (id === iversonCurl.id ? IVERSON_ROLES : id === threeOnThreeDrill.id ? THREE_ON_THREE_SEATS : {});
+export const rolesFor = (id: string): Record<string, string> => (id === iversonCurl.id ? IVERSON_ROLES : id === threeOnThreeDrill.id ? THREE_ON_THREE_SEATS : (ROLE_NAMES[id] ?? {}));
 export { drillHref } from "@/lib/decisions";

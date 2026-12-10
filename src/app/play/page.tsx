@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { plays } from "@/lib/plays";
 import { allTerms, levels } from "@/lib/quiz";
-import { reads } from "@/lib/reads";
+import { filmShelf } from "@/lib/filmRoom";
+import { scenes } from "@/lib/threeOnThree";
 
 const title = "Play - BTC Ballers IQ";
-const description = "Three games that teach you to see the floor: the IQ Game, 5 on 5 and the Film Room.";
+const description = "Read the floor in 3v3, 5 on 5 and the Film Room, or train your vocabulary in the IQ Game.";
 export const metadata = { title, description, alternates: { canonical: "https://btcballers.training/play" } };
 
 const games = [
   { href: "/iq", label: "IQ Game", title: "Learn the language.", about: "Quick questions on the words coaches use. Earn stars to unlock the next level.", count: `${levels.filter((l) => !l.reads).length} levels, ${allTerms.length} terms`, go: "Play the IQ Game" },
   { href: "/chalkboard", label: "5 on 5", title: "Read the play.", about: "A play runs one step at a time with the defense on the floor. It freezes and you pick who is open.", count: `${plays.length} plays`, go: "Play 5 on 5" },
-  { href: "/iq?room=film", label: "Film Room", title: "Make the read.", about: "The play freezes with three choices on the court. The same play can have a different answer for a different player.", count: `${reads.length} reads`, go: "Open the Film Room" },
+  { href: "/lab/3v3", label: "3v3 Lab", title: "Play both sides.", about: "Pick an offensive or defensive role, read the half-court action, and see what your choice opens up.", count: `${scenes.length} possessions`, go: "Play 3v3" },
+  { href: "/film-room", label: "Film Room", title: "Make the read.", about: "Watch the action, pick an assignment, and train reads from Iverson Curl and the rest of the play library.", count: `${filmShelf.length} plays`, go: "Open the Film Room" },
 ];
 
 export default function Page() {
@@ -18,7 +20,7 @@ export default function Page() {
     <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 md:pt-8">
       <div className="label text-btc-orange">Play</div>
       <h1 className="display mt-2 text-5xl md:text-7xl">Pick a game.</h1>
-      <ul className="mt-6 grid gap-4 md:grid-cols-3">
+      <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {games.map((g) => (
           <li key={g.href}>
             <Link href={g.href} className="group flex h-full flex-col border border-white/10 bg-btc-dim p-5 transition-colors duration-150 hover:border-btc-orange md:p-6">

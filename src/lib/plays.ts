@@ -13,7 +13,8 @@
 // [x, y] is a straight line, [viaX, viaY, x, y] bends through a point on the way.
 
 import type { StagePlay } from "@/components/CourtStage";
-import type { Stop } from "@/lib/courtMath";
+import { beatDurations } from "@/lib/courtPlayback";
+import { handoffRoute, HANDOFF_FLIGHT, HANDOFF_RELEASE, type Point, type Stop } from "@/lib/courtMath";
 
 // Coach T, 2026-11-29: "after a timeout" is when a coach calls a play, not a kind of play. Those
 // plays are half-court plays, so they live there with a tag (see Play.timeout).
@@ -28,12 +29,35 @@ export const categories: Record<Category, { name: string; about: string }> = {
 type Go = [number, number] | [number, number, number, number];
 // swap: two defenders switch players on this step. From here on each one guards the
 // other's player: he follows that player and is placed off that player, not his old one.
-export type Step = { say: string; go?: Record<string, Go>; pass?: string; screen?: string[]; swap?: [string, string] };
+export type Step = {
+  say: string;
+  go?: Record<string, Go>;
+  pass?: string;
+  handoff?: true | { chaser: string };
+  gameMs?: number;
+  screen?: string[];
+  earlyScreen?: true;
+  swap?: [string, string];
+};
 // A read is one way the defense can play it and what that leaves open.
 // The first option is the play as drawn. The others replace the steps from "from" on.
 // Defenders are x1 to x5. Each one guards the same number and follows that player
 // unless a step moves the defender somewhere else to show a coverage.
-export type Read = { see: string; open: string; steps?: Step[]; shot?: string };
+export type Read = {
+  see: string;
+  open: string;
+  steps?: Step[];
+  shot?: string;
+  counter?: { open: string; why: string; steps: Step[]; shot: string };
+};
+
+export function playChoices(play: Play): { coverage: number; open: string; counter: boolean }[] {
+  const reads = play.reads?.options ?? [];
+  return [
+    ...reads.map(({ open }, coverage) => ({ coverage, open, counter: false })),
+    ...reads.flatMap(({ counter }, coverage) => counter ? [{ coverage, open: counter.open, counter: true }] : []),
+  ];
+}
 export type Play = {
   id: string;
   name: string;
@@ -55,6 +79,13 @@ export type Play = {
 
 // Coach T: in Horns the bigs set up higher than the elbows.
 const HORNS: Play["start"] = { "1": [250, 135], "2": [480, 420], "3": [20, 420], "4": [188, 226], "5": [312, 226] };
+
+// The corner lifts outside as the slot fills underneath. These two lanes avoid
+// crossing bodies or dragging a cutter into the roll. Use only from compatible spacing.
+export function leftWeakSideExchange(lift: string, fill: string): NonNullable<Step["go"]> {
+  return { [lift]: [30, 323, 83, 238], [fill]: [126, 337, 24, 421] };
+}
+
 const BOX: Play["start"] = { "1": [180, 275], "2": [320, 275], "3": [310, 486], "4": [320, 392], "5": [180, 392] };
 
 export const plays: Play[] = [
@@ -70,7 +101,7 @@ export const plays: Play[] = [
     steps: [
       { say: "1 passes to 5 at the elbow.", pass: "5" },
       { say: "1 cuts first, tight off the outside of 5.", go: { "1": [364, 258, 346, 390] } },
-      { say: "2 cuts right behind 1, off the other side of 5. The two cuts cross like scissors.", go: { "2": [300, 258, 266, 388], "x2": [352, 222, 304, 322] } },
+      { say: "2 cuts right behind 1, off the other side of 5. The two cuts cross like scissors. Opposite the cuts, 3 lifts as the outlet.", go: { "3": [37, 337, 80, 250], "2": [300, 258, 266, 388], "x2": [352, 222, 304, 322] } },
       { say: "5 gives the ball to whoever is open. Here it is 2 for the layup.", pass: "2", go: { "2": [252, 398], "x2": [292, 356] } },
     ],
     shot: "2",
@@ -79,21 +110,35 @@ export const plays: Play[] = [
     reads: {
       from: 2,
       options: [
-        { see: "The defender on 2 gets caught trailing behind 5", open: "The second cutter gets the ball for a layup" },
+        { see: "The defender on 2 gets caught trailing behind 5", open: "Hit 2 on the cut" },
         {
           see: "Both cutters are covered and the defender on 5 backs off",
           open: "5 turns and shoots",
           steps: [
-            { say: "2 cuts off the other side of 5. This time both cutters are covered, and the defender on 5 backs off into the lane to help.", go: { "2": [300, 258, 266, 388], "x5": [316, 326] } },
+            { say: "2 cuts off the other side of 5. This time both cutters are covered and X5 backs into the lane. 3 lifts weak side as 4 starts lifting from the right corner with X4 on the back hip.", go: { "3": [37, 337, 80, 250], "2": [300, 258, 266, 388], "4": [452, 318], "x4": [444, 354], "x5": [316, 326] } },
             { say: "Nobody is on 5. 5 turns, faces the basket, and shoots." },
           ],
           shot: "5",
+          counter: {
+            open: "5 dribbles at 4 for a handoff",
+            why: "X5 is below the elbow and X4 is trailing the lift. 5 can dribble at 4 and give it on the outside shoulder. 4 turns the corner and reads X5 again.",
+            shot: "4",
+            steps: [
+              {
+                say: "5 dribbles at the lifting 4 and hands it off on the outside shoulder. 1 clears to the corner, 2 clears the paint, and 4 turns downhill with X4 trailing.",
+                gameMs: 1750,
+                handoff: { chaser: "x4" },
+                pass: "4",
+                go: { "5": [387, 242], "4": [378, 323], "1": [455, 413], "2": [151, 397], x4: [433, 263, 401, 297], x5: [333, 340] },
+              },
+            ],
+          },
         },
         {
           see: "The corner defender on 3 leaves the corner to help on the cutters",
-          open: "The pass to 3 in the corner",
+          open: "Hit 3 in the corner",
           steps: [
-            { say: "2 cuts off the other side of 5. This time the defender on 3 leaves the corner and sinks into the lane to take away the layup.", go: { "2": [300, 258, 266, 388], "x3": [150, 400, 226, 384] } },
+            { say: "2 cuts off the other side of 5. This time the defender on 3 leaves the corner and sinks into the lane to take away the layup. 3 holds the corner for the skip.", go: { "2": [300, 258, 266, 388], "x3": [150, 400, 226, 384] } },
             { say: "Nobody is on 3. 5 passes to 3 for the open corner three.", pass: "3" },
           ],
           shot: "3",
@@ -196,8 +241,8 @@ export const plays: Play[] = [
     steps: [
       { say: "1 passes to 5 at the top.", pass: "5" },
       { say: "4 sets a pindown for 2 in the corner.", go: { "4": [436, 368] }, screen: ["4"] },
-      { say: "2 sprints off the screen, and 5 dribbles over to meet 2.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238] } },
-      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO. A pindown into a DHO is Zoom. Some coaches call it Chicago.", pass: "2" },
+      { say: "2 sprints off the screen, and 5 dribbles over to meet 2. Away from the ball, 3 lifts and 1 fills the corner.", go: { ...leftWeakSideExchange("3", "1"), "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238] } },
+      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO. A pindown into a DHO is Zoom. Some coaches call it Chicago.", pass: "2", handoff: true },
       { say: "2 turns the corner and attacks. 5 rolls to the rim.", go: { "2": [262, 232, 212, 342], "5": [300, 372], "x2": [262, 262] } },
     ],
     shot: "2",
@@ -211,8 +256,8 @@ export const plays: Play[] = [
           see: "The defender on 2 cuts under the handoff",
           open: "Stop behind the handoff and shoot",
           steps: [
-            { say: "2 sprints off the screen. This time the defender cuts under everything to meet 2 on the other side.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [402, 378, 318, 256] } },
-            { say: "5 hands the ball to 2.", pass: "2" },
+            { say: "2 sprints off the screen. This time the defender cuts under everything to meet 2 on the other side. On the weak side, 3 and 1 exchange.", go: { ...leftWeakSideExchange("3", "1"), "5": [322, 188], "2": [432, 300, 346, 212], "x2": [402, 378, 318, 256] } },
+            { say: "5 hands the ball to 2.", pass: "2", handoff: true },
             { say: "The defender is under the handoff, so nobody is on the ball. 2 stops behind 5 and shoots.", go: { "2": [326, 156], "x2": [300, 238] } },
           ],
           shot: "2",
@@ -221,7 +266,7 @@ export const plays: Play[] = [
           see: "The defender on 5 steps up to take 2 on the handoff",
           open: "5 fakes the handoff, keeps it, and drives",
           steps: [
-            { say: "2 sprints off the screen at 5. This time the defender on 5 steps up to take 2 on the handoff.", go: { "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238], "x5": [334, 226] } },
+            { say: "2 sprints off the screen at 5. This time the defender on 5 steps up to take 2 on the handoff. On the weak side, 3 and 1 exchange.", go: { ...leftWeakSideExchange("3", "1"), "5": [322, 188], "2": [432, 300, 346, 212], "x2": [470, 372, 374, 238], "x5": [334, 226] } },
             { say: "5 sees it, fakes the handoff, and keeps the ball. That is a keep." },
             { say: "Nobody is between 5 and the rim. 5 drives for the layup.", go: { "5": [280, 280, 268, 384], "x5": [330, 228] } },
           ],
@@ -243,7 +288,7 @@ export const plays: Play[] = [
       { say: "1 dribbles off the screen to the left wing.", go: { "1": [196, 148, 108, 216] } },
       { say: "5 sets a flare screen for 4.", go: { "5": [268, 198] }, screen: ["5"] },
       { say: "4 fades off the flare and 1 throws it back to 4.", go: { "4": [300, 172, 352, 170], "x4": [252, 212] }, pass: "4" },
-      { say: "5 dives hard to the rim. 4 throws it to the front of the rim.", go: { "5": [268, 300, 262, 390], "x5": [326, 196] }, pass: "5" },
+      { say: "5 dives hard to the rim. 4 throws it to the front of the rim. 3 lifts and 1 fills the opposite corner.", go: { ...leftWeakSideExchange("3", "1"), "5": [268, 300, 262, 390], "x5": [326, 196] }, pass: "5" },
     ],
     shot: "5",
     actions: ["Horns", "Ball screen", "Flare screen", "Dive"],
@@ -256,7 +301,7 @@ export const plays: Play[] = [
           see: "The defender on 5 stays with 5 on the dive",
           open: "4 shoots the open three",
           steps: [
-            { say: "5 dives to the rim. This time the defender on 5 goes with 5, and the defender on 4 is still stuck on the flare screen.", go: { "5": [268, 300, 262, 390] } },
+            { say: "5 dives to the rim. This time the defender on 5 goes with 5, and the defender on 4 is still stuck on the flare screen. 3 lifts and 1 fills the opposite corner.", go: { ...leftWeakSideExchange("3", "1"), "5": [268, 300, 262, 390] } },
             { say: "Nobody can get to 4. 4 shoots the open three." },
           ],
           shot: "4",
@@ -265,7 +310,7 @@ export const plays: Play[] = [
           see: "The corner defender on 2 leaves the corner to stop the lob",
           open: "The pass to 2 in the corner",
           steps: [
-            { say: "5 dives to the rim and the defender on 5 jumps out at 4. This time the corner defender on 2 leaves the corner and takes 5.", go: { "5": [268, 300, 262, 390], "x5": [326, 196], "x2": [400, 404, 300, 378] } },
+            { say: "5 dives to the rim and the defender on 5 jumps out at 4. This time the corner defender on 2 leaves the corner and takes 5. On the other side, 3 lifts and 1 fills.", go: { ...leftWeakSideExchange("3", "1"), "5": [268, 300, 262, 390], "x5": [326, 196], "x2": [400, 404, 300, 378] } },
             { say: "Nobody is on 2. 4 passes to 2 for the corner three.", pass: "2" },
           ],
           shot: "2",
@@ -597,7 +642,7 @@ export const plays: Play[] = [
           open: "Come to the ball for the handoff",
           steps: [
             { say: "5 has the ball. This time the defender on 2 drops back toward the rim to take away the backdoor.", go: { "x2": [376, 312] } },
-            { say: "So 2 comes up to 5, takes the handoff, and shoots.", go: { "2": [370, 246], "x2": [374, 304] }, pass: "2" },
+            { say: "So 2 comes up to 5, takes the handoff, and shoots.", go: { "2": [370, 246], "x2": [374, 304] }, pass: "2", handoff: true },
           ],
           shot: "2",
         },
@@ -667,8 +712,8 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "1 dribbles at 2 on the wing.", go: { "1": [400, 226] } },
-      { say: "1 hands the ball off to 2. 1 dribbled at him first, so it is a dribble handoff, or DHO.", go: { "2": [432, 236, 386, 206] }, pass: "2" },
-      { say: "5 comes right behind and sets a ball screen for 2. A DHO, then a ball screen. That is Miami.", go: { "5": [336, 196], "1": [480, 420] }, screen: ["5"] },
+      { say: "1 hands the ball off to 2. 1 dribbled at him first, so it is a dribble handoff, or DHO.", go: { "2": [382, 185] }, pass: "2", handoff: true },
+      { say: "5 comes right behind and sets a ball screen for 2. A DHO, then a ball screen. That is Miami. 3 and 4 exchange weak side while 1 spaces to the ball-side corner.", go: { ...leftWeakSideExchange("3", "4"), "5": [336, 196], "1": [480, 420] }, screen: ["5"] },
       { say: "2 dribbles off the screen into the lane. 5 rolls.", go: { "x2": [350, 168, 292, 252], "2": [322, 160, 245, 292], "5": [332, 282, 302, 382] } },
     ],
     shot: "2",
@@ -796,8 +841,8 @@ export const plays: Play[] = [
       { say: "1 passes to 5 at the top.", pass: "5" },
       { say: "2, the shooter, sets a back screen at the elbow for 3.", go: { "2": [384, 270] }, screen: ["2"] },
       { say: "3 cuts off the screen to the rim and takes the help along.", go: { "3": [372, 318, 292, 394] } },
-      { say: "2 pops up and 5 dribbles over to meet him.", go: { "x2": [372, 268], "5": [318, 200], "2": [346, 218] } },
-      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO.", pass: "2" },
+      { say: "2 pops up and 5 dribbles over to meet him. 4 lifts and 1 fills the weak-side corner.", go: { ...leftWeakSideExchange("4", "1"), "x2": [372, 268], "5": [318, 200], "2": [346, 218] } },
+      { say: "5 hands the ball to 2. 5 dribbled to him first, so it is a dribble handoff, or DHO.", pass: "2", handoff: true },
       { say: "The shooter was the screener, so nobody is ready to chase. 2 steps behind 5 and shoots.", go: { "2": [346, 178], "x2": [384, 240] } },
     ],
     shot: "2",
@@ -811,7 +856,7 @@ export const plays: Play[] = [
           see: "The defender on 5 steps out to take 2",
           open: "5 fakes the handoff, keeps it, and drives",
           steps: [
-            { say: "2 pops up and 5 dribbles over to meet him. This time the defender on 5 steps out to take 2.", go: { "5": [318, 200], "2": [346, 218], "x2": [372, 268], "x5": [344, 240] } },
+            { say: "2 pops up and 5 dribbles over to meet him. This time the defender on 5 steps out to take 2. 4 and 1 still exchange away from the ball.", go: { ...leftWeakSideExchange("4", "1"), "5": [318, 200], "2": [346, 218], "x2": [372, 268], "x5": [344, 240] } },
             { say: "5 fakes the handoff, keeps the ball, and drives for the layup.", go: { "5": [262, 280, 262, 384], "x5": [340, 236] } },
           ],
           shot: "5",
@@ -820,7 +865,7 @@ export const plays: Play[] = [
           see: "The defender on 2 chases hard right behind 2",
           open: "Take the handoff and drive past",
           steps: [
-            { say: "2 pops up, 5 dribbles over to meet him, and 2 takes the handoff. This time the defender on 2 is chasing hard, right behind.", go: { "5": [318, 200], "2": [346, 218], "x2": [372, 256, 360, 234] }, pass: "2" },
+            { say: "2 pops up, 5 dribbles over to meet him, and 2 takes the handoff. This time the defender on 2 is chasing hard, right behind. 4 and 1 exchange away from the ball.", go: { ...leftWeakSideExchange("4", "1"), "5": [318, 200], "2": [346, 218], "x2": [372, 256, 360, 234] }, pass: "2", handoff: true },
             { say: "The defender is behind and moving fast. 2 does not shoot. 2 turns the corner and drives to the rim.", go: { "2": [286, 236, 250, 372], "x2": [326, 262] } },
           ],
           shot: "2",
@@ -1366,7 +1411,7 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "5 comes up and sets a ball screen for 1. Everyone else is behind the three-point line. That spacing is why it is called Spread.", go: { "5": [228, 172] }, screen: ["5"] },
-      { say: "1 dribbles off the screen toward the middle. The defender on 5 drops back to the paint. This is Drop.", go: { "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300] } },
+      { say: "1 dribbles off the screen toward the middle. The defender on 5 drops back to the paint. This is Drop. 2 lifts from the opposite corner as the weak-side outlet.", go: { "2": [38, 331, 72, 248], "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300] } },
       { say: "5 rolls. The big is back and the defender on 1 is behind. 1 pulls up at the elbow.", go: { "5": [244, 270, 236, 362], "x5": [250, 340], "1": [304, 232] } },
     ],
     reads: {
@@ -1377,7 +1422,7 @@ export const plays: Play[] = [
           see: "The defender on 4 leaves the wing to stop the ball",
           open: "Kick it to 4 for the three",
           steps: [
-            { say: "1 dribbles off the screen toward the middle. This time the defender on 4 steps in from the wing to stop the ball.", go: { "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300], "x4": [350, 214] } },
+            { say: "1 dribbles off the screen toward the middle. This time the defender on 4 steps in from the wing to stop the ball. 2 lifts opposite the drive.", go: { "2": [38, 331, 72, 248], "1": [262, 150, 296, 196], "x1": [240, 148, 272, 174], "x5": [262, 300], "x4": [350, 214] } },
             { say: "4 is alone on the wing. 1 passes to 4 for the three.", go: { "5": [244, 270, 236, 362] }, pass: "4" },
           ],
           shot: "4",
@@ -1386,7 +1431,7 @@ export const plays: Play[] = [
           see: "Blitz: two defenders trap the ball",
           open: "Pass to 5 on the short roll",
           steps: [
-            { say: "1 dribbles off the screen. This time the defender on 5 jumps out and two defenders trap the ball. This is a Blitz.", go: { "1": [262, 150, 292, 180], "x1": [244, 150, 268, 168], "x5": [316, 196] } },
+            { say: "1 dribbles off the screen. This time the defender on 5 jumps out and two defenders trap the ball. This is a Blitz. 2 lifts into a safe outlet behind the ball.", go: { "2": [38, 331, 72, 248], "1": [262, 150, 292, 180], "x1": [244, 150, 268, 168], "x5": [316, 196] } },
             { say: "5 stops the roll near the free-throw line. That is a short roll. 1 passes out of the trap to 5.", go: { "5": [246, 262], "x5": [314, 194] }, pass: "5" },
           ],
           shot: "5",
@@ -1450,7 +1495,7 @@ export const plays: Play[] = [
     steps: [
       { say: "5 steps up and sets a UCLA screen for 2.", go: { "5": [178, 206] }, screen: ["5"] },
       { say: "2 cuts off the screen to the rim. The screen and the cut are the first part of Hawk.", go: { "2": [208, 232, 240, 384] } },
-      { say: "5 turns and sets a ball screen for 1 on the wing. 2 clears out to the far corner.", go: { "5": [112, 236], "2": [340, 432, 470, 412] }, screen: ["5"] },
+      { say: "5 turns and sets a ball screen for 1 on the wing. 2 clears to the far corner, 3 lifts to the wing, and 4 fills the high slot. The low helper has a real corner to cover.", go: { "3": [456, 231], "4": [363, 144], "5": [112, 236], "2": [340, 432, 470, 412] }, screen: ["5"] },
       { say: "1 dribbles off the screen to the middle. The defender on 5 drops back. This is Drop.", go: { "1": [130, 200, 196, 220], "x1": [112, 206, 166, 204], "x5": [190, 320] } },
       { say: "5 rolls. 1 has room and pulls up at the elbow.", go: { "5": [150, 300, 196, 380], "x5": [214, 356], "1": [204, 262] } },
     ],
@@ -2049,7 +2094,7 @@ export const plays: Play[] = [
     ball: "1",
     steps: [
       { say: "5 sets a ball screen for 1 at the top.", go: { "5": [286, 176] }, screen: ["5"] },
-      { say: "1 dribbles off the screen. The defender on 5 backs up toward the paint and stays below the screen. This is Drop.", go: { "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184], "x5": [318, 298] } },
+      { say: "1 dribbles off the screen. The defender on 5 backs up toward the paint and stays below the screen. This is Drop. Away from the ball, 3 lifts and 4 fills the corner.", go: { ...leftWeakSideExchange("3", "4"), "1": [320, 155, 352, 206], "x1": [298, 158, 328, 184], "x5": [318, 298] } },
       { say: "The big is back and nobody is up on the ball. 5 rolls, and 1 pulls up for the open jumper.", go: { "5": [300, 290, 280, 372], "x5": [296, 346], "1": [342, 236] } },
     ],
     reads: {
@@ -2060,7 +2105,7 @@ export const plays: Play[] = [
           see: "Blitz: the big jumps out and two defenders trap the ball",
           open: "Pass to 5 on the short roll",
           steps: [
-            { say: "1 dribbles off the screen. This time the defender on 5 jumps out above the screen and two defenders trap the ball. This is a Blitz.", go: { "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
+            { say: "1 dribbles off the screen. This time the defender on 5 jumps out above the screen and two defenders trap the ball. This is a Blitz. On the weak side, 3 and 4 exchange to keep two outlets spaced.", go: { ...leftWeakSideExchange("3", "4"), "1": [320, 155, 352, 196], "x1": [298, 160, 326, 182], "x5": [374, 208] } },
             { say: "5 stops the roll near the free-throw line. That is a short roll. 1 passes out of the trap to 5, who now has four attackers against three defenders.", go: { "5": [300, 262], "x5": [372, 206] }, pass: "5" },
           ],
           shot: "5",
@@ -2069,7 +2114,7 @@ export const plays: Play[] = [
           see: "Switch: the two defenders switch players",
           open: "Throw it inside to 5 against the smaller defender",
           steps: [
-            { say: "1 dribbles off the screen. This time the two defenders switch. The big is now on 1 and the guard is on 5.", swap: ["x1", "x5"], go: { "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
+            { say: "1 dribbles off the screen. This time the two defenders switch. The big is now on 1 and the guard is on 5. 3 lifts while 4 fills the weak-side corner.", swap: ["x1", "x5"], go: { ...leftWeakSideExchange("3", "4"), "1": [320, 155, 352, 206], "x5": [344, 238], "x1": [296, 200] } },
             { say: "5 rolls with the smaller defender behind and seals under the rim. 1 throws it inside.", go: { "5": [300, 290, 276, 384], "x1": [304, 300, 298, 352], "x5": [344, 240] }, pass: "5" },
           ],
           shot: "5",
@@ -2078,7 +2123,7 @@ export const plays: Play[] = [
           see: "Under: the defender on the ball goes under the screen",
           open: "Shoot the three behind the screen",
           steps: [
-            { say: "1 comes off the screen. This time the defender on 1 slides under the screen to meet 1 on the other side.", go: { "1": [316, 152, 338, 168], "x1": [282, 214, 326, 226], "x5": [300, 236] } },
+            { say: "1 comes off the screen. This time the defender on 1 slides under the screen to meet 1 on the other side. 3 and 4 exchange away from the ball.", go: { ...leftWeakSideExchange("3", "4"), "1": [316, 152, 338, 168], "x1": [282, 214, 326, 226], "x5": [300, 236] } },
             { say: "The defender went under, so nobody is on the ball. 1 stops behind the screen and shoots the three." },
           ],
           shot: "1",
@@ -2098,8 +2143,8 @@ export const plays: Play[] = [
     start: { "1": [420, 215], "2": [72, 250], "3": [20, 420], "4": [165, 168], "5": [330, 300] },
     ball: "1",
     steps: [
-      { say: "5 comes up and sets a ball screen on the wing, on the middle side of 1.", go: { "5": [384, 200] }, screen: ["5"] },
-      { say: "1 dribbles to the middle off the screen. The defender on 5 backs up.", go: { "1": [366, 170, 316, 196], "x1": [394, 190, 350, 192], "x5": [332, 290] } },
+      { say: "5 sets the ball screen on the middle side of 1. Away from the ball, 2 sets a pindown for 3.", go: { "5": [384, 200], "2": [72, 353] }, screen: ["5", "2"], earlyScreen: true },
+      { say: "1 dribbles to the middle off the screen. The defender on 5 backs up. 3 lifts off the weak-side pindown.", go: { "3": [39, 334, 68, 237], "1": [366, 170, 316, 196], "x1": [394, 190, 350, 192], "x5": [332, 290] } },
       { say: "1 turns the corner and gets into the lane. 5 rolls behind.", go: { "1": [300, 302], "5": [390, 300, 344, 372] } },
     ],
     reads: {
@@ -2110,7 +2155,7 @@ export const plays: Play[] = [
           see: "Ice: the defender on 1 jumps to the top side and pushes 1 to the sideline",
           open: "Throw it back to 5 in the middle",
           steps: [
-            { say: "This time the defender on 1 jumps to the top side and will not let 1 use the screen. 1 is pushed toward the sideline and the big waits below. This is Ice.", go: { "1": [442, 262], "x1": [406, 188, 424, 232], "x5": [410, 292] } },
+            { say: "This time the defender on 1 jumps to the top side and will not let 1 use the screen. 1 is pushed toward the sideline and the big waits below. This is Ice. 3 lifts off the weak-side pindown.", go: { "3": [39, 334, 68, 237], "1": [442, 262], "x1": [406, 188, 424, 232], "x5": [410, 292] } },
             { say: "Both defenders are below the screen. 5 pops to the middle where nobody is, and 1 throws it back to 5.", go: { "5": [330, 196], "x5": [412, 294] }, pass: "5" },
           ],
           shot: "5",
@@ -2119,7 +2164,7 @@ export const plays: Play[] = [
           see: "Under: the defender on 1 goes under the screen",
           open: "Shoot the three behind the screen",
           steps: [
-            { say: "This time the defender on 1 slides under the screen to meet 1 on the other side.", go: { "1": [398, 180], "x1": [400, 236, 362, 222], "x5": [352, 262] } },
+            { say: "This time the defender on 1 slides under the screen to meet 1 on the other side. 3 lifts off the weak-side pindown.", go: { "3": [39, 334, 68, 237], "1": [398, 180], "x1": [400, 236, 362, 222], "x5": [352, 262] } },
             { say: "The defender went under, so nobody is on the ball. 1 stops behind the screen and shoots the three." },
           ],
           shot: "1",
@@ -2236,11 +2281,17 @@ function guardSpot(p: [number, number], ball: [number, number], onBall: boolean)
 }
 
 // The steps for one read. Option 0 is the play as drawn.
-export function stepsFor(play: Play, option = 0): Step[] {
+export function stepsFor(play: Play, option = 0, counter = false): Step[] {
   const read = play.reads?.options[option];
-  return read?.steps ? [...play.steps.slice(0, play.reads!.from), ...read.steps] : play.steps;
+  const steps = read?.steps ? [...play.steps.slice(0, play.reads!.from), ...read.steps] : play.steps;
+  return counter && read?.counter
+    ? [...steps.slice(0, play.reads!.from + 1), ...read.counter.steps]
+    : steps;
 }
-export const shotFor = (play: Play, option = 0) => play.reads?.options[option]?.shot ?? play.shot;
+export const shotFor = (play: Play, option = 0, counter = false) => {
+  const read = play.reads?.options[option];
+  return (counter ? read?.counter?.shot : undefined) ?? read?.shot ?? play.shot;
+};
 
 // Turn a play's steps into timed paths. Step k runs from k/n to (k+1)/n.
 const SCREEN_BODY = 20; // a defender whose straight line passes this close to a screener has to go around him
@@ -2252,8 +2303,8 @@ const ARC_MAX = 26; // the most an arc bows out, in court units
 const MID_FLOOR: [number, number] = [250, 300];
 const TRAIL = 28; // how far behind the ball handler a trailing defender stays
 
-export function toStage(play: Play, option = 0): StagePlay {
-  const steps = stepsFor(play, option);
+export function toStage(play: Play, option = 0, counter = false): StagePlay {
+  const steps = stepsFor(play, option, counter);
   const n = steps.length;
   const d = 1 / n;
   const paths: Record<string, Stop[]> = {};
@@ -2266,13 +2317,19 @@ export function toStage(play: Play, option = 0): StagePlay {
   const ball: StagePlay["ball"] = [];
   const screens: NonNullable<StagePlay["screens"]> = [];
   let holder = play.ball;
+  let incomingFlight: number | undefined;
   const defense = play.reads ? offense.map((id) => `x${id}`) : [];
   // a defender who was put somewhere on purpose holds that coverage until their player moves
   const holding = new Set<string>();
   // Who each defender is guarding. It starts as the same number and changes on a switch.
   // Coach T, 2026-11-30: after a switch the defenders stay with their new players.
   const manOf: Record<string, string> = Object.fromEntries(defense.map((x) => [x, x.slice(1)]));
-  const spotFor = (x: string) => guardSpot(pos[manOf[x]], pos[holder], manOf[x] === holder);
+  const spotFor = (x: string): Point => {
+    const man = manOf[x];
+    const onBall = man === holder;
+    const spot = guardSpot(pos[man], pos[holder], onBall);
+    return onBall && play.entry === "BLOB" && pos[holder][1] > 462 ? [spot[0], Math.min(448, spot[1])] : spot;
+  };
   for (const x of defense) {
     if (play.guards?.[x]) holding.add(x);
     pos[x] = play.guards?.[x] ?? spotFor(x);
@@ -2366,7 +2423,8 @@ export function toStage(play: Play, option = 0): StagePlay {
 
   steps.forEach((step, k) => {
     const t0 = k * d;
-    const go = step.go ?? {};
+    const go = { ...step.go };
+    const receiver = step.handoff ? step.pass : undefined;
     const was: Record<string, [number, number]> = { ...pos };
     if (step.swap && step.swap.every((x) => x in manOf)) {
       const [a, b] = step.swap;
@@ -2375,11 +2433,31 @@ export function toStage(play: Play, option = 0): StagePlay {
     const screeners = [...new Set([...lastScreeners, ...(step.screen ?? [])])];
     lastScreeners = step.screen ?? [];
     // On a pass, a defender who is showing a coverage gets there first, so the passer can see it.
-    for (const [id, to] of Object.entries(go)) if (id in paths) move(id, to, t0, step.pass && id.startsWith("x") ? COMMIT : 0.85);
-    const leave = Object.keys(go).length ? LEAVE : LEAVE_STILL;
+    for (const [id, to] of Object.entries(go)) {
+      if (!(id in paths) || id === receiver) continue;
+      const chasing = typeof step.handoff === "object" && id === step.handoff.chaser;
+      const arrive = receiver && id === holder ? 0.48
+        : chasing ? 0.93
+          : step.pass && id.startsWith("x") ? COMMIT
+          : step.earlyScreen && step.screen?.includes(id) ? 0.55 : 0.85;
+      move(id, to, t0, arrive);
+    }
+    if (receiver) {
+      const path = paths[receiver];
+      const prior = path[path.length - 1];
+      if (prior[2] < t0) path.push([prior[0], prior[1], t0]);
+      const goTo = go[receiver];
+      const finish: Point | undefined = goTo ? [goTo[goTo.length - 2], goTo[goTo.length - 1]] : undefined;
+      const route = handoffRoute(pos[holder], was[receiver], finish);
+      path.push(...route.map(([x, y, t]): Stop => [x, y, t0 + d * t]));
+      const last = path[path.length - 1];
+      go[receiver] = pos[receiver] = [last[0], last[1]];
+    }
+    const leave = receiver ? HANDOFF_RELEASE : Object.keys(go).length ? LEAVE : LEAVE_STILL;
     if (step.pass) {
-      ball.push({ until: t0 + d * leave, actor: holder });
+      ball.push({ until: t0 + d * leave, actor: holder, ...(incomingFlight ? { flight: incomingFlight } : {}) });
       holder = step.pass;
+      incomingFlight = receiver ? d * HANDOFF_FLIGHT : undefined;
     }
     // Defenders with no orders this step adjust to the ball and their player, a beat behind:
     // tight on the ball, sagged into help when the ball is far away.
@@ -2422,16 +2500,16 @@ export function toStage(play: Play, option = 0): StagePlay {
     }
     for (const id of step.screen ?? []) screens.push({ t: t0 + d * 0.6, actor: id });
   });
-  ball.push({ until: 1, actor: holder });
+  ball.push({ until: 1, actor: holder, ...(incomingFlight ? { flight: incomingFlight } : {}) });
 
   // Coach T, 2026-11-29: if a player is supposed to shoot, he has to look open. No defender ends
   // within arm's reach of the open shooter. A defender who would be is shown beaten: still on the
   // side he came from, but a step and a half away. Post-ups and mismatches are the exception,
   // because there the defender is meant to be on the shooter's back.
-  const shooter = shotFor(play, option);
+  const shooter = shotFor(play, option, counter);
   const read = play.reads?.options[option];
   const onHisBack = !!read && /\b(post|sealed|smaller)\b/i.test(read.open);
-  if (!play.contested && !onHisBack && pos[shooter]) {
+  if (!counter && !play.contested && !onHisBack && pos[shooter]) {
     const s = pos[shooter];
     for (const x of defense) {
       const p = pos[x];
@@ -2460,15 +2538,18 @@ export function toStage(play: Play, option = 0): StagePlay {
     }
   }
 
+  const actors = [...offense, ...defense].map((id) => {
+    const path = paths[id];
+    const last = path[path.length - 1];
+    if (last[2] < 1) path.push([last[0], last[1], 1]);
+    return { id, team: id.startsWith("x") ? ("defense" as const) : ("offense" as const), path };
+  });
   return {
-    actors: [...offense, ...defense].map((id) => {
-      const path = paths[id];
-      const last = path[path.length - 1];
-      if (last[2] < 1) path.push([last[0], last[1], 1]);
-      return { id, team: id.startsWith("x") ? ("defense" as const) : ("offense" as const), path };
-    }),
+    actors,
     ball,
     screens,
     pass: d * PASS_SHARE,
+    beatMs: beatDurations(offense.map((id) => paths[id]), steps.map((step) => step.gameMs)),
+    ...(play.entry === "Live ball" ? {} : { inbounder: play.ball }),
   };
 }

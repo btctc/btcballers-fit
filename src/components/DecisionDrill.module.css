@@ -18,3 +18,28 @@
   .letter { margin-right: .45rem; }
 }
 .actions > button:only-child { width: 100%; }
+
+.guidance {
+  border-left: 2px solid var(--accent, #f4942a);
+  padding-left: .55rem;
+}
+[data-guided="true"] .guidance { font-size: .85rem; }
+
+.assignmentMode {
+  font-size: .8rem !important;
+  color: #ffbf79 !important;
+  font-weight: 700;
+  margin-bottom: .25rem;
+}
+
+.reportVerdict {
+  color: #ffc48c !important;
+  font-size: .75rem !important;
+  font-weight: 750;
+}
+.reportVerdict[data-won="true"] { color: #aff2c3 !important; }
+
+@media (max-width: 359px) and (max-height: 600px) {
+  [data-phase="read"][data-guided="true"] .letter { margin-right: .15rem; }
+  [data-phase="read"][data-guided="true"] .guidance { line-height: 1.25; }
+}

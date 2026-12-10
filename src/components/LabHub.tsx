@@ -17,7 +17,7 @@ export default function LabHub() {
   const [on, setOn] = useState(0);
   return (
     <div>
-      <div className="mb-3 grid grid-cols-3 gap-2">
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div role="tablist" aria-label="Pick and Roll Labs" className="col-span-2 grid grid-cols-2 gap-2">
           {labs.map((l, i) => (
             <button
@@ -39,10 +39,6 @@ export default function LabHub() {
         <Link href="/lab/3v3" className="min-h-[44px] border border-white/15 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
           <span className="block text-base font-semibold">3v3 Lab</span>
           <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Six possessions. Play both sides.</span>
-        </Link>
-        <Link href="/lab/drill/iverson-curl" className="min-h-[44px] border border-white/15 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
-          <span className="block text-base font-semibold">Iverson Curl</span>
-          <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Pick a player. Read every coverage.</span>
         </Link>
       </div>
       {/* the key makes each lab start clean when the athlete switches */}

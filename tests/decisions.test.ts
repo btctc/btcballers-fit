@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTE_COLORS } from "@/components/CourtStage";
 import { concepts as allConcepts } from "@/lib/concepts";
 import { CONCEPT_IDS } from "@/lib/conceptIds";
-import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
+import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, sessionScore, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
 import { allDrills, drillFor, playDrills, threeOnThreeDrill } from "@/lib/decisionLibrary";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
 import { plays, UNREVIEWED_PLAYS } from "@/lib/plays";
@@ -43,7 +43,9 @@ describe("every drill, in the one model", () => {
           const after = consequenceTimeline(p, c);
           if (!after) continue;
           expect(after.stage.actors.map((a) => a.id), `${p.id} ${c.label}`).toEqual(ids);
-          if (p.frames.kind === "authored")
+          // a role read that carries on with the play's own timeline starts where the court froze
+          if (c.rest) expect(c.rest.from, `${p.id} ${c.label}`).toBe(setup.to);
+          else if (p.frames.kind === "authored")
             for (const a of after.stage.actors) expect(a.path[0].slice(0, 2), `${p.id} ${c.label} ${a.id}`).toEqual(p.frames.freeze.spots[a.id]);
           else expect(after.from, p.id).toBe(setup.to); // the same timeline, carried on from the freeze
         }
@@ -54,7 +56,8 @@ describe("every drill, in the one model", () => {
       for (const d of p.decisions) {
         const a = setupTimeline(p).stage.actors.find((x) => x.id === d.actor);
         expect(a?.team, `${p.id} ${d.actor}`).toBe(sideOf(d.actor));
-        expect(freezeSpot(p, p.cueActor), p.id).not.toBeNull();
+        if (p.mode === "guided") expect(p.cueActor, p.id).toBeUndefined();
+        else expect(freezeSpot(p, p.cueActor!), p.id).not.toBeNull();
       }
   });
   it("the words follow the house rules: no em dash, and defenders switch, they do not trade", () => {
@@ -168,10 +171,70 @@ describe("Iverson Curl, with Coach T's rulings of 2026-12-09", () => {
     expect(labels("trail", "x4")).toEqual(["Bump the cutter, then recover to 4"]);
     expect(labels("step-out", "x4")).toEqual(["Stay connected to 4"]);
     expect(labels("trail", "x1")).toEqual(["Contain 1 and pressure the pass"]);
+    // the bump is on the court: X4 goes out to the cutter and comes back to 4. The chase miss gives 4 the outlet.
+    const x4 = decisionFor(get("trail"), "x4")!;
+    const bump = consequenceTimeline(get("trail"), bestOf(x4)[0])!.stage;
+    const [four, out, back] = [spotAt(bump, "4", 1)!, spotAt(bump, "x4", 0.5)!, spotAt(bump, "x4", 1)!];
+    expect(dist(out, four)).toBeGreaterThan(70);
+    expect(dist(back, four)).toBeLessThan(35);
+    const chase = x4.choices.find((c) => c.label === "Chase 2 and leave 4 open")!;
+    expect(chase.best).toBe(false);
+    expect(holderAt(consequenceTimeline(get("trail"), chase)!.stage, 1)).toBe("4");
     const [a, b] = [get("trail"), get("step-out")];
     if (a.frames.kind !== "authored" || b.frames.kind !== "authored") throw new Error("authored");
     // trail: X5 is still on 5. step-out: X5 has left 5 to meet the cutter.
     expect(dist(a.frames.freeze.spots.x5, a.frames.freeze.spots["5"])).toBeLessThan(dist(b.frames.freeze.spots.x5, b.frames.freeze.spots["5"]));
+  });
+  it("5 on 4's flash: hold the opposite elbow while X5 is attached, move into the window when X5 tags", () => {
+    expect(labels("top-lock", "5")).toEqual(["Hold the opposite elbow"]);
+    expect(labels("top-lock-x5-tags", "5")).toEqual(["Move into the open window for 4's pass"]);
+    expect(labels("top-lock-x5-tags", "4")).toEqual(["Hit 5 in the open window"]);
+    const [a, b] = [get("top-lock"), get("top-lock-x5-tags")];
+    if (a.frames.kind !== "authored" || b.frames.kind !== "authored") throw new Error("authored");
+    expect(dist(a.frames.freeze.spots.x5, a.frames.freeze.spots["5"])).toBeLessThan(40); // attached
+    expect(dist(b.frames.freeze.spots.x5, b.frames.freeze.spots["5"])).toBeGreaterThan(90); // gone to tag
+    expect(b.frames.freeze.holder).toBe("4");
+  });
+  it("5 has a step-up screen of his own, and only one big initiates at a time", () => {
+    expect(labels("top-lock-step-up", "5")).toEqual(["Step up and screen for 1"]);
+    expect(labels("top-lock-step-up", "4")).toEqual(["Space to the far slot"]);
+    expect(labels("top-lock", "4")).toContain("Step up to the slot and screen for 1");
+    for (const id of ["top-lock", "top-lock-step-up", "handoff-trail"]) {
+      const starters = get(id).decisions.filter((d) => ["4", "5"].includes(d.actor)).map((d) => bestOf(d).some((c) => /screen for 1|hand it off|Flash/.test(c.label)));
+      expect(starters.filter(Boolean), id).toHaveLength(1);
+    }
+  });
+  it("5 sets the screen before 1 attacks, from both assignments", () => {
+    const p = get("top-lock-step-up");
+    for (const role of ["4", "5"]) {
+      const win = bestOf(decisionFor(p, role)!)[0];
+      const { stage } = consequenceTimeline(p, win)!;
+      const screen = stage.screens?.find((s) => s.actor === "5");
+      expect(screen).toBeDefined();
+      const setAt = screen!.t;
+      expect(spotAt(stage, "1", setAt)).toEqual(freezeSpot(p, "1"));
+      expect(spotAt(stage, "1", setAt / 2)).toEqual(freezeSpot(p, "1"));
+      expect(dist(spotAt(stage, "5", setAt)!, spotAt(stage, "x1", setAt)!)).toBeLessThan(34);
+      expect(spotAt(stage, "5", 0.72)).toEqual(spotAt(stage, "5", setAt));
+      expect(spotAt(stage, "1", 0.72)![0]).toBeGreaterThan(spotAt(stage, "5", setAt)![0]);
+    }
+  });
+  it("X3 holds the tag until X2 gets back, then recovers toward 3", () => {
+    const p = get("top-lock-x3-home");
+    const { stage } = consequenceTimeline(p, bestOf(decisionFor(p, "x3")!)[0])!;
+    const tag = spotAt(stage, "x3", 0.39)!;
+    expect(dist(tag, spotAt(stage, "2", 0.39)!)).toBeLessThan(70);
+    expect(spotAt(stage, "x3", 0.64)).toEqual(tag);
+    expect(dist(spotAt(stage, "x2", 0.64)!, spotAt(stage, "2", 0.64)!)).toBeLessThan(20);
+    expect(dist(spotAt(stage, "x3", 1)!, spotAt(stage, "3", 1)!)).toBeLessThan(40);
+  });
+  it("on the handoff, 4 in the far slot leaves the lane clear for 3 and is his outlet", () => {
+    const p = get("handoff-trail");
+    const { stage } = consequenceTimeline(p, bestOf(decisionFor(p, "4")!)[0])!;
+    const [three, four, x4] = [spotAt(stage, "3", 1)!, spotAt(stage, "4", 1)!, spotAt(stage, "x4", 1)!];
+    expect(three[0]).toBeGreaterThan(170); expect(three[0]).toBeLessThan(330); expect(three[1]).toBeGreaterThan(272); // 3 is in the lane
+    expect(x4[1]).toBeLessThan(250); // X4 is up and out of it
+    expect(dist(four, x4)).toBeGreaterThan(30); // 4 is an outlet, not covered up
   });
   it("the handoff counter: one big initiates, the other spaces, and 3 takes it tight with X3 trailing", () => {
     const p = get("handoff-trail");
@@ -236,23 +299,86 @@ describe("a session: scored once, and only here", () => {
   });
 });
 
+describe("the role batch after Iverson Curl: Line, Elbow Scissors, Zoom (2026-12-10)", () => {
+  const seats = (id: string) => assignmentsOf(drillFor(id)!).map((x) => x.actor);
+  const roleReads = (id: string) => drillFor(id)!.possessions.filter((p) => !p.coverage.startsWith("read-"));
+  it("each play offers only the roles that have an authored read, on both sides", () => {
+    expect(seats("line")).toEqual(["2", "3", "4", "5", "x2", "x5"]);
+    expect(seats("elbow-scissors")).toEqual(["4", "5", "x3", "x5"]);
+    expect(seats("zoom")).toEqual(["2", "5", "x5"]);
+  });
+  it("every new decision is a scored read with a neutral prompt, a miss, and a consequence for every choice", () => {
+    for (const id of ["line", "elbow-scissors", "zoom"])
+      for (const p of roleReads(id)) {
+        expect(p.mode, p.id).toBeUndefined();
+        expect(p.review, p.id).toBe("Coach review required");
+        expect(freezeSpot(p, p.cueActor!), p.id).not.toBeNull();
+        for (const d of p.decisions) {
+          expect(d.prompt, p.id).toMatch(/^(What's your cut\?|Where do you go\?|What do you do\?|What do you do with the ball\?|Who is open\?|How do you guard it\?)$/);
+          expect(bestOf(d).length, p.id).toBeGreaterThanOrEqual(1);
+          for (const c of d.choices) expect(consequenceTimeline(p, c), `${p.id} ${c.label}`).not.toBeNull();
+        }
+      }
+  });
+  it("Line: the inbounder and the ball start beyond the baseline, and each coverage is a different picture", () => {
+    const [caught, fronted, switched] = roleReads("line");
+    for (const p of [caught, fronted, switched]) {
+      const { stage } = setupTimeline(p);
+      expect(stage.inbounder, p.id).toBe("3");
+      expect(spotAt(stage, "3", 1)![1], p.id).toBeGreaterThan(462); // out of bounds
+      expect(spotAt(stage, "x3", 1)![1], p.id).toBeLessThan(462); // his defender stays in
+      expect(holderAt(stage, 1), p.id).toBe("3");
+      expect(consequenceTimeline(p, bestOf(decisionFor(p, "3")!)[0])!.stage.inbounder, p.id).toBe("3");
+    }
+    const spots = (p: (typeof caught)) => (p.frames.kind === "authored" ? p.frames.freeze.spots : {});
+    const ball = spots(caught)["3"];
+    expect(dist(spots(fronted).x5, ball)).toBeLessThan(dist(spots(fronted)["5"], ball)); // fronted: X5 is between the ball and 5
+    expect(dist(spots(caught).x5, ball)).toBeGreaterThan(dist(spots(caught)["5"], ball)); // caught: X5 is behind 5
+    expect(dist(spots(fronted).x2, spots(fronted)["2"])).toBeGreaterThan(dist(spots(caught).x2, spots(caught)["2"]) + 20); // and X2 has sunk in
+    expect(dist(spots(switched).x4, spots(switched)["5"])).toBeLessThan(30); // switch: X4 has 5
+    expect(bestOf(decisionFor(caught, "3")!).map((c) => c.label)).toEqual(["5 in front of the ball"]);
+    expect(bestOf(decisionFor(fronted, "3")!).map((c) => c.label)).toEqual(["2 in the corner"]);
+    expect(bestOf(decisionFor(switched, "3")!).map((c) => c.label)).toEqual(["4 on the other block"]);
+  });
+  it("Elbow Scissors and Zoom run the play's own movement into the freeze, and the right read carries the play on", () => {
+    for (const id of ["elbow-scissors", "zoom"])
+      for (const p of roleReads(id)) {
+        const base = drillFor(id)!.possessions.find((b) => b.frames.kind === "timeline" && b.frames.stage === setupTimeline(p).stage)!;
+        expect(base, p.id).toBeTruthy();
+        expect(setupTimeline(p).to, p.id).toBe(setupTimeline(base).to);
+      }
+    const lift = roleReads("elbow-scissors").find((p) => p.id.endsWith("roles-lift"))!;
+    const handoff = consequenceTimeline(lift, bestOf(decisionFor(lift, "4")!)[0])!;
+    expect(holderAt(handoff.stage, handoff.from)).toBe("5");
+    expect(holderAt(handoff.stage, 1)).toBe("4"); // 5 dribbles at 4 and hands it off
+    const zoomTrail = roleReads("zoom").find((p) => p.id.endsWith("roles-trail"))!;
+    const turn = consequenceTimeline(zoomTrail, bestOf(decisionFor(zoomTrail, "2")!)[0])!;
+    expect(holderAt(turn.stage, 1)).toBe("2");
+  });
+});
+
 describe("every play and the 3 on 3 game", () => {
   it("all 49 plays are drills, with one possession for each authored coverage read", () => {
     expect(playDrills).toHaveLength(plays.length);
     for (const play of plays) {
       const d = drillFor(play.id)!;
-      if (play.id === "iverson-curl") continue;
-      expect(d.possessions.map((p) => p.coverageName), play.id).toEqual(play.reads!.options.map((o) => o.see));
-      for (const [i, p] of d.possessions.entries()) {
+      if (play.id === "iverson-curl" || play.id === "line") continue; // written out role by role, with freezes of their own
+      const imported = d.possessions.filter((p) => p.coverage.startsWith("read-")); // role reads sit after the play's own reads
+      expect(imported.map((p) => p.coverageName), play.id).toEqual(play.reads!.options.map((o) => o.see));
+      for (const [i, p] of imported.entries()) {
         const [best] = bestOf(p.decisions[0]);
-        expect(bestOf(p.decisions[0]), p.id).toHaveLength(1);
+        expect(bestOf(p.decisions[0]), p.id).toHaveLength(play.reads!.options[i].counter ? 2 : 1);
         expect(best.label.toLowerCase().endsWith(play.reads!.options[i].open.toLowerCase()), `${p.id} ${best.label}`).toBe(true);
         // the question is for the player holding the ball on the exact frame the court freezes on
         const { stage, to } = setupTimeline(p);
         expect(p.decisions[0].actor, p.id).toBe(holderAt(stage, to));
-        expect(p.decisions[0].role, p.id).toBe("Has the ball");
-        expect(p.decisions[0].prompt, p.id).toBe(`You are ${holderAt(stage, to)} and you have the ball. What is open?`);
-        expect(p.cueActor, p.id).toBe(p.decisions[0].actor);
+        expect(p.decisions[0].role, p.id).toBe(stage.inbounder === p.decisions[0].actor ? "Inbounder" : "Has the ball");
+        const prompt = p.mode === "guided"
+          ? stage.inbounder === p.decisions[0].actor ? "Who is open?" : "What is open?"
+          : `You are ${holderAt(stage, to)} and you have the ball. What is open?`;
+        expect(p.decisions[0].prompt, p.id).toBe(prompt);
+        if (p.mode === "guided") expect(p.cueActor, p.id).toBeUndefined();
+        else expect(p.cueActor, p.id).toMatch(/^x[1-5]$/);
         expect(p.review, p.id).toBe(UNREVIEWED_PLAYS.has(play.id) ? "Coach review required" : "Draft");
         expect(setupTimeline(p).to, p.id).toBeGreaterThan(0);
         expect(setupTimeline(p).to, p.id).toBeLessThan(1);
@@ -262,17 +388,52 @@ describe("every play and the 3 on 3 game", () => {
       }
     }
   });
+  it("scores imported reads only when the court shows the coverage before the response", () => {
+    const scoredIds = ["zoom", "cov-high-pnr", "cov-side-pnr"];
+    for (const drill of playDrills.filter((d) => d.id !== "iverson-curl")) {
+      const scored = scoredIds.includes(drill.id);
+      const seen: { id: string; spots: (readonly [number, number])[] }[] = [];
+      for (const p of drill.possessions.filter((x) => x.coverage.startsWith("read-"))) {
+        const { stage, to } = setupTimeline(p);
+        if (!scored) {
+          expect(p.mode, p.id).toBe("guided");
+          continue;
+        }
+        expect(p.mode, p.id).toBeUndefined();
+        expect(p.cueActor, p.id).toMatch(/^x[1-5]$/);
+        const defenders = stage.actors.filter((a) => a.team === "defense");
+        const spots = defenders.map((a) => spotAt(stage, a.id, to)!);
+        for (const pre of seen) {
+          const difference = Math.max(...spots.map((spot, i) => dist(spot, pre.spots[i])));
+          expect(difference, `${p.id} vs ${pre.id}`).toBeGreaterThan(20);
+        }
+        seen.push({ id: p.id, spots });
+      }
+    }
+  });
+  it("a best answer in guided practice stays out of both parts of the score", () => {
+    const drill = drillFor("elbow-scissors")!;
+    const p = drill.possessions[0];
+    const d = p.decisions[0];
+    const s = run(drill, [
+      { type: "assign", actor: d.actor }, { type: "start" },
+      { type: "settle", phase: "setup", turn: 0, replay: 0 },
+      { type: "pick", turn: 0, choice: d.choices.findIndex((c) => c.best) },
+    ]);
+    expect(s.picks).toHaveLength(1);
+    expect(sessionScore(drill, s)).toEqual({ wins: 0, attempts: 0 });
+  });
   it("when the ball changes hands before the read, the question follows the ball", () => {
     // Elbow Scissors: 1 starts with it and enters to 5 before the freeze. Zoom: 1 swings to 5.
     for (const id of ["elbow-scissors", "zoom"]) {
       const play = plays.find((x) => x.id === id)!;
       const d = drillFor(id)!;
       expect(play.ball, id).toBe("1");
-      for (const p of d.possessions) {
+      for (const p of d.possessions.filter((x) => x.coverage.startsWith("read-"))) {
         const { stage, to } = setupTimeline(p);
         expect(holderAt(stage, 0), p.id).toBe("1");
         expect(holderAt(stage, to), p.id).toBe("5");
-        expect(assignmentsOf(d).map((a) => a.actor), id).toEqual(["5"]);
+        expect(p.decisions.map((x) => x.actor), id).toEqual(["5"]); // the play's own read is still the ball holder's
       }
     }
     // Zoom: two of the reads are what 2 does after the handoff. From 5's seat they start with getting 2 the ball.
@@ -311,8 +472,9 @@ function matrix(): string {
     const roles = assignmentsOf(d).map((a) => `${a.actor.toUpperCase()} ${a.role} (${a.count})`).join("; ");
     const wrong = d.possessions.flatMap((p) => p.decisions.flatMap((x) => x.choices.filter((c) => !c.best).map((c) => !!consequenceTimeline(p, c))));
     const review = [...new Set(d.possessions.map((p) => p.review))].join(", ");
+    const cueMode = d.possessions.every((p) => p.mode === "guided") ? "Guided practice" : "Visible cue";
     const coverages = d.possessions.map((p) => (p.plain ? `${p.coverageName} (${p.plain})` : p.coverageName)).join(" / ");
-    return `| ${d.name} | \`${d.id}\` | ${d.possessions.length} | ${coverages.replace(/\|/g, " ")} | ${roles} | ${authored ? "Authored for each role" : "One playable read per coverage, role coverage in progress"} | ${wrong.every(Boolean) ? "Every choice" : wrong.some(Boolean) ? "Some choices" : "Right read only"} | ${review} |`;
+    return `| ${d.name} | \`${d.id}\` | ${d.possessions.length} | ${coverages.replace(/\|/g, " ")} | ${roles} | ${authored ? "Authored for each role" : "One playable read per coverage, role coverage in progress"} | ${cueMode} | ${wrong.every(Boolean) ? "Every choice" : wrong.some(Boolean) ? "Some choices" : "Right read only"} | ${review} |`;
   });
   const need = playDrills.filter((d) => d.id !== "iverson-curl");
   return [
@@ -326,13 +488,14 @@ function matrix(): string {
     "- `Coach review required`: the reads are waiting for Coach T. Practice only.",
     "- `Draft`: the play's reads are in use on the Chalkboard. The drill form of them (who decides, the wording of the reason) has not been reviewed.",
     "",
-    "| Play | Id | Coverages | Coverage reads | Playable roles (reads) | Frames | Consequence shown for | Review |",
-    "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    "| Play | Id | Coverages | Coverage reads | Playable roles (reads) | Frames | Decision mode | Consequence shown for | Review |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows,
     "",
     "## Still to author, for coaching review",
     "",
-    `- ${need.length} plays have one playable read per coverage, for the player with the ball, with role coverage in progress. Each still needs: role decisions for the other offensive players, defensive decisions, and an authored consequence for each wrong read. They come in batches after Iverson Curl is complete.`,
+    `- ${need.length} imported plays have one playable read per coverage. Zoom Action, High Pick and Roll, and Side Pick and Roll show the coverage before a scored read. The other ${need.filter((d) => d.possessions.every((p) => p.mode === "guided")).length} use the written cue in guided practice.`,
+    "- Imported plays still need role decisions, defensive reads, and authored consequences for wrong choices. Add a visible coverage beat before promoting a guided read to scored practice.",
     "- Iverson Curl: all ten players have a read. Every Iverson Curl decision is waiting for Coach T's review in `docs/DECISION_REVIEW_SHEET.html`. It is the model for the other plays once he signs off.",
     "- 3v3 Lab: all 18 decisions are waiting for review.",
     "",
@@ -358,7 +521,7 @@ function picture(p: (typeof iversonCurl.possessions)[number]): string {
   return `<svg viewBox="0 100 500 370" width="300" role="img" aria-label="Freeze"><rect x="0" y="100" width="500" height="370" fill="#10141b"/><path d="M30 462V330A237 237 0 0 1 470 330V462M170 462V272H330V462M10 462H490" fill="none" stroke="#5b6472" stroke-width="2"/><circle cx="250" cy="413" r="8" fill="none" stroke="#F4942A" stroke-width="3"/>${dots.join("")}</svg>`;
 }
 function sheet(): string {
-  const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p><b>Situation:</b> ${esc(x.situation ?? "")}<br><b>Prompt the athlete sees:</b> ${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passes ? `, ball goes ${[p.frames.kind === "authored" ? p.frames.freeze.holder : "", ...c.passes].map((k) => k.toUpperCase()).join(" to ")}` : c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
+  const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p><b>Situation:</b> ${esc(x.situation ?? "")}<br><b>Prompt the athlete sees:</b> ${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passes ? `, ball goes ${[p.frames.kind === "authored" ? p.frames.freeze.holder : "", ...c.passes].map((k) => k.toUpperCase()).join(" to ")}` : c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}${c.beats?.some((b) => b.screen) ? ", screen set before the drive" : c.beats?.length ? ", staged tag and recovery" : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Every decision here is marked Coach review required. Nothing is labeled as approved. Write a correction in the last column, or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}</html>\n`;
 }
 describe("the review sheet", () => {

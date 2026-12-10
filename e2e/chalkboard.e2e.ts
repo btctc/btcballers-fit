@@ -84,3 +84,25 @@ test.describe("5 on 5", () => {
     await expect(plays.getByText(/Out of time/)).toHaveCount(0);
   });
 });
+
+test("Elbow Scissors gives credit for the handoff when X5 backs off", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+  const plays = page.locator("#plays");
+  await plays.getByRole("button", { name: /Start the game/ }).click();
+  await plays.getByRole("button", { name: /Step 2/ }).first().click();
+  const options = plays.locator("button.border-2:not([disabled])");
+  await expect(options).toHaveCount(4);
+  await expectOnScreen(page, options, "Chalkboard read options");
+  await options.filter({ hasText: "5 dribbles at 4 for a handoff" }).click();
+  await expect(plays.getByText("That is the read.")).toBeVisible();
+  await expect(plays.getByText(/4 turns the corner and reads X5 again/)).toBeVisible();
+  await expect.poll(async () => (await reads(page)).at(-1)).toMatchObject({ game: "5on5", play: "elbow-scissors", read: "1", correct: true });
+  await plays.getByRole("button", { name: "What the defense showed" }).click();
+  const freeze = await plays.locator('svg [data-player="4"]').getAttribute("transform");
+  expect(freeze).toMatch(/452[.,0 ]+318/);
+  await plays.getByRole("button", { name: "Replay the read" }).click();
+  await expect(plays.locator('svg [data-player="4"]')).not.toHaveAttribute("transform", freeze!);
+  expect((await reads(page)).filter((r) => r.game === "5on5")).toHaveLength(1);
+});

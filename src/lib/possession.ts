@@ -28,12 +28,11 @@ export function toPossession(play: Play, read = 0): Possession {
   const tracks: Possession["tracks"] = {};
   for (const a of stage.actors) tracks[a.id] = a.path.map(([x, y, t]) => ({ t: round(t * beats), ...toFeet(x, y) }));
 
-  const passTime = (stage.pass ?? 0) * beats;
   const passes = stage.ball.slice(0, -1).map((b, i) => ({
     from: b.actor,
     to: stage.ball[i + 1].actor,
     leave: round(b.until * beats),
-    arrive: round(b.until * beats + passTime),
+    arrive: round((b.until + (stage.ball[i + 1].flight ?? stage.pass ?? 0)) * beats),
   }));
   const shooter = shotFor(play, read);
 

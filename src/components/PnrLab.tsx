@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtFace from "@/components/CourtFace";
-import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt, type Point } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
@@ -560,6 +560,7 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
               {no3D && !in3D ? <span className="text-btc-orange">This device cannot show 3D, so the court stays flat. </span> : null}
               {phase === "ready" || (phase === "lead" && wait > 0) ? lab.ready : asking ? "The play is frozen. Read the defense, then tap the court." : steps[step].say}
               {lookingBack ? <span className="text-emerald-300"> The green ring is what was open.</span> : null}
+              <div className="mt-1.5"><OffenseRouteKey actors={stage.actors} /></div>
             </figcaption>
           </figure>
         </div>

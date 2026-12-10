@@ -4,10 +4,11 @@ import GameBar from "@/components/GameBar";
 import OpenMark from "@/components/OpenMark";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import CourtStage, { makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
+import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
-import { categories, plays, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
+import { courtClock } from "@/lib/courtPlayback";
+import { categories, plays, playChoices, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
@@ -20,7 +21,7 @@ import { drillHref } from "@/lib/decisions";
 
 const SPEEDS = {
   teach: { name: "Teaching speed", move: 2300, hold: 1500 },
-  game: { name: "Game speed", move: 1100, hold: 350 },
+  game: { name: "Game speed", move: 1100, hold: 0 },
 } as const;
 type Speed = keyof typeof SPEEDS;
 const TIMED_OUT = -1; // stored as the pick when the clock runs out
@@ -68,9 +69,14 @@ type BoardProps = {
 };
 
 function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: BoardProps) {
-  const [option, setOption] = useState(0); // which read is on the board
-  const stage = useMemo(() => toStage(play, option), [play, option]);
-  const steps = useMemo(() => stepsFor(play, option), [play, option]);
+  const [option, setOption] = useState(0); // which coverage is on the board
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const choices = useMemo(() => playChoices(play), [play]);
+  const picked = quiz?.pick != null ? choices[quiz.pick] : undefined;
+  const rightPick = picked?.coverage === option;
+  const useCounter = rightPick && !!picked.counter;
+  const stage = useMemo(() => toStage(play, option, useCounter), [play, option, useCounter]);
+  const steps = useMemo(() => stepsFor(play, option, useCounter), [play, option, useCounter]);
   const routes = useMemo(() => {
     const all = sampleRoutes(stage.actors);
     // only the offense leaves lines on the board, the way a coach draws it
@@ -91,14 +97,16 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const [started, setStarted] = useState(false);
   const [speed, setSpeed] = useState<Speed>("teach");
   const [guess, setGuess] = useState<string | null>(null);
-  const [quiz, setQuiz] = useState<Quiz | null>(null);
   // After an answer the athlete can put the court back at the freeze to see what the defense
   // showed. Looking back is never saved and never changes a score. (Coach T, 2026-12-01.)
   const [look, setLook] = useState<"end" | "freeze">("end");
 
   const clock = useRef(0); // ms into the play, counting each step's move and hold
-  const speedRef = useRef(speed);
-  speedRef.current = speed;
+  const timings = useMemo(() => ({
+    teach: courtClock(steps.map(() => SPEEDS.teach.move), SPEEDS.teach.hold),
+    game: courtClock(stage.beatMs ?? steps.map(() => SPEEDS.game.move)),
+  }), [stage, steps]);
+  const timing = timings[speed];
   const board = useRef<HTMLDivElement>(null);
   // Bring the court to the top of the screen so the play and the question are seen together.
   const settle = useRef(0);
@@ -121,15 +129,12 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
 
   // Draw the play at the clock's position and report which step that is.
   const paint = useCallback(() => {
-    const { move, hold } = SPEEDS[speedRef.current];
-    const period = move + hold;
-    const k = Math.min(n - 1, Math.floor(clock.current / period));
-    const u = Math.min(1, (clock.current - k * period) / move);
-    paintPlay(stage, refs, routes, (k + u) / n);
-    return k;
-  }, [n, refs, routes, stage]);
+    const { step, progress } = timing.locate(clock.current);
+    paintPlay(stage, refs, routes, (step + progress) / n);
+    return step;
+  }, [n, refs, routes, stage, timing]);
 
-  useEffect(() => {
+  const startCoverage = useEffectEvent(() => {
     clock.current = 0;
     setStep(paint());
     if (pendingRun.current) {
@@ -138,7 +143,8 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
       setStarted(true);
       setPlaying(true);
     }
-  }, [paint]);
+  });
+  useEffect(() => startCoverage(), [option, play]);
 
   useEffect(() => {
     if (!playing) return;
@@ -146,11 +152,9 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     let frame = 0;
     let last = 0;
     // a play that starts from the top waits a moment first, so there is time to find the ball
-    let wait = clock.current === 0 && !still ? LEAD_IN : 0;
+    let wait = clock.current === 0 && !still && speed === "teach" ? LEAD_IN : 0;
     const tick = (now: number) => {
-      const { move, hold } = SPEEDS[speedRef.current];
-      const period = move + hold;
-      const total = n * period - hold;
+      const { total } = timing;
       const dt = last ? Math.min(now - last, 50) : 0;
       last = now;
       if (wait > 0) {
@@ -160,14 +164,14 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
       }
       clock.current += dt;
       // with motion turned off, each step is shown finished instead of moving
-      if (still) {
-        let k = Math.floor(clock.current / period);
-        if (clock.current >= k * period + move) k += 1; // this step is already shown, so show the next
-        clock.current = Math.min(total, k * period + move);
-      }
       const stop = stopStep.current;
-      if (stop !== null && clock.current >= stop * period + move) {
-        clock.current = stop * period + move;
+      if (still) {
+        const current = timing.locate(clock.current).step;
+        const next = clock.current >= timing.end(current) ? current + 1 : current;
+        clock.current = stop !== null ? timing.end(stop) : quiz ? total : timing.end(Math.min(next, n - 1));
+      }
+      if (stop !== null && clock.current >= timing.end(stop)) {
+        clock.current = timing.end(stop);
         setStep(paint());
         setPlaying(false);
         setQuiz((q) => (q ? { ...q, frozen: true } : q));
@@ -194,12 +198,11 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [playing, n, paint]);
+  }, [playing, n, paint, quiz, speed, timing]);
 
   // Jump to the start of a step and run from there.
   const goTo = (k: number) => {
-    const { move, hold } = SPEEDS[speedRef.current];
-    clock.current = Math.max(0, Math.min(n - 1, k)) * (move + hold);
+    clock.current = timing.starts[Math.max(0, Math.min(n - 1, k))];
     setStep(paint());
     setDone(false);
     setStarted(true);
@@ -232,7 +235,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     toBoard();
     setLook("end");
     stopStep.current = reads.from;
-    setQuiz({ order: shuffled(reads.options.length), frozen: false, pick: null });
+    setQuiz({ order: shuffled(choices.length), frozen: false, pick: null });
     // Deal the coverages like a deck of cards: every one comes up once before any repeats,
     // and the same one never comes up twice in a row.
     if (bag.current.length === 0) {
@@ -245,19 +248,17 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   };
   const answer = (i: number) => {
     if (!quiz || quiz.pick !== null) return;
+    const correct = choices[i]?.coverage === option;
     setQuiz({ ...quiz, pick: i });
-    logRead({ game: "5on5", play: play.id, read: String(option), action: String(i), concepts: testedBy(play), format: "choice", correct: i === option, timedOut: false, mode, ...(UNREVIEWED_PLAYS.has(play.id) ? { kind: "replay" as const } : {}) }, frozeAt.current);
+    logRead({ game: "5on5", play: play.id, read: String(option), action: String(i), concepts: testedBy(play), format: "choice", correct, timedOut: false, mode, ...(UNREVIEWED_PLAYS.has(play.id) ? { kind: "replay" as const } : {}) }, frozeAt.current);
     setAnswered((n) => n + 1);
-    if (i === option) onSolved();
+    if (correct) onSolved();
     stopStep.current = null;
     setPlaying(true);
   };
 
   // ---- looking back, after the answer ----
-  const freezeClock = () => {
-    const { move, hold } = SPEEDS[speedRef.current];
-    return (reads?.from ?? 0) * (move + hold) + move;
-  };
+  const freezeClock = () => timing.end(reads?.from ?? 0);
   // Put the court back where it froze: this is what the defense showed.
   const showFreeze = () => {
     clock.current = freezeClock();
@@ -278,6 +279,9 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   usePlaying(started);
   const [mode, setMode] = useClockMode();
   const deciding = !!quiz && quiz.frozen && quiz.pick === null;
+  useLayoutEffect(() => {
+    if (deciding) board.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [deciding]);
   const seconds = secondsFor(mode, "text");
   const onClock = deciding && seconds !== null;
   const frozeAt = useRef(0); // when the question appeared, to time the answer
@@ -307,11 +311,9 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
 
   const changeSpeed = (next: Speed) => {
     // keep the same place in the play when the speed changes
-    const from = SPEEDS[speedRef.current];
-    const to = SPEEDS[next];
-    const k = Math.floor(clock.current / (from.move + from.hold));
-    const u = Math.min(1, (clock.current - k * (from.move + from.hold)) / from.move);
-    clock.current = k * (to.move + to.hold) + u * to.move;
+    const { step, progress } = timing.locate(clock.current);
+    const to = timings[next];
+    clock.current = to.starts[step] + progress * (to.end(step) - to.starts[step]);
     setSpeed(next);
   };
 
@@ -342,10 +344,10 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const main = "bg-btc-orange px-5 py-2.5 text-sm font-semibold text-btc-black transition hover:bg-btc-white disabled:opacity-40 disabled:hover:bg-btc-orange";
 
   return (
-    <div ref={board} className="game-top grid min-w-0 gap-x-6 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div ref={board} data-board-choices={quiz ? choices.length : undefined} className="game-top grid min-w-0 gap-x-6 gap-y-3 lg:gap-y-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* The buttons, the court and the controls are sized to fit one screen together.
           The court shrinks on a short window so nothing is pushed below the fold. */}
-      <div className={`board-col min-w-0 lg:sticky lg:top-24 lg:self-start ${quiz ? "is-test" : ""}`}>
+      <div data-choice-count={choices.length} className={`board-col min-w-0 lg:sticky lg:top-24 lg:self-start ${quiz ? "is-test" : ""}`}>
         {quiz ? null : (
           <div className={`mb-2 grid gap-2 ${reads ? "grid-cols-2" : ""}`}>
           {!started ? (
@@ -381,14 +383,17 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
           </div>
         )}
         <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${quiz?.frozen && testing ? "border-btc-orange" : "border-white/10"}`}>
-          <CourtStage play={stage} refs={refs} label={`${play.name}. ${steps.map((s) => s.say).join(" ")}`} extra={play.category === "blob" ? 30 : 0} over={openMark} />
-          <figcaption className={`grid grid-cols-[auto_1fr] items-start gap-3 border-t border-white/10 px-4 py-3 ${quiz ? "hidden" : "min-h-[4.5rem] lg:hidden"}`}>
-            <span className="mono text-sm text-btc-orange">
-              {started ? step + 1 : 0}/{n}
-            </span>
-            <span className="text-[0.95rem] leading-snug text-btc-white">
-              {!started ? "Tap Run the play. It moves one step at a time." : quiz?.frozen && testing ? "The play is frozen. Look at the defense." : steps[step].say}
-            </span>
+          <CourtStage play={stage} refs={refs} label={`${play.name}. ${steps.map((s) => s.say).join(" ")}`} over={openMark} />
+          <figcaption className={`border-t border-white/10 ${quiz ? "hidden" : "px-4 py-2"}`}>
+            <div className="grid grid-cols-[auto_1fr] items-start gap-3 lg:hidden">
+              <span className="mono text-sm text-btc-orange">
+                {started ? step + 1 : 0}/{n}
+              </span>
+              <span className="text-[0.95rem] leading-snug text-btc-white">
+                {!started ? "Tap Run the play. It moves one step at a time." : steps[step].say}
+              </span>
+            </div>
+            <OffenseRouteKey actors={stage.actors} />
           </figcaption>
         </figure>
         <div className={`mt-2 flex-wrap items-center gap-2 ${quiz ? "hidden" : "flex"}`}>
@@ -410,9 +415,6 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
         {reads && !quiz ? (
           <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-btc-white/60 lg:hidden">
             <span className="inline-flex items-center gap-2">
-              <span className="h-3 w-3 rounded-full bg-btc-orange" aria-hidden="true" /> Offense
-            </span>
-            <span className="inline-flex items-center gap-2">
               <span className="h-3 w-3 rounded-full border-2 border-[#C9CED8]" aria-hidden="true" /> Defense. X1 guards 1, X2 guards 2, and so on.
             </span>
           </p>
@@ -421,7 +423,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
 
       <div className="min-w-0">
         {quiz && reads ? (
-          <div className={`border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
+          <div className={`board-read-card border-2 border-btc-orange bg-btc-black px-4 py-3 sm:px-5 sm:py-5 [@media(max-height:640px)]:!py-3 ${quiz.frozen && quiz.pick === null ? "answer-pulse" : ""}`} aria-live="polite">
             <GameBar exit="The play" onExit={leaveTest} title={play.name} right={
                 <>
                   {onClock && quiz.frozen && quiz.pick === null && seconds !== null ? <ShotClock key={`${option}-${answered}-${mode}`} seconds={seconds} from={frozeAt} /> : null}
@@ -462,10 +464,10 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                 ) : null}
                 <p key="ask" className="quiz-pop display mt-1 text-3xl leading-tight text-btc-orange sm:mt-3 sm:text-4xl md:text-5xl [@media(max-height:640px)]:!mt-1 [@media(max-height:640px)]:!text-3xl">What is open?</p>
                 {quiz.pick === null ? <p className="mt-2 hidden text-base text-btc-white/80 sm:block [@media(max-height:640px)]:!hidden">Look at where the defenders are. Tap your answer.</p> : null}
-                <div className="mt-2 grid gap-2 sm:mt-4 sm:gap-3 [@media(max-height:640px)]:!mt-2 [@media(max-height:640px)]:!gap-2">
+                <div className="board-read-options mt-2 grid gap-2 sm:mt-4 sm:gap-3 [@media(max-height:640px)]:!mt-2 [@media(max-height:640px)]:!gap-2">
                   {quiz.order.map((i, n) => {
-                    const right = quiz.pick !== null && i === option;
-                    const wrong = quiz.pick === i && i !== option;
+                    const right = quiz.pick !== null && i === (rightPick ? quiz.pick : option);
+                    const wrong = quiz.pick === i && !rightPick;
                     // once answered, only the right answer and the one they picked stay, to leave room for what is next
                     if (quiz.pick !== null && !right && !wrong) return null;
                     return (
@@ -474,7 +476,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                         type="button"
                         onClick={() => answer(i)}
                         disabled={quiz.pick !== null}
-                        className={`grid grid-cols-[2rem_1fr] items-center gap-3 border-2 px-3 py-2.5 text-left text-[0.95rem] font-semibold leading-snug transition sm:px-4 sm:py-3 sm:text-base md:py-4 md:text-lg [@media(max-height:640px)]:!py-2 [@media(max-height:640px)]:!text-[0.95rem] ${
+                        className={`grid min-h-11 grid-cols-[2rem_1fr] items-center gap-3 border-2 px-3 py-2.5 text-left text-[0.95rem] font-semibold leading-snug transition sm:px-4 sm:py-3 sm:text-base md:py-4 md:text-lg [@media(max-height:640px)]:!py-2 [@media(max-height:640px)]:!text-[0.95rem] ${
                           right
                             ? "border-emerald-400 bg-emerald-400/15 text-emerald-300"
                             : wrong
@@ -483,7 +485,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                         }`}
                       >
                         <span className="mono text-sm opacity-60">{String.fromCharCode(65 + n)}</span>
-                        <span>{reads.options[i].open}</span>
+                        <span>{choices[i].open}</span>
                       </button>
                     );
                   })}
@@ -491,8 +493,10 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
                 {quiz.pick !== null ? (
                   <>
                     <p className="mt-4 text-base leading-relaxed text-btc-white/85">
-                      <span className={`font-semibold ${quiz.pick === option ? "text-emerald-300" : "text-btc-orange"}`}>{quiz.pick === option ? "That is the read." : quiz.pick === TIMED_OUT ? "Out of time. The defense recovered." : "Not this time."}</span>{" "}
-                      {reads.options[option].see}, so: {reads.options[option].open.toLowerCase()}. Watch it finish.
+                      <span className={`font-semibold ${rightPick ? "text-emerald-300" : "text-btc-orange"}`}>{rightPick ? "That is the read." : quiz.pick === TIMED_OUT ? "Out of time. The defense recovered." : "Not this time."}</span>{" "}
+                      {useCounter
+                        ? reads.options[option].counter?.why
+                        : `${reads.options[option].see}, so ${reads.options[option].open.toLowerCase()}.`} Watch it finish.
                     </p>
                     {allSeen ? (
                       <>

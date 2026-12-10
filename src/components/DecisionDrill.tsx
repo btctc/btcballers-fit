@@ -6,9 +6,11 @@
 // and it does not touch mastery, badges, backups or assessment.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { courtClip } from "@/lib/courtPlayback";
+import { fromThreeOnThreeReport, useThreeOnThreeReport } from "@/components/ThreeOnThreeReport";
 import CourtFace from "@/components/CourtFace";
 import CourtStage, { CourtLegend, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
-import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, freezeSpot, pickedChoice, playSession, readsWon, sessionFor, setupTimeline, sideOf, spotAt, turnsOf, type Session, type SessionEvent, type Timeline } from "@/lib/decisions";
+import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, freezeSpot, pickedChoice, playSession, sessionScore, sessionFor, setupTimeline, sideOf, spotAt, turnsOf, type Session, type SessionEvent, type Timeline } from "@/lib/decisions";
 import { drillFor, rolesFor } from "@/lib/decisionLibrary";
 import base from "./ThreeOnThree.module.css";
 import own from "./DecisionDrill.module.css";
@@ -18,7 +20,7 @@ const idle = () => {};
 const sideName = (side: "offense" | "defense") => (side === "offense" ? "Offense" : "Defense");
 const show = (actor: string) => actor.toUpperCase();
 
-function Court({ line, you, label, runMs, onEnd, cue, hint, onHint }: { line: Timeline; you?: string; label: string; runMs: number; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void }) {
+function Court({ line, you, label, running, onEnd, cue, hint, onHint }: { line: Timeline; you?: string; label: string; running: boolean; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void }) {
   const [refs] = useState(makeStageRefs);
   const routes = useMemo(() => sampleRoutes(line.stage.actors), [line.stage]);
   // The athlete's name sits on the side of the avatar with the most room, so it never lands on a defender.
@@ -28,28 +30,30 @@ function Court({ line, you, label, runMs, onEnd, cue, hint, onHint }: { line: Ti
     const others = line.stage.actors.filter((a) => a.id !== you).map((a) => spotAt(line.stage, a.id, line.to)!);
     const room = (dx: number, dy: number) => (me[0] + dx < 24 || me[0] + dx > 476 ? 0 : Math.min(...others.map((o) => Math.hypot(o[0] - me[0] - dx, o[1] - me[1] - dy))));
     const sides = [["right", room(42, 0)], ["left", room(-42, 0)], ["top", room(0, -34)], ["bottom", room(0, 38)]] as const;
-    return sides.reduce((best, x) => (x[1] > best[1] + 1 ? x : best))[0];
+    const candidates = me[1] > 462 ? sides.slice(0, 2) : sides;
+    return candidates.reduce((best, x) => (x[1] > best[1] + 1 ? x : best))[0];
   }, [line, you]);
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!runMs || reduced) {
+    if (!running || reduced) {
       paintPlay(line.stage, refs, routes, line.to);
-      if (runMs) onEnd();
+      if (running) onEnd();
       return;
     }
+    const clip = courtClip(line.stage.actors.filter((a) => a.team === "offense").map((a) => a.path), line.stage.beatMs, line.from, line.to);
     paintPlay(line.stage, refs, routes, line.from);
     let first: number | undefined;
     let frame = 0;
     const tick = (now: number) => {
       first ??= now;
-      const k = Math.min((now - first) / runMs, 1);
-      paintPlay(line.stage, refs, routes, line.from + (line.to - line.from) * k);
-      if (k < 1) frame = requestAnimationFrame(tick);
+      const elapsed = now - first;
+      paintPlay(line.stage, refs, routes, clip.position(elapsed));
+      if (elapsed < clip.duration) frame = requestAnimationFrame(tick);
       else onEnd();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [line, refs, routes, runMs, onEnd]);
+  }, [line, refs, routes, running, onEnd]);
   return (
     <figure className={base.figure}>
       <CourtStage
@@ -67,7 +71,7 @@ function Court({ line, you, label, runMs, onEnd, cue, hint, onHint }: { line: Ti
           {hint ? "Hide court cue" : "Show court cue"}
         </button>
       )}
-      <CourtLegend />
+      <CourtLegend actors={line.stage.actors} />
     </figure>
   );
 }
@@ -77,12 +81,14 @@ function Court({ line, you, label, runMs, onEnd, cue, hint, onHint }: { line: Ti
 export default function DecisionDrill({ drillId, back = { href: "/lab", label: "Back to the Lab" }, studyHref, studyLinks = {} }: { drillId: string; back?: { href: string; label: string }; studyHref?: string; studyLinks?: Record<string, string> }) {
   const drill = drillFor(drillId)!;
   const roles = rolesFor(drillId);
-  const [session, dispatch] = useReducer((s: Session, e: SessionEvent) => playSession(drill, s, e), drill, sessionFor);
+  const report = useThreeOnThreeReport();
+  const saved = drill.sides ? report?.report : null;
+  const [session, dispatch] = useReducer((s: Session, e: SessionEvent) => playSession(drill, s, e), saved, (snapshot) => snapshot ?? sessionFor(drill));
   const [hint, setHint] = useState(false);
   const [watchBest, setWatchBest] = useState(0); // a wrong read with no authored consequence: watch the right one, unscored
   const focus = useRef<HTMLHeadingElement>(null);
   const top = useRef<HTMLDivElement>(null);
-  const { phase, turn, replay, picks } = session;
+  const { phase, turn, replay } = session;
   // Everything the court and the panel show, worked out together so the court's timeline only
   // changes when the session does (opening the hint must not restart the animation).
   const view = useMemo(() => {
@@ -100,12 +106,19 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
   const { queue, p, actor, decision, chosen, consequence, bestLine, line } = view;
   const seats = session.seats;
   const as = seats ? `${show(seats.offense)} and ${show(seats.defense)}` : actor ? show(actor) : "";
-  // Offense is tested on reading the coverage, so its name waits for the answer or the hint.
+  // A scored offensive read leaves the coverage name for the answer or the hint.
+  const guided = p.mode === "guided";
   const named = !actor || sideOf(actor) === "defense" || !!chosen || hint;
   const all = assignmentsOf(drill);
   const ready = phase === "ready";
+  const onlyAssignment = all.length === 1 ? all[0] : undefined;
   const summary = phase === "summary";
-  const won = readsWon(drill, session);
+  const { wins, attempts } = sessionScore(drill, session);
+  const scoresReads = (queue.length ? queue.map(({ possession }) => possession) : drill.possessions).some((item) => item.mode !== "guided");
+  const verdict = chosen?.best ? (guided ? "Good option" : "Read won") : (guided ? "Review this option" : "Review this read");
+  const recap = scoresReads ? `${wins} of ${attempts} reads won as ${as}. This score is for this session only.`
+    : `You reviewed ${queue.length} ${queue.length === 1 ? "read" : "reads"} as ${as}.`;
+  const announceRecap = scoresReads ? `Recap. ${wins} of ${attempts} reads won.` : "Guided practice complete. Recap.";
 
   const settle = useCallback(() => {
     if (phase === "setup" || phase === "outcome") dispatch({ type: "settle", phase, turn, replay });
@@ -119,12 +132,12 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
     if (phase === "read" || phase === "review" || phase === "summary") focus.current?.focus({ preventScroll: true });
   }, [phase, turn]);
 
-  const running = bestLine ? 1250 : phase === "setup" ? 1500 : phase === "outcome" && consequence ? 1250 : 0;
-  const cueAt = hint && phase === "read" ? freezeSpot(p, p.cueActor) : null;
+  const running = !!bestLine || phase === "setup" || (phase === "outcome" && !!consequence);
+  const cueAt = hint && phase === "read" && p.cueActor ? freezeSpot(p, p.cueActor) : null;
   const bestLabels = decision ? bestOf(decision).map((c) => c.label) : [];
 
   return (
-    <div className={base.game} ref={top} data-live={!ready && !summary} data-drill="true" data-phase={phase} data-choices={decision?.choices.length ?? 0} data-testid="decision-drill">
+    <div className={base.game} ref={top} data-live={!ready && !summary} data-single={!!onlyAssignment} data-drill="true" data-match={!!drill.sides} data-phase={phase} data-guided={guided} data-choices={decision?.choices.length ?? 0} data-testid="decision-drill">
       <header className={base.heading}>
         <Link href={back.href} className={base.back}><span aria-hidden="true">←</span> {back.label}</Link>
         <h1 className="display">{drill.name}</h1>
@@ -135,17 +148,19 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
             <p className="label">Read</p>
             <p className={base.scoreValue}>{summary ? queue.length : turn + 1} <span>/ {queue.length}</span></p>
           </div>
-          <div>
-            <p className="label">Reads won</p>
-            <p className={base.scoreValue} aria-label={`${won} of ${picks.length} reads won`}>{won} <span>/ {picks.length}</span></p>
-          </div>
+          {scoresReads && (
+            <div>
+              <p className="label">Reads won</p>
+              <p className={base.scoreValue} aria-label={`${wins} of ${attempts} reads won`}>{wins} <span>/ {attempts}</span></p>
+            </div>
+          )}
         </div>
       )}
 
       {summary ? (
-        <section className={base.summary}>
+        <section id={drill.sides ? "report" : undefined} className={base.summary}>
           <h2 className="display" tabIndex={-1} ref={focus}>Recap</h2>
-          <p>{won} of {queue.length} reads won as {as}. This score is for this session only.</p>
+          <p>{recap}</p>
           <ol className={base.recap}>
             {queue.map((item, i) => {
               const picked = pickedChoice(drill, session, i)!;
@@ -153,62 +168,82 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
               return (
                 <li key={item.possession.id}>
                   <p className="label">{item.possession.coverageName}{item.possession.plain ? ` · ${item.possession.plain}` : ""} · {show(item.actor)} {d.role}</p>
+                  {drill.sides && <p className={own.reportVerdict} data-won={picked.best}>{picked.best ? "Read won" : "Review"}</p>}
                   <strong>{picked.result}</strong>
                   <p>{picked.best ? picked.why : `Look for: ${bestOf(d).map((c) => c.label).join(", or ")}. ${bestOf(d)[0].why}`}</p>
-                  {studyLinks[item.possession.action] && <Link className={base.studyLink} href={studyLinks[item.possession.action]}>Study {item.possession.actionName.toLowerCase()}</Link>}
+                  {studyLinks[item.possession.action] && (
+                    <Link
+                      className={base.studyLink}
+                      href={drill.sides ? fromThreeOnThreeReport(studyLinks[item.possession.action]) : studyLinks[item.possession.action]}
+                      scroll={!drill.sides}
+                      onNavigate={drill.sides ? () => report?.remember(session) : undefined}
+                    >
+                      Study {item.possession.actionName.toLowerCase()}
+                    </Link>
+                  )}
                 </li>
               );
             })}
           </ol>
           {studyHref && <Link className={base.studyLink} href={studyHref}>Study this action</Link>}
-          <button className={base.primary} type="button" onClick={() => dispatch({ type: "restart" })}>Play again</button>
+          <button className={base.primary} type="button" onClick={() => { if (drill.sides) report?.remember(null); dispatch({ type: "restart" }); }}>Play again</button>
         </section>
       ) : (
         <div className={base.grid} data-ready={ready}>
           <div className={base.courtColumn}>
             <p className={base.context}>
-              {ready ? "Half court" : `${drill.sides ? `${p.actionName} · ` : ""}${named ? p.coverageName : "Read the coverage"}`}
+              {ready ? (line.stage.inbounder ? "Baseline inbound" : "Half court") : guided ? "Guided practice" : `${drill.sides ? `${p.actionName} · ` : ""}${named ? p.coverageName : "Read the coverage"}`}
               {!ready && decision && <span>{sideName(sideOf(actor!))} · {decision.role}</span>}
             </p>
             <Court
               key={`${actor}:${turn}:${replay}:${watchBest}:${chosen ? "answer" : "setup"}`}
               line={line}
-              you={ready ? undefined : (actor ?? undefined)}
-              label={ready ? `${drill.name} setup` : `${p.playName}${named ? `, ${p.coverageName}` : ""}. You are ${show(actor!)}, ${decision?.role.toLowerCase()}.`}
-              runMs={running}
+              you={ready ? onlyAssignment?.actor : (actor ?? undefined)}
+              label={ready ? `${drill.name} setup${line.stage.inbounder ? `. ${line.stage.inbounder} is inbounding.` : ""}` : `${p.playName}${!guided && named ? `, ${p.coverageName}` : ""}. You are ${show(actor!)}, ${decision?.role.toLowerCase()}.`}
+              running={running}
               onEnd={bestLine ? idle : settle}
               cue={cueAt}
               hint={hint}
-              onHint={phase === "read" ? () => setHint(!hint) : undefined}
+              onHint={phase === "read" && p.cueActor ? () => setHint(!hint) : undefined}
             />
           </div>
 
           <section className={base.panel} aria-label="Drill controls">
             {ready ? (
               <>
-                <h2>Pick your assignment</h2>
-                <p>{seats ? "Pick one player on offense and one on defense. The possessions switch sides." : "You play one player through every coverage that player has a read in."} Offense reads the defense. Defense reads what the offense does next.</p>
-                {(["offense", "defense"] as const).map((side) => {
-                  const list = all.filter((a) => a.side === side);
-                  return list.length ? (
-                    <fieldset className={base.field} key={side}>
-                      <legend>{sideName(side)}</legend>
-                      <div className={`${base.roles} ${own.roles}`}>
-                        {list.map((a) => (
-                          <button key={a.actor} type="button" aria-pressed={seats ? seats[side] === a.actor : session.actor === a.actor} onClick={() => dispatch({ type: "assign", actor: a.actor })}>
-                            <span>{show(a.actor)}</span>
-                            {roles[a.actor] ?? a.role}
-                            <small>{a.count} {a.count === 1 ? "read" : "reads"}</small>
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-                  ) : null;
-                })}
-<div className={own.actions}>
-                <button className={base.primary} type="button" disabled={!queue.length} onClick={() => { setHint(false); dispatch({ type: "start" }); }}>
-                  {queue.length ? `Start as ${as}` : "Pick a player to start"}
-                </button>
+                {onlyAssignment ? (
+                  <>
+                    <p className={own.assignmentMode}>{scoresReads ? "Court reads" : "Guided practice"}</p>
+                    <h2>{onlyAssignment.role === "Has the ball" ? "Ball handler" : onlyAssignment.role}</h2>
+                    <p>Player {show(onlyAssignment.actor)} · {sideName(onlyAssignment.side)} · {onlyAssignment.count} {onlyAssignment.count === 1 ? "read" : "reads"}</p>
+                  </>
+                ) : (
+                  <>
+                    <h2>Pick your assignment</h2>
+                    <p>{seats ? "Pick an offensive player and a defender. Possessions switch sides." : "Pick the player whose decisions you want to practice."}</p>
+                    {(["offense", "defense"] as const).map((side) => {
+                      const list = all.filter((a) => a.side === side);
+                      return list.length ? (
+                        <fieldset className={base.field} key={side}>
+                          <legend>{sideName(side)}</legend>
+                          <div className={`${base.roles} ${own.roles}`}>
+                            {list.map((a) => (
+                              <button key={a.actor} type="button" aria-pressed={seats ? seats[side] === a.actor : session.actor === a.actor} onClick={() => dispatch({ type: "assign", actor: a.actor })}>
+                                <span>{show(a.actor)}</span>
+                                {roles[a.actor] ?? a.role}
+                                <small>{a.count} {a.count === 1 ? "read" : "reads"}</small>
+                              </button>
+                            ))}
+                          </div>
+                        </fieldset>
+                      ) : null;
+                    })}
+                  </>
+                )}
+                <div className={own.actions}>
+                  <button className={base.primary} type="button" disabled={!queue.length} onClick={() => { setHint(false); dispatch({ type: "start" }); }}>
+                    {queue.length ? `Start as ${as}` : "Pick a player to start"}
+                  </button>
                 </div>
               </>
             ) : phase === "setup" ? (
@@ -220,6 +255,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
             ) : phase === "read" && decision ? (
               <>
                 <h2 tabIndex={-1} ref={focus}>{decision.prompt}</h2>
+                {guided && <p className={own.guidance}>{p.cue}</p>}
                 <div className={base.options} role="group" aria-label="Choose your read">
                   {decision.choices.map((c, i) => (
                     <button type="button" key={c.id} className={own.choice} onClick={() => dispatch({ type: "pick", choice: i, turn })}>
@@ -233,7 +269,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
               </>
             ) : chosen && decision ? (
               <>
-                <p className={base.verdict} data-won={chosen.best}>{chosen.best ? "Read won" : "Review this read"} · {p.coverageName}</p>
+                <p className={base.verdict} data-won={chosen.best}>{verdict} · {p.coverageName}</p>
                 {p.plain && <p className={own.plain}>{p.plain}</p>}
                 <h2 tabIndex={-1} ref={focus}>{chosen.result}</h2>
                 <p>{chosen.why}</p>
@@ -260,7 +296,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
         </div>
       )}
       <div className="sr-only" role="status" aria-live="polite">
-        {phase === "review" && chosen ? `${chosen.best ? "Read won. " : "Review this read. "}${chosen.result}. ${chosen.why}` : summary ? `Recap. ${won} of ${queue.length} reads won.` : ""}
+        {phase === "review" && chosen ? `${verdict}. ${chosen.result}. ${chosen.why}` : summary ? announceRecap : ""}
       </div>
     </div>
   );

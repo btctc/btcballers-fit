@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { filmPlayHref } from "@/lib/appRoutes";
 import DecisionDrill from "@/components/DecisionDrill";
 import { drillFor, playDrills } from "@/lib/decisionLibrary";
 
@@ -12,7 +13,9 @@ export async function generateMetadata({ params }: { params: Promise<{ play: str
 }
 
 export default async function Page({ params }: { params: Promise<{ play: string }> }) {
-  const drill = drillFor((await params).play);
+  const { play } = await params;
+  if (play === "iverson-curl") redirect(filmPlayHref(play));
+  const drill = drillFor(play);
   if (!drill || !drill.possessions.length) notFound();
   return (
     <div className="mx-auto max-w-6xl px-3 pb-24 pt-2 sm:px-5 md:pt-7">

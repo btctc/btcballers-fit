@@ -103,6 +103,14 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
   - X1 contains 1 and pressures the pass while staying in position to guard the drive. (2026-12-09)
   - X4 gives a quick bump and recovers when X2 is trailing and 2 has a clear curl into the lane. If
     X5 already has the curl contained, X4 stays connected to 4. (2026-12-09)
+  - On the handoff, 4 spaces to the far slot when that keeps the driving lane clear and gives 3 an
+    outlet. Both have to be visible on the court. (2026-12-09)
+  - On 4's flash, 5 holds the opposite elbow while X5 stays attached and the backdoor lane is clear.
+    If X5 leaves to tag 2, that is a separate read: 5 moves into the open passing window. (2026-12-09)
+  - 5 has a step-up screen too, in a freeze of its own where the screen angle helps 1 and 4 can
+    space. One big initiates the action at a time. (2026-12-09)
+  - X4's miss after the bump is "Chase 2 and leave 4 open": staying with the cutter gives up the
+    outlet to 4. The preferred read shows the bump and the recovery. (2026-12-09)
   - A scored prompt is neutral ("What's your cut?"). The athlete reads the defense on the court.
     The explanation comes in the optional hint or after the choice. (2026-12-09)
   - A drill question is for one player. The selected player, the ball holder and the prompt have
@@ -151,3 +159,9 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 
 - Saved progress is keyed by the concept's permanent ID. Never change an `id` in `src/lib/concepts.ts`. To rename a term, change `name` and keep the old name in `aliases`.
 - `src/lib/conceptIds.ts` is a browser copy of the registry's names. After changing any name or alias, rebuild it. A test in `tests/content.concepts.test.ts` fails until the two match.
+
+### Basketball Decision Design
+
+Read `.agents/skills/basketball-decision-design/SKILL.md` before authoring or reviewing plays, coverage reads or court motion. The companion review sheet covers weak-side assignments, handoff geometry, timing and coaching sign-off.
+
+Coach T's Elbow Scissors read adds a second option when X5 backs off. If 4 can lift to the outside shoulder with X4 trailing, 5 can run the dribble handoff or take the face-up shot. The receiver's spacing and the next help decision determine what follows.

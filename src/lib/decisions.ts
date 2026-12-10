@@ -10,8 +10,9 @@
 //
 // Nothing here draws, keeps time or saves. A possession is turned into the same court timeline
 // (StagePlay) every screen already uses, and the score lives in the session that is playing.
+import { filmPlayHref } from "@/lib/appRoutes";
 import type { StagePlay } from "@/components/CourtStage";
-import type { Point } from "@/lib/courtMath";
+import { at, handoffRoute, HANDOFF_FLIGHT, HANDOFF_RELEASE, type Point, type Stop } from "@/lib/courtMath";
 
 export type ActorId = string; // "1".."5" on offense, "x1".."x5" on defense
 export type Side = "offense" | "defense";
@@ -19,6 +20,8 @@ export const sideOf = (actor: ActorId): Side => (actor.startsWith("x") ? "defens
 
 export type Frame = { spots: Record<ActorId, Point>; holder: ActorId };
 export type Moves = Partial<Record<ActorId, Point>>;
+// Ordered beats let one player hold or set a screen before another reacts.
+export type MotionBeat = { at: number; move?: Moves; screen?: ActorId };
 // The same three statuses the plays use. Nothing is ever marked as approved by Coach T here.
 export type Review = "Draft" | "Source-supported" | "Coach review required";
 
@@ -33,10 +36,15 @@ export type Choice = {
   // inventing one.
   move?: Moves;
   passTo?: ActorId;
+  // The rest of a play's own timeline, when the choice is what the play really does next.
+  rest?: Timeline;
+  // A close exchange to the perimeter shoulder, before the receiver turns downhill.
+  handoff?: { exchange: Point; clearance?: number };
   // More than one pass, in order: who catches it first, then next (1 to 4 to 2 is ["4", "2"]).
   passes?: readonly ActorId[];
   // Points a player runs through on the way, so a cut can clear a defender before the pass.
   via?: Partial<Record<ActorId, readonly Point[]>>;
+  beats?: readonly MotionBeat[];
 };
 export type Decision = {
   actor: ActorId;
@@ -57,13 +65,16 @@ export type Possession = {
   coverage: string; // coverage id
   coverageName: string;
   plain?: string; // the same coverage in plain words, when the term needs it
-  cueActor: ActorId; // the player whose position is the cue
+  mode?: "guided"; // the written coverage is shown up front and the read stays out of the score
+  cueActor?: ActorId; // the player whose position is the cue, when there is a visible cue
   cue: string; // what to look at, shown only when the athlete asks for the hint
   decisions: readonly Decision[];
   review: Review;
   // where the frames come from: authored here, or an existing play's own timeline
   frames:
-    | { kind: "authored"; start: Frame; freeze: Frame; screens?: readonly { actor: ActorId; t: number }[]; via?: Partial<Record<ActorId, readonly Point[]>> }
+    // `setup` plays a play's own timeline into the freeze, in place of straight lines. `inbounder`
+    // keeps the space beyond the baseline on the court.
+    | { kind: "authored"; start: Frame; freeze: Frame; screens?: readonly { actor: ActorId; t: number }[]; via?: Partial<Record<ActorId, readonly Point[]>>; setup?: Timeline; inbounder?: ActorId }
     | { kind: "timeline"; stage: StagePlay; freezeAt: number; consequence: (choice: Choice) => StagePlay | null };
 };
 
@@ -75,7 +86,7 @@ export const frameAfter = (from: Frame, move: Moves = {}, passTo?: ActorId): Fra
 
 const order = (a: ActorId, b: ActorId) => (sideOf(a) === sideOf(b) ? a.localeCompare(b) : sideOf(a) === "offense" ? -1 : 1);
 // The court timeline from one frame to the next. Every player is in both frames, under the same id.
-// When each pass of a consequence is caught. One pass lands at 0.57; more are spread evenly.
+// Release time for each pass. The court renderer animates the ball flight after each release.
 export const passTimes = (n: number): number[] => (n <= 1 ? [0.57] : Array.from({ length: n }, (_, k) => (k + 1) / (n + 1) + 0.04));
 export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor: ActorId; t: number }[], via: Partial<Record<ActorId, readonly Point[]>> = {}, passes?: readonly ActorId[]): StagePlay {
   const order2 = passes?.length ? passes : from.holder === to.holder ? [] : [to.holder];
@@ -99,35 +110,54 @@ export function stageBetween(from: Frame, to: Frame, screens?: readonly { actor:
 // The action up to the freeze.
 export function setupTimeline(p: Possession): Timeline {
   if (p.frames.kind === "timeline") return { stage: p.frames.stage, from: 0, to: p.frames.freezeAt };
-  return { stage: stageBetween(p.frames.start, p.frames.freeze, p.frames.screens, p.frames.via), from: 0, to: 1 };
+  if (p.frames.setup) return p.frames.setup;
+  const stage = stageBetween(p.frames.start, p.frames.freeze, p.frames.screens, p.frames.via);
+  if (p.frames.inbounder) stage.inbounder = p.frames.inbounder;
+  return { stage, from: 0, to: 1 };
 }
 // What the choice leads to, starting from the exact frame the court froze on. null when no
 // consequence has been authored for that choice.
-export function consequenceTimeline(p: Possession, choice: Choice): Timeline | null {
+export function consequenceTimeline(p: Pick<Possession, "frames">, choice: Choice): Timeline | null {
   if (p.frames.kind === "timeline") {
     const stage = p.frames.consequence(choice);
     return stage ? { stage, from: p.frames.freezeAt, to: 1 } : null;
   }
+  if (choice.rest) return choice.rest;
   const last = choice.passes?.[choice.passes.length - 1] ?? choice.passTo;
-  if (!choice.move && !last) return null;
-  return { stage: stageBetween(p.frames.freeze, frameAfter(p.frames.freeze, choice.move, last), undefined, choice.via, choice.passes), from: 0, to: 1 };
+  if (!choice.move && !last && !choice.beats?.length) return null;
+  const stage = stageBetween(p.frames.freeze, frameAfter(p.frames.freeze, choice.move, last), undefined, choice.via, choice.passes);
+  if (p.frames.inbounder) stage.inbounder = p.frames.inbounder;
+  if (choice.beats?.length) {
+    for (const actor of stage.actors) {
+      const stops = choice.beats.flatMap(({ at: time, move }): Stop[] => {
+        const spot = move?.[actor.id];
+        return spot ? [[...spot, time]] : [];
+      });
+      if (stops.length) actor.path = [actor.path[0], ...stops, actor.path[actor.path.length - 1]];
+    }
+    const screens = choice.beats.flatMap(({ at: t, screen }) => screen ? [{ actor: screen, t }] : []);
+    if (screens.length) stage.screens = screens;
+  }
+  const holder = p.frames.freeze.holder;
+  if (choice.handoff && last && last !== holder) {
+    const giver = stage.actors.find((actor) => actor.id === holder)!;
+    const receiver = stage.actors.find((actor) => actor.id === last)!;
+    const { exchange, clearance } = choice.handoff;
+    const [startX, startY] = receiver.path[0];
+    const [finishX, finishY] = receiver.path[receiver.path.length - 1];
+    const route = handoffRoute(exchange, [startX, startY], [finishX, finishY], clearance);
+    const landing = route[route.length - 1];
+    giver.path = [giver.path[0], [...exchange, 0.48], [...exchange, 0.66], giver.path[giver.path.length - 1]];
+    receiver.path = [receiver.path[0], ...route, [landing[0], landing[1], 1]];
+    stage.ball[0].until = HANDOFF_RELEASE;
+    stage.ball[1].flight = HANDOFF_FLIGHT;
+  }
+  return { stage, from: 0, to: 1 };
 }
-// Where a player stands when the court freezes.
+// The cue uses the same interpolation as the player marker on the court.
 export function freezeSpot(p: Possession, actor: ActorId): Point | null {
   if (p.frames.kind === "authored") return p.frames.freeze.spots[actor] ?? null;
-  const path = p.frames.stage.actors.find((a) => a.id === actor)?.path;
-  if (!path?.length) return null;
-  const t = p.frames.freezeAt;
-  let last = path[0];
-  for (const stop of path) {
-    if (stop[2] > t) {
-      const span = stop[2] - last[2] || 1;
-      const k = (t - last[2]) / span;
-      return [last[0] + (stop[0] - last[0]) * k, last[1] + (stop[1] - last[1]) * k];
-    }
-    last = stop;
-  }
-  return [last[0], last[1]];
+  return spotAt(p.frames.stage, actor, p.frames.freezeAt);
 }
 
 // A set of possessions that are practised together: one play, or one practice game.
@@ -167,8 +197,8 @@ export type SessionEvent =
   | { type: "pick"; choice: number; turn: number };
 
 export function sessionFor(drill: Drill): Session {
-  if (!drill.sides) return firstSession;
   const all = assignmentsOf(drill);
+  if (!drill.sides) return all.length === 1 ? { ...firstSession, actor: all[0].actor } : firstSession;
   return { ...firstSession, seats: { offense: all.find((a) => a.side === "offense")!.actor, defense: all.find((a) => a.side === "defense")!.actor } };
 }
 // The reads this session runs through, in order, and who the athlete is in each one.
@@ -215,20 +245,29 @@ export function pickedChoice(drill: Drill, s: Session, turn: number): Choice | u
   if (!at || s.picks[turn] === undefined) return undefined;
   return decisionFor(at.possession, at.actor)?.choices[s.picks[turn]];
 }
-export const readsWon = (drill: Drill, s: Session): number => s.picks.filter((_, i) => pickedChoice(drill, s, i)?.best).length;
+export function sessionScore(drill: Drill, s: Session): { wins: number; attempts: number } {
+  const queue = turnsOf(drill, s);
+  let wins = 0;
+  let attempts = 0;
+  for (const [turn, pick] of s.picks.entries()) {
+    const item = queue[turn];
+    if (!item || item.possession.mode === "guided") continue;
+    const choice = decisionFor(item.possession, item.actor)?.choices[pick];
+    if (!choice) continue;
+    attempts += 1;
+    if (choice.best) wins += 1;
+  }
+  return { wins, attempts };
+}
+export const readsWon = (drill: Drill, s: Session): number => sessionScore(drill, s).wins;
 
 // Who has the ball at a moment of a timeline.
 export const holderAt = (stage: StagePlay, t: number): ActorId => (stage.ball.find((b) => b.until > t + 1e-6) ?? stage.ball[stage.ball.length - 1]).actor;
 // Where a player is at a moment of a timeline.
 export function spotAt(stage: StagePlay, actor: ActorId, t: number): [number, number] | null {
   const path = stage.actors.find((a) => a.id === actor)?.path;
-  if (!path) return null;
-  let k = 0;
-  while (k < path.length - 1 && path[k + 1][2] <= t) k += 1;
-  const [a, b] = [path[k], path[Math.min(k + 1, path.length - 1)]];
-  const f = b[2] > a[2] ? Math.min(Math.max((t - a[2]) / (b[2] - a[2]), 0), 1) : 0;
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  return path?.length ? at(path, t) : null;
 }
 
 // Where a play's drill lives. The Lab, the Chalkboard and Study hall all link here.
-export const drillHref = (playId: string) => `/lab/drill/${playId}`;
+export const drillHref = (playId: string) => playId === "iverson-curl" ? filmPlayHref(playId) : `/lab/drill/${playId}`;

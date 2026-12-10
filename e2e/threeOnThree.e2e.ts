@@ -44,9 +44,46 @@ test("3v3 plays both sides from the Lab and scores replays once", async ({ page 
   await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();
   await expect(drill.getByText(/^[0-6] of 6 reads won as 2 and X3\. This score is for this session only\.$/)).toBeVisible();
   await expect(drill.getByRole("listitem")).toHaveCount(6);
-  await expect(drill.getByRole("link", { name: /Study give and go/ }).first()).toHaveAttribute("href", "/study/give-and-go");
+  const giveAndGo = drill.getByRole("link", { name: /Study give and go/ }).first();
+  await expect(giveAndGo).toHaveAttribute("href", "/study/give-and-go?from=3v3-report");
+  const report = await drill.getByRole("listitem").allTextContents();
+  const score = await drill.getByText(/^[0-6] of 6 reads won as 2 and X3/).textContent();
+  await giveAndGo.click();
+  await expect(page.getByRole("heading", { name: "Give-and-Go", exact: true })).toBeVisible();
+  const backToReport = page.getByRole("link", { name: "Back to 3v3 report" });
+  await expectOnScreen(page, backToReport, "Return to the report");
+  await backToReport.click();
+  await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();
+  expect(await drill.getByRole("listitem").allTextContents()).toEqual(report);
+  await expect(drill.getByText(score!)).toBeVisible();
+  await drill.getByRole("link", { name: /Study dribble handoff/ }).first().click();
+  await expect(backToReport).toBeVisible();
+  await page.goBack();
+  await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();
+  expect(await drill.getByRole("listitem").allTextContents()).toEqual(report);
   expect(await reads(page)).toEqual([]);
   await drill.getByRole("button", { name: "Play again" }).click();
   await expect(drill.getByRole("button", { name: /Screener \/ wing/ })).toHaveAttribute("aria-pressed", "true");
   await expect(drill.getByRole("button", { name: /Low helper/ })).toHaveAttribute("aria-pressed", "true");
 });
+
+for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 }, { width: 667, height: 375 }]) {
+  test(`3v3 keeps the court and all answers in view at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await fresh(page, "/lab/3v3");
+    const drill = page.getByTestId("decision-drill");
+    await drill.getByRole("button", { name: /Start as/ }).click();
+    for (let turn = 0; turn < 6; turn++) {
+      const choices = drill.getByRole("group", { name: "Choose your read" }).getByRole("button");
+      await expect(choices).toHaveCount(2);
+      await expectOnScreen(page, drill.locator("figure svg").first(), "3v3 court");
+      await expectOnScreen(page, choices, "every 3v3 answer");
+      await drill.getByRole("button", { name: "Show court cue" }).click();
+      await expectOnScreen(page, choices, "every answer with the cue open");
+      await choices.first().click();
+      await drill.getByRole("button", { name: /Next read|See recap/ }).click();
+    }
+    await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();
+  });
+}

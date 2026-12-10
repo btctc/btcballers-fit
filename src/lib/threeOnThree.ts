@@ -1,7 +1,7 @@
 // Authored half-court practice. The scene and the answer motion share an exact freeze frame.
 import type { StagePlay } from "@/components/CourtStage";
 import type { Point } from "@/lib/courtMath";
-import { stageBetween, type Possession } from "@/lib/decisions";
+import { consequenceTimeline, stageBetween, type Possession } from "@/lib/decisions";
 
 export const actors = ["1", "2", "3", "x1", "x2", "x3"] as const;
 export type Actor = (typeof actors)[number];
@@ -106,7 +106,7 @@ export const scenes: readonly Scene[] = [
     reads: [
       read("X1 trails. How do you take the handoff?",
         lose("Loop wide around the ball", "Defender recovers", "The wider route gives X1 room to slide between you and the rim.", { "1": [445, 175], x1: [407, 206] }, "1"),
-        win("Brush shoulders and turn downhill", "Edge to the rim", "A tight exchange puts the giver’s body between you and the chaser.", { "1": [365, 334], x1: [389, 294], "2": [275, 260] }, "1")),
+        win("Take it outside and turn downhill", "Edge to the rim", "Brush the giver’s perimeter shoulder to put their body between you and the chaser.", { "1": [365, 334], x1: [389, 294], "2": [275, 260] }, "1")),
       read("X1 is chasing. What makes the exchange useful?",
         win("Hand it off and seal the chase line", "Receiver turns the corner", "A legal stationary body position protects the exchange, then you can open to the ball.", { "1": [346, 333], "2": [285, 245], x1: [376, 294] }, "1"),
         lose("Pass early and step away", "No separation", "The early pass turns a protected exchange into a regular catch against pressure.", { "2": [245, 199], "1": [391, 276], x1: [367, 300] }, "1")),
@@ -176,8 +176,12 @@ const stage = (from: Frame, to: Frame, screen?: Offense): StagePlay =>
   stageBetween(from, to, screen ? [{ actor: screen, t: 0.47 }] : undefined);
 
 export const setupStage = (scene: Scene) => stage(scene.start, scene.freeze, scene.screen);
-export const choiceStage = (scene: Scene, choice: Choice) =>
-  stage(scene.freeze, frame(scene.freeze, choice.move, choice.passTo));
+export const choiceStage = (scene: Scene, choice: Choice) => consequenceTimeline({
+  frames: { kind: "authored", start: scene.start, freeze: scene.freeze },
+}, { id: scene.id, best: choice.won, ...choice, handoff: exchangeFor(scene, choice) })!.stage;
+
+const exchangeFor = (scene: Scene, choice: Choice) => scene.conceptId === "dho" && choice.passTo === "1" && choice.label !== "Pass early and step away"
+  ? { exchange: scene.freeze.spots["2"], clearance: choice.label === "Loop wide around the ball" ? 55 : 36 } : undefined;
 
 export type Match = {
   phase: "ready" | "setup" | "read" | "outcome" | "review" | "summary";
@@ -246,6 +250,6 @@ export const possessions: Possession[] = scenes.map((scene) => ({
     // Coach T, 2026-12-09: a scored prompt is neutral. What the athlete is looking at stays on the court.
     prompt: scene.side === "defense" ? "How do you guard it?" : actorFor(scene.side, i as Role) === scene.freeze.holder ? "What do you do with the ball?" : "What's your move?",
     situation: r.prompt,
-    choices: r.choices.map((c, k) => ({ id: `${scene.id}:${i}:${k}`, label: c.label, result: c.result, why: c.why, best: c.won, move: c.move, passTo: c.passTo })),
+    choices: r.choices.map((c, k) => ({ id: `${scene.id}:${i}:${k}`, label: c.label, result: c.result, why: c.why, best: c.won, move: c.move, passTo: c.passTo, handoff: exchangeFor(scene, c) })),
   })),
 }));

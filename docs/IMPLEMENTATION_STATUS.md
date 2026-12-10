@@ -514,6 +514,36 @@ Third pass, after checkpoint 2 (`930e7cd`), from Coach T's rulings:
 - Scored prompts are neutral in Iverson Curl and the 3v3 Lab. What the athlete is looking at is kept as `situation` for the review sheet, and the court explanation shows in the hint and after the choice.
 - Run on this tree: `npm run check` exit 0 with 2,440 unit tests passed and 257 pages built. Browser checks: the drill 19, 3v3 2, Lab 11, Chalkboard 12 (44 passed, 2 skipped, 0 failed), then IQ Game and Film Room 21 passed, 1 skipped, 0 failed. The other browser files (domains, player, share, shots, site) were not rerun for this pass.
 
+Fourth pass, after checkpoint 3 (`4f24c39`), from Coach T's rulings:
+- X4's bump and recovery is drawn on the court, and the miss is "Chase 2 and leave 4 open" with the outlet going to 4.
+- 5 on 4's flash: "Hold the opposite elbow" while X5 is attached, and a new freeze where X5 leaves to tag 2 and 5 moves into the open window (4 has a read there too).
+- 5 has a step-up screen in a freeze of its own, with 4 spacing. One big initiates at a time, and a test holds that.
+- On the handoff, 4 in the far slot shows the lane clear for 3's drive and 4 as the outlet.
+- Iverson Curl now has 11 freezes and every player has a read.
+- Run on this tree: `npm run check` exit 0 with 2,443 unit tests passed and 257 pages built. Browser checks on a clean server: the drill 19, 3v3 2, Lab 11, Chalkboard 12 (44 passed, 2 skipped, 0 failed), then IQ Game and Film Room 21 passed, 1 skipped, 0 failed. Domains, player, share, shots and site were not rerun.
+- `docs/decision-engine-screens/clip-backdoor-1-to-4-to-2.mp4` is the flash at real speed and then three times slower, built from screenshots of the running page.
+
 Not verified: a real iPhone or Android phone, a screen reader, Safari and Firefox.
 
 Waiting on Coach T: every row of `docs/DECISION_REVIEW_SHEET.html` (Iverson Curl in the app, the proposed decisions for 3, 4, X1 and X4, and all 18 3v3 decisions).
+
+## Game Flow update and the second role batch (2026-12-10, branch `feature/decision-engine-3v3`, local, not committed)
+
+Starting point: checkpoint 3 (`4f24c39`) plus the uncommitted fourth pass. None of Codex's four patches was on the Mac. All four passed `git apply --check` in order and were applied: cue fixes, player colors, Film Room, game flow.
+
+On the patched source, before any new work: `npm run check` exit 0 with 2,455 unit tests passed and 307 pages built. Focused browser tests (Decision Drill, Chalkboard, Film Room, 3v3, Lab, court colors): 70 passed, 2 skipped, 0 failed.
+
+Second role batch, in `src/lib/roleReads.ts`. Every decision is a coaching draft marked Coach review required.
+- Line: six roles (3 inbounder, 5 off the screen, 4 screener, 2 corner, X5, X2) across three freezes of its own: caught on the screen, front and sink, switch. The inbounder's reads are scored now. The inbounder and the ball stay beyond the baseline through the pass.
+- Elbow Scissors: 4 lifting from the corner (the right read runs the play's own outside-shoulder handoff), X5 at the elbow, X3 on the wing. 5 keeps the reads the play had.
+- Zoom: 2 taking the handoff against trail, under and X5 stepping up (the right read runs the play's own timeline), and X5 at the handoff. 5 keeps the reads the play had.
+- Engine: an authored freeze can be reached by a play's own timeline (`setup`), keep the inbound space (`inbounder`), and a choice can carry the play on from the freeze (`rest`).
+- Small phones (320 x 568) get the same compact layout on a scored read with three or four answers that guided reads already had.
+
+Tests changed in the open: five pinned unit tests and four browser tests assumed Line, Elbow Scissors and Zoom had one role. They now pick a seat first or look only at the play's own reads. Nothing was removed.
+
+Final source: `npm run check` exit 0 with 2,459 unit tests passed and 307 pages built. Focused browser tests: 74 passed, 4 skipped, 0 failed (Decision Drill 29, Chalkboard 14, Film Room 4, 3v3 8, Lab 11, court colors 8). The new seats were checked at 320 x 568, 393 x 660, 820 x 1180 and 1280 x 720. IQ Game, shots, player, share, site and domains were not rerun.
+
+Not done in this batch: no weak-side movement or step timing was changed in any play. Game speed was reviewed only for the new sequences, from the clips in `docs/decision-engine-screens/` (`batch2-clip-*.mp4`).
+
+Plays not touched by these patches, still waiting for a weak-side, timing and role review: Post Splits, Horns Twist, Spain Pick and Roll, Stagger Twirl, Flare the Flarer, UCLA Cut, Zipper, Floppy, Flex, Veer, Ram Screen, Exit Screen, Double Drag, Drag to Wide Pindown, Oklahoma, Elevator Doors, Stagger Slip, Cross Screen, Screen the Screener, Hammer, Box Cross, Box Screen the Screener, Box Back Screen Lob, Elbow Get, Horns Flare, Inverted Pick and Roll, Nash, Snug Pick and Roll, Spain Leak, Flat Pick and Roll, Chin Ball Screen, Dive Pick and Roll, Roll and Replace, Shake Pick and Roll, Short Action, Wedge Roll, 77 Spain Veer.
