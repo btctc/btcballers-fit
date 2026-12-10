@@ -594,3 +594,11 @@ Two tests were added. Nothing in the app changed.
 Run on this tree: Decision Drill 29 passed, 3 skipped. Film Room 4. 3v3 8. Pick and Roll Lab 11. IQ Game 21 passed, 1 skipped. Chalkboard 20 passed, 1 skipped. 0 failed.
 
 Vercel builds production only from `main`. A push of this branch makes a preview build. The GitHub checks do not run on this branch name.
+
+## Fonts always load (2026-12-10, after `9341afb`)
+
+Coach T saw a plain font across the preview, with a thin "IQ" in the header. The fonts had not changed. They were set to `display: "optional"`, which lets the browser keep its backup font for the whole visit when the font file is a split second late. A brand new preview address has nothing saved, so the backup won.
+
+`src/app/layout.tsx` now loads all three fonts with `display: "swap"`, so the real font always takes over once it arrives.
+
+Run on this tree: with the font files held back 1.5 seconds, the header "IQ" stayed in the backup font before the change and switched to the display font after it. `npm run check` exit 0.
