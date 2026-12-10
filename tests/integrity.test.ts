@@ -230,3 +230,14 @@ describe("one clock", () => {
     expect(secondsLeft(30, start, start - 500)).toBe(30); // never shows more than the full clock
   });
 });
+
+// 2026-12-10: only a replay is left out of the count. A first answer counts, whatever play it is on.
+import { counts } from "@/lib/training";
+describe("what counts toward mastery, the title and badges", () => {
+  const read = (kind?: "assessment" | "replay") => ({ v: 2, id: "r", game: "5on5", play: "spread-pnr", read: "0", correct: true, score: 1, at: 1, ms: 1, ...(kind ? { kind } : {}) }) as unknown as ReadRecord;
+  it("a first answer counts and a replay does not, on a newest play like any other", () => {
+    expect(counts(read("assessment"))).toBe(true);
+    expect(counts(read())).toBe(true); // an older record with no kind was always a first answer
+    expect(counts(read("replay"))).toBe(false); // a replay saved while the note was up still does not count
+  });
+});

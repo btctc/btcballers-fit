@@ -583,3 +583,14 @@ Coach T asked for the "Practice only" note to come off. The Chalkboard no longer
 Reads an athlete already made on those plays while the note was up were saved as replays. They are left as they are and still do not count. Only new reads count.
 
 Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard browser tests, including a new one on Spread Pick and Roll, passed on phone and laptop.
+
+## Checks before sharing the branch (2026-12-10, on checkpoint 7 `c78268c`)
+
+Two tests were added. Nothing in the app changed.
+
+- `e2e/chalkboard.e2e.ts`: on Spread Pick and Roll, a new answer is saved once and counts, looking back and reloading save nothing more, and a replay saved earlier keeps its id, time and replay label.
+- `tests/integrity.test.ts`: a first answer counts and a replay does not.
+
+Run on this tree: Decision Drill 29 passed, 3 skipped. Film Room 4. 3v3 8. Pick and Roll Lab 11. IQ Game 21 passed, 1 skipped. Chalkboard 20 passed, 1 skipped. 0 failed.
+
+Vercel builds production only from `main`. A push of this branch makes a preview build. The GitHub checks do not run on this branch name.

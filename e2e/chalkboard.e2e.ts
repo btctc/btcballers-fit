@@ -147,3 +147,29 @@ test("a read on Spread Pick and Roll counts: no Practice only note, and it is no
   await expect.poll(async () => (await reads(page)).at(-1)).toMatchObject({ game: "5on5", play: "spread-pnr" });
   expect(((await reads(page)).at(-1) as { kind?: string }).kind).toBe("assessment"); // a first answer that counts, the same as any other play. Before, it was saved as "replay".
 });
+
+// Before sharing the branch (2026-12-10): on one of the sixteen plays that used to be practice
+// only, a new answer counts once, looking back at it adds nothing, and a replay saved while the
+// note was up keeps the classification it was saved with.
+test("a new answer on a newest play counts once, a look back adds no credit, and an old replay stays a replay", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const old = { v: 2, id: "old-replay-1", game: "5on5", play: "spread-pnr", read: "0", concepts: [], conceptIds: [], format: "choice", kind: "replay", correct: true, score: 1, timedOut: false, mode: "study", ms: 900, at: 1700000000000 };
+  await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study", "btc-reads-v1": [old] });
+  expect(await reads(page)).toMatchObject([{ id: "old-replay-1", kind: "replay" }]); // the old record is read back as it was saved
+  const plays = page.locator("#plays");
+  await plays.getByRole("button", { name: /Spread Pick and Roll/ }).first().click();
+  await plays.getByRole("button", { name: /Step 2/ }).first().click();
+  await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+  await plays.locator("button.border-2:not([disabled])").first().click();
+  await expect.poll(async () => (await reads(page)).length).toBe(2);
+  const [kept, fresh1] = (await reads(page)) as { id: string; kind?: string; play: string; at: number }[];
+  expect(kept).toMatchObject(old); // untouched: same id, same kind, same time
+  expect(fresh1).toMatchObject({ game: "5on5", play: "spread-pnr", kind: "assessment" }); // the new answer counts
+  // looking back at the freeze, and coming back to the result, saves nothing more
+  await plays.getByRole("button", { name: "What the defense showed" }).click();
+  await page.waitForTimeout(400);
+  expect(await reads(page)).toHaveLength(2);
+  await page.reload();
+  const after = (await reads(page)) as { id: string; kind?: string }[];
+  expect(after.map((r) => [r.id, r.kind])).toEqual([["old-replay-1", "replay"], [fresh1.id, "assessment"]]); // one counted answer, one old replay
+});
