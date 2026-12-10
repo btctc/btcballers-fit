@@ -2239,10 +2239,10 @@ const playForTerm: Record<string, string> = {
   Twist: "horns-twist",
   Oklahoma: "oklahoma",
 };
-// Plays whose reads Coach T has not looked at yet. An athlete can run them, but the answers
-// are practice only: they are saved as replays, which never count toward mastery, the title
-// or a badge. Take a play off this list once Coach T approves its reads.
-export const UNREVIEWED_PLAYS = new Set(["spread-pnr", "elbow-get", "hawk", "horns-flare", "inverted-pnr", "nash", "snug-pnr", "spain-leak", "flat-pnr", "chin-ballscreen", "dive-pnr", "roll-and-replace", "shake-pnr", "short-action", "wedge-roll", "seventy-seven-spain-veer"]);
+// The sixteen plays from the newest catalog batch. Coach T, 2026-12-10: they are no longer
+// practice only. Their reads count toward mastery, the title and badges like any other play.
+// The list is kept for the tests that check these plays' routes.
+export const NEWEST_PLAYS = new Set(["spread-pnr", "elbow-get", "hawk", "horns-flare", "inverted-pnr", "nash", "snug-pnr", "spain-leak", "flat-pnr", "chin-ballscreen", "dive-pnr", "roll-and-replace", "shake-pnr", "short-action", "wedge-roll", "seventy-seven-spain-veer"]);
 export const playIdFor = (term: string): string | null => playForTerm[term.replace(/\s*\(.*\)\s*$/, "")] ?? null;
 
 // Pass timing inside one step. The order is always: the defense shows what it is doing,

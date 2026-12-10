@@ -575,3 +575,11 @@ Coach T looked through the review sheet and said it looks good. He does not want
 - The ten Hammer and Post Splits calls are recorded as rulings in `CLAUDE.md`. The orange flags are gone from the review sheet.
 - Not changed: the Chalkboard still shows a "Practice only" note on 16 plays and does not count their reads toward score or badges. Removing that note would change scoring, so it was left for Coach T to decide.
 - Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard 16, Film Room 4, Decision Drill 29 passed, 3 skipped, 0 failed.
+
+## Practice only removed (2026-12-10, after checkpoint 6 `6f631ef`, local, not committed)
+
+Coach T asked for the "Practice only" note to come off. The Chalkboard no longer shows it on the sixteen newest plays, and their reads are saved as first answers that count toward mastery, the title and badges, the same as every other play. The list of those plays is kept under the name `NEWEST_PLAYS` for the tests that check their routes.
+
+Reads an athlete already made on those plays while the note was up were saved as replays. They are left as they are and still do not count. Only new reads count.
+
+Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard browser tests, including a new one on Spread Pick and Roll, passed on phone and laptop.

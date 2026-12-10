@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Data integrity: whose backup is it, private notes in or out, athlete identity, and what
 // happens when the device stops saving halfway through.
 import { afterEach, describe, expect, it } from "vitest";
@@ -6,7 +7,7 @@ import { loadProgress, makeBackup, mergeProgress, readBackup, saveProgress, whos
 import { addProfile, adoptUid, ensureUid, listProfiles, newUid, parseRegistry, UID } from "@/lib/device";
 import { secondsLeft } from "@/components/ShotClock";
 import { achievements } from "@/lib/achievements";
-import { plays, toStage, UNREVIEWED_PLAYS } from "@/lib/plays";
+import { plays, toStage, NEWEST_PLAYS } from "@/lib/plays";
 import { addCheckIn, addMakes, career, EMPTY_SHOTS } from "@/lib/shots";
 import type { ReadRecord } from "@/lib/training";
 
@@ -135,8 +136,11 @@ describe("a save that is cut off", () => {
 
 describe("plays Coach T has not checked", () => {
   it("are all real plays", () => {
-    for (const id of UNREVIEWED_PLAYS) expect(plays.some((p) => p.id === id), id).toBe(true);
-    expect(UNREVIEWED_PLAYS.size).toBe(16);
+    for (const id of NEWEST_PLAYS) expect(plays.some((p) => p.id === id), id).toBe(true);
+    expect(NEWEST_PLAYS.size).toBe(16);
+    // Coach T, 2026-12-10: no play is practice only. The Chalkboard saves these reads like any other.
+    const board = readFileSync("src/components/PlayBoard.tsx", "utf8");
+    expect(board).not.toMatch(/Practice only|practice-only|kind: "replay"/);
   });
   it("never earn a badge, however many are answered right", () => {
     const read = (i: number, kind?: "replay"): ReadRecord => ({ v: 2, id: `r${i}${kind ?? ""}`, game: "5on5", play: "hawk", read: "0", correct: true, score: 1, kind: kind ?? "assessment", timedOut: false, ms: null, mode: "study", at: i });
@@ -185,7 +189,7 @@ describe("how players move", () => {
     }
   });
   it("a long run is an arc, not a dead straight line", () => {
-    for (const id of UNREVIEWED_PLAYS) {
+    for (const id of NEWEST_PLAYS) {
       const play = plays.find((p) => p.id === id)!;
       const bent = toStage(play, 0).actors.filter((a) => !a.id.startsWith("x")).some((a) => {
         for (let i = 2; i < a.path.length; i += 1) {

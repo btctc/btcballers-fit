@@ -131,3 +131,19 @@ test("Post Splits calls the screener's branch Cut to the rim, on the Chalkboard 
   await expect(drill.locator("p[data-won='true']")).toContainText("Read won");
   await expect(drill.getByText(/slip/i)).toHaveCount(0);
 });
+
+// Coach T, 2026-12-10: no play is practice only. A read on one of the sixteen newest plays is
+// saved like any other read, with no note saying it does not count.
+test("a read on Spread Pick and Roll counts: no Practice only note, and it is not saved as a replay", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+  const plays = page.locator("#plays");
+  await plays.getByRole("button", { name: /Spread Pick and Roll/ }).first().click();
+  await plays.getByRole("button", { name: /Step 2/ }).first().click();
+  await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+  await expect(page.getByTestId("practice-only")).toHaveCount(0);
+  await expect(plays.getByText(/Practice only/)).toHaveCount(0);
+  await plays.locator("button.border-2:not([disabled])").first().click();
+  await expect.poll(async () => (await reads(page)).at(-1)).toMatchObject({ game: "5on5", play: "spread-pnr" });
+  expect(((await reads(page)).at(-1) as { kind?: string }).kind).toBe("assessment"); // a first answer that counts, the same as any other play. Before, it was saved as "replay".
+});

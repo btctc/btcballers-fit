@@ -8,7 +8,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
 import { courtClock } from "@/lib/courtPlayback";
-import { categories, plays, playChoices, stepsFor, toStage, UNREVIEWED_PLAYS, type Category, type Play } from "@/lib/plays";
+import { categories, plays, playChoices, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
@@ -250,7 +250,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     if (!quiz || quiz.pick !== null) return;
     const correct = choices[i]?.coverage === option;
     setQuiz({ ...quiz, pick: i });
-    logRead({ game: "5on5", play: play.id, read: String(option), action: String(i), concepts: testedBy(play), format: "choice", correct, timedOut: false, mode, ...(UNREVIEWED_PLAYS.has(play.id) ? { kind: "replay" as const } : {}) }, frozeAt.current);
+    logRead({ game: "5on5", play: play.id, read: String(option), action: String(i), concepts: testedBy(play), format: "choice", correct, timedOut: false, mode }, frozeAt.current);
     setAnswered((n) => n + 1);
     if (correct) onSolved();
     stopStep.current = null;
@@ -290,7 +290,7 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
     frozeAt.current = stamp();
     if (seconds === null) return;
     const id = window.setTimeout(() => {
-      logRead({ game: "5on5", play: play.id, read: String(option), concepts: testedBy(play), format: "choice", correct: false, timedOut: true, mode, ...(UNREVIEWED_PLAYS.has(play.id) ? { kind: "replay" as const } : {}) }, null);
+      logRead({ game: "5on5", play: play.id, read: String(option), concepts: testedBy(play), format: "choice", correct: false, timedOut: true, mode }, null);
       setQuiz((q) => (q && q.pick === null ? { ...q, pick: TIMED_OUT } : q));
       setAnswered((n) => n + 1);
       stopStep.current = null;
@@ -435,11 +435,6 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
             {!quiz.frozen && quiz.pick === null ? (
               <>
                 <p className="display mt-2 text-3xl leading-tight md:text-4xl">Watch the defense.</p>
-                {UNREVIEWED_PLAYS.has(play.id) ? (
-                  <p className="mt-2 border border-white/25 px-3 py-2 text-base text-btc-white/85" data-testid="practice-only">
-                    <span className="font-semibold text-btc-orange">Practice only.</span> Coach T has not checked these reads yet, so they do not count toward your score or badges.
-                  </p>
-                ) : null}
                 <p className="mt-2 text-base text-btc-white/70">{seconds === null ? "The play will freeze. Take your time and make the read." : `The play will freeze. Then you have ${seconds} seconds to make the read.`}</p>
                 <label className="mt-3 flex flex-wrap items-center gap-2 text-sm text-btc-white/70">
                   <span className="label text-btc-orange">Clock</span>
