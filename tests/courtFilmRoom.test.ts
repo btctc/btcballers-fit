@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { StagePlay } from "@/components/CourtStage";
 import { at } from "@/lib/courtMath";
-import { courtClip, courtClock } from "@/lib/courtPlayback";
+import { courtClip, courtClock, DRILL_HOLD_MS, TEACH_MOVE_MS } from "@/lib/courtPlayback";
 import { bestOf, consequenceTimeline, holderAt, sessionFor, setupTimeline, spotAt, assignmentsOf } from "@/lib/decisions";
 import { drillFor } from "@/lib/decisionLibrary";
 import { diagrams } from "@/lib/diagrams";
@@ -142,6 +142,30 @@ test("the shared game clock uses longer cuts and exchanges without moving the fr
   expect(answer.position(answer.duration)).toBe(1);
   const slow = courtClock(beats.map((b) => b * 1.5), 400);
   expect(slow.locate(slow.end(2))).toEqual({ step: 2, progress: 1 });
+});
+
+// Coach T, 2026-12-10: the Film Room moved too fast. A drill now runs at the Chalkboard's teaching
+// speed: the same time for every step, a short beat between steps, and the freeze in the same place.
+test("a decision drill plays at the Chalkboard's teaching speed and stops on the same freeze", () => {
+  const stage = toStage(play("elbow-scissors"), 1, true);
+  const paths = stage.actors.filter((a) => a.team === "offense").map((a) => a.path);
+  const beats = stage.beatMs!;
+  const freeze = 3 / 4;
+  const game = courtClip(paths, beats, 0, freeze);
+  const teach = courtClip(paths, beats, 0, freeze, "teach");
+  expect(teach.duration).toBe(3 * TEACH_MOVE_MS + 2 * DRILL_HOLD_MS); // three steps, two beats between, no wait at the freeze
+  expect(teach.duration).toBeGreaterThan(game.duration);
+  expect(teach.position(0)).toBe(0);
+  expect(teach.position(TEACH_MOVE_MS / 2)).toBeCloseTo(1 / 8); // halfway through the first of four steps
+  expect(teach.position(TEACH_MOVE_MS + DRILL_HOLD_MS / 2)).toBe(1 / 4); // holding between steps
+  expect(teach.position(teach.duration)).toBe(freeze);
+  const answer = courtClip(paths, beats, freeze, 1, "teach");
+  expect(answer.position(0)).toBe(freeze);
+  expect(answer.duration).toBe(TEACH_MOVE_MS);
+  expect(answer.position(answer.duration)).toBe(1);
+  // a clip with no steps of its own is slowed by the same ratio, and never under 1.8 seconds
+  expect(courtClip(paths, undefined, 0, 1, "teach").duration).toBeGreaterThanOrEqual(1800);
+  expect(courtClip(paths, undefined, 0, 1, "teach").duration).toBeGreaterThan(courtClip(paths, undefined, 0, 1).duration * 2);
 });
 
 test("the entire catalog auto-assigns a sole role and leaves genuine role selection open", () => {

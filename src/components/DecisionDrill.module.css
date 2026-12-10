@@ -26,14 +26,16 @@
 [data-guided="true"] .guidance { font-size: .85rem; }
 
 .assignmentMode {
-  font-size: .8rem !important;
-  color: #ffbf79 !important;
-  font-weight: 700;
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: .75rem !important;
+  color: #f4942a !important;
   margin-bottom: .25rem;
 }
 
 .reportVerdict {
-  color: #ffc48c !important;
+  color: #f4942a !important;
   font-size: .75rem !important;
   font-weight: 750;
 }

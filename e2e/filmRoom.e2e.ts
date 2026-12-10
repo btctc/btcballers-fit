@@ -17,7 +17,7 @@ test("a fresh player can find and play Film Room possessions without unlocking a
   await library.getByRole("link", { name: /Hammer/ }).click();
   await expect(page.getByRole("heading", { name: "Hammer", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to Film Room" }).click();
-  await page.getByRole("link", { name: /Open Iverson Curl/ }).click();
+  await library.getByRole("link", { name: /Iverson Curl/ }).click(); // no play is featured: Iverson Curl opens from the library like the rest
   const drill = page.getByTestId("decision-drill");
   await expect(drill.getByRole("group", { name: "Offense" }).getByRole("button")).toHaveCount(5);
   await expect(drill.getByRole("group", { name: "Defense" }).getByRole("button")).toHaveCount(5);

@@ -602,3 +602,14 @@ Coach T saw a plain font across the preview, with a thin "IQ" in the header. The
 `src/app/layout.tsx` now loads all three fonts with `display: "swap"`, so the real font always takes over once it arrives.
 
 Run on this tree: with the font files held back 1.5 seconds, the header "IQ" stayed in the backup font before the change and switched to the display font after it. `npm run check` exit 0.
+
+## Film Room matches the app (2026-12-10, after `aca7a16`)
+
+Coach T played the preview and asked for four things.
+
+- **Look.** The Film Room library and the decision drill used rounded cards, a peach color and body-font headings. They now use the app's square cards, orange mono labels, display headings and buttons. Answer text is white with a sky blue letter. Files: `src/app/film-room/page.tsx`, `src/components/FilmRoomShelf.tsx`, `src/components/ThreeOnThree.module.css`, `src/components/DecisionDrill.module.css`.
+- **No featured play.** The Iverson Curl banner is gone from the Film Room, and the Play page no longer names it.
+- **Pace.** A drill played at game speed. It now plays at the Chalkboard's teaching speed: 2.3 seconds a step and half a second between steps. The Chalkboard reads the same setting. This also slows the 3v3 Lab, which uses the same drill. Files: `src/lib/courtPlayback.ts`, `src/components/DecisionDrill.tsx`, `src/components/PlayBoard.tsx`.
+- **Same number of reads for every player.** Not done. 43 plays have one player with 3 or 4 reads. Six plays have several players with uneven counts: Elbow Scissors (4: 1, 5: 3, X3: 1, X5: 1), Post Splits (5: 3, five others: 1), Iverson Curl (1 to 6), Zoom (2: 3, 5: 3, X5: 1), Hammer (2: 3, five others: 1), Line (3: 3, five others: 1). Evening them at three each needs about 37 new reads.
+
+Run on this tree: `npm run check` exit 0, 2,465 unit tests, 307 pages. Film Room 4, Decision Drill 29, 3v3 8, Chalkboard 20 passed, 3 skipped, 0 failed. The Decision Drill run includes the fit test for every seat and read at 320 x 568, phone and tablet sizes.

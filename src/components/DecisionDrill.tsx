@@ -40,7 +40,7 @@ function Court({ line, you, label, running, onEnd, cue, hint, onHint }: { line: 
       if (running) onEnd();
       return;
     }
-    const clip = courtClip(line.stage.actors.filter((a) => a.team === "offense").map((a) => a.path), line.stage.beatMs, line.from, line.to);
+    const clip = courtClip(line.stage.actors.filter((a) => a.team === "offense").map((a) => a.path), line.stage.beatMs, line.from, line.to, "teach");
     paintPlay(line.stage, refs, routes, line.from);
     let first: number | undefined;
     let frame = 0;

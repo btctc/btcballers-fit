@@ -7,7 +7,7 @@ import ShotClock from "@/components/ShotClock";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
-import { courtClock } from "@/lib/courtPlayback";
+import { courtClock, TEACH_HOLD_MS, TEACH_MOVE_MS } from "@/lib/courtPlayback";
 import { categories, plays, playChoices, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
@@ -20,7 +20,7 @@ import { drillHref } from "@/lib/decisions";
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
 const SPEEDS = {
-  teach: { name: "Teaching speed", move: 2300, hold: 1500 },
+  teach: { name: "Teaching speed", move: TEACH_MOVE_MS, hold: TEACH_HOLD_MS },
   game: { name: "Game speed", move: 1100, hold: 0 },
 } as const;
 type Speed = keyof typeof SPEEDS;
