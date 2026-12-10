@@ -106,3 +106,28 @@ test("Elbow Scissors gives credit for the handoff when X5 backs off", async ({ p
   await expect(plays.locator('svg [data-player="4"]')).not.toHaveAttribute("transform", freeze!);
   expect((await reads(page)).filter((r) => r.game === "5on5")).toHaveLength(1);
 });
+
+// Coach T, 2026-12-10: in Post Splits, 2 sets the screen and then cuts to the rim. It is not
+// called a slip. The Chalkboard and the Film Room say the same thing.
+test("Post Splits calls the screener's branch Cut to the rim, on the Chalkboard and in the Film Room", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page, "/chalkboard");
+  const plays = page.locator("#plays");
+  await plays.getByRole("button", { name: /Post Splits/ }).first().click();
+  const card = plays.getByRole("button", { name: /Both defenders go with the cutter/ });
+  await expect(card).toContainText("Cut to the rim");
+  await expect(plays.getByText(/slips/i)).toHaveCount(0);
+  await card.click();
+  await expect(plays.getByText("2 sets the screen, then cuts to the rim when both defenders follow 1. 5 passes to 2 for the layup.")).toBeVisible();
+
+  await page.goto("/film-room/post-splits");
+  const drill = page.getByTestId("decision-drill");
+  await drill.getByRole("group", { name: "Offense" }).getByRole("button", { name: /^2/ }).click();
+  await drill.getByRole("button", { name: "Start as 2" }).click();
+  const choices = drill.getByRole("group", { name: "Choose your read" }).getByRole("button");
+  await expect(choices.filter({ hasText: "Cut to the rim" })).toHaveCount(1);
+  await expect(drill.getByText(/slip/i)).toHaveCount(0);
+  await choices.filter({ hasText: "Cut to the rim" }).click();
+  await expect(drill.locator("p[data-won='true']")).toContainText("Read won");
+  await expect(drill.getByText(/slip/i)).toHaveCount(0);
+});

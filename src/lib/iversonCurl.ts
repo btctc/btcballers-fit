@@ -41,7 +41,7 @@ const neutral = (p: Possession): Possession => ({
   })),
 });
 
-const base = { play: "iverson-curl", playName: "Iverson Curl", action: "iverson", actionName: "Iverson cut", review: "Coach review required" as const };
+const base = { play: "iverson-curl", playName: "Iverson Curl", action: "iverson", actionName: "Iverson cut", review: "In play" as const };
 
 const trail: Possession = {
   ...base, id: "iverson-curl:trail", coverage: "trail", coverageName: "Trail",

@@ -559,3 +559,19 @@ Built with the Basketball Decision Design skill, in `src/lib/roleReads.ts`. Ever
 Open question for Coach T: the Post Splits play text says the screener "slips to the rim" after setting the screen. By his ruling a slip comes before the screen is set. The new read for 2 says "Cut to the rim". The play text in `plays.ts` was left as it is.
 
 Run on this tree: `npm run check` exit 0 with 2,462 unit tests passed and 307 pages built. Focused browser tests: 74 passed, 4 skipped, 0 failed (Decision Drill 29, Chalkboard 14, Film Room 4, 3v3 8, Lab 11, court colors 8). Every seat of the five role plays was checked at 320 x 568, 393 x 660, 820 x 1180 and 1280 x 720. IQ Game, shots, player, share and site were not rerun. Not verified on a real phone. Clips and screenshots: `docs/decision-engine-screens/batch3-*`.
+
+## Wording pass and review sheet (2026-12-10, after checkpoint 5 `1a8d3b2`, local, not committed)
+
+- Post Splits: the play step now says "2 sets the screen, then cuts to the rim when both defenders follow 1." and the branch is "Cut to the rim" on the Chalkboard and in the Film Room.
+- Slip, roll, cut: eight reads said "slips to the rim", not two as first reported. Each was checked against its own timeline. Stagger Slip keeps the word, because 5 never sets the second screen. In Stagger Twirl, Flare the Flarer, Veer, Drag to Wide Pindown, Elevator Doors, Horns Flare and the Pindown coverage play, the big has already set an off-ball screen and then turns to the basket, so the label and the step text now say "rolls to the rim". A test holds the rule for every play.
+- `docs/DECISION_REVIEW_SHEET.html` now includes Hammer and Post Splits: every playable role with its freeze picture, the cue, each choice and its grade, and the consequence. Ten coaching calls are flagged in orange.
+- Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard 16, Film Room 4, Decision Drill 29 passed, 3 skipped, 0 failed. 3v3, Lab, court colors, IQ Game and the rest were not rerun.
+
+## Coach T's review of 2026-12-10 (checkpoint 6)
+
+Coach T looked through the review sheet and said it looks good. He does not want anything marked "Coach review required". After playing the games, if he does not like a read he will change it.
+
+- The Decision Engine no longer uses that status. Role-by-role reads (Iverson Curl, 3v3, Line, Elbow Scissors, Zoom, Hammer, Post Splits) are "In play". Reads brought in from a play's own data are "Draft". Nothing is labeled as approved.
+- The ten Hammer and Post Splits calls are recorded as rulings in `CLAUDE.md`. The orange flags are gone from the review sheet.
+- Not changed: the Chalkboard still shows a "Practice only" note on 16 plays and does not count their reads toward score or badges. Removing that note would change scoring, so it was left for Coach T to decide.
+- Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard 16, Film Room 4, Decision Drill 29 passed, 3 skipped, 0 failed.

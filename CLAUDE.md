@@ -34,7 +34,9 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 - No real player or team names in plays or game content. Universal action names that came from
   people or places (Iverson, Peja, Gortat, Spain, UCLA) are fine.
 - Never set `checked: true` on a play. Review statuses in use: Draft, Source-supported (two
-  published sources recorded), Coach review required (sitting in an open review batch).
+  published sources recorded). Coach T, 2026-12-10: do not mark anything as "Coach review
+  required". Nothing is labeled as waiting for him or as approved by him. Decision Engine reads he
+  has looked at are "In play". After playing the games, if he does not like a read he changes it.
 - Coach T rulings already made:
   - Horns: the bigs set up higher than the elbows.
   - Elbow Scissors: the big is at the elbow, not the nail.
@@ -111,6 +113,18 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
     space. One big initiates the action at a time. (2026-12-09)
   - X4's miss after the bump is "Chase 2 and leave 4 open": staying with the cutter gives up the
     outlet to 4. The preferred read shows the bump and the recovery. (2026-12-09)
+  - Post Splits: 2 sets the screen, then cuts to the rim when both defenders follow 1. Call that
+    branch "Cut to the rim", not a slip. (2026-12-10)
+  - Slip, roll, cut: keep "slip" only when the screener leaves before setting the screen. If the
+    screen is already set, say "roll" or "cut" according to the movement. (2026-12-10)
+  - Hammer (2026-12-10): when X3 turns to watch the ball on a baseline drive, 4 sets the flare
+    screen on him and 3 fades to the corner behind it. X3's job is to see the ball and his player
+    and stay connected. Ball watching gives up the hammer three. When X5 leaves to stop the drive,
+    5 cuts to the rim behind him. X1 stays in the gap one step down. Dropping all the way to the
+    ball gives up the kick-out. X5 has no read of his own for now.
+  - Post Splits (2026-12-10): 1 comes off 2's screen to the wing. X1 goes over the split screen
+    and stays with 1. On the weak side 3 exchanges with 4 and lifts to the slot. X3 stays with 3
+    through the exchange. Leaving to trap the post gives up the skip pass.
   - A scored prompt is neutral ("What's your cut?"). The athlete reads the defense on the court.
     The explanation comes in the optional hint or after the choice. (2026-12-09)
   - A drill question is for one player. The selected player, the ball holder and the prompt have

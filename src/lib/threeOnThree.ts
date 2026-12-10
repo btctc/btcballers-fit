@@ -242,7 +242,7 @@ export const possessions: Possession[] = scenes.map((scene) => ({
   coverageName: scene.coverage,
   cueActor: scene.cueActor,
   cue: scene.cue,
-  review: "Coach review required",
+  review: "In play",
   frames: { kind: "authored", start: scene.start, freeze: scene.freeze, ...(scene.screen ? { screens: [{ actor: scene.screen, t: 0.47 }] } : {}) },
   decisions: scene.reads.map((r, i) => ({
     actor: actorFor(scene.side, i as Role),

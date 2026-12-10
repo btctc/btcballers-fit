@@ -23,7 +23,9 @@ export type Moves = Partial<Record<ActorId, Point>>;
 // Ordered beats let one player hold or set a screen before another reacts.
 export type MotionBeat = { at: number; move?: Moves; screen?: ActorId };
 // The same three statuses the plays use. Nothing is ever marked as approved by Coach T here.
-export type Review = "Draft" | "Source-supported" | "Coach review required";
+// Coach T, 2026-12-10: nothing is marked as waiting for coach review. A read he has looked at is
+// "In play". He changes a read later if he does not like it after playing.
+export type Review = "Draft" | "Source-supported" | "In play";
 
 export type Choice = {
   id: string;

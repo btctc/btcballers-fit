@@ -167,10 +167,10 @@ export const plays: Play[] = [
         { see: "The defender on 1 gets caught on the screen", open: "The cutter is open on the wing" },
         {
           see: "Both defenders go with the cutter",
-          open: "The screener slips to the rim, wide open",
+          open: "Cut to the rim",
           steps: [
             { say: "1 cuts off the screen. This time the defender on 2 jumps out at 1, and the defender on 1 stays with 1 too. 3 and 4 still exchange on the weak side.", go: { "1": [398, 185, 436, 262], "3": [70, 300, 150, 175], "4": [100, 260, 22, 418], "x2": [416, 274], "x1": [392, 196, 410, 236] } },
-            { say: "Two defenders are on 1 and nobody is on 2. 2 slips to the rim and 5 passes to 2 for the layup.", go: { "2": [332, 282, 284, 392], "x2": [418, 272] }, pass: "2" },
+            { say: "2 sets the screen, then cuts to the rim when both defenders follow 1. 5 passes to 2 for the layup.", go: { "2": [332, 282, 284, 392], "x2": [418, 272] }, pass: "2" },
           ],
           shot: "2",
         },
@@ -436,10 +436,10 @@ export const plays: Play[] = [
         },
         {
           see: "The defender on 5 jumps out to take 4",
-          open: "5 slips to the rim",
+          open: "5 rolls to the rim",
           steps: [
             { say: "4 twirls off the screen from 5. This time the defender on 5 jumps out to take 4.", go: { "4": [442, 250, 368, 180], "x4": [376, 334], "x5": [386, 214] }, screen: ["5"] },
-            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [384, 312, 306, 394], "x5": [384, 212] }, pass: "5" },
+            { say: "Nobody is on 5. 5 rolls to the rim and 1 passes to 5.", go: { "5": [384, 312, 306, 394], "x5": [384, 212] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -470,10 +470,10 @@ export const plays: Play[] = [
         { see: "The defender on 2 gets caught on the flare screen", open: "2 is open on the wing for three" },
         {
           see: "The defender on 5 jumps out to take 2",
-          open: "5 slips to the rim",
+          open: "5 rolls to the rim",
           steps: [
             { say: "2 fades off the flare from 5. This time the defender on 5 jumps out to take 2.", go: { "2": [382, 192, 428, 242], "x2": [338, 214], "x5": [404, 254] } },
-            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [326, 300, 296, 380], "x5": [402, 252] }, pass: "5" },
+            { say: "Nobody is on 5. 5 rolls to the rim and 1 passes to 5.", go: { "5": [326, 300, 296, 380], "x5": [402, 252] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -777,10 +777,10 @@ export const plays: Play[] = [
         },
         {
           see: "The defender on 5 jumps out to take 2",
-          open: "5 slips to the rim",
+          open: "5 rolls to the rim",
           steps: [
             { say: "2 comes up off the pindown. This time the defender on 5 jumps out to take 2.", go: { "2": [55, 300, 100, 226], "x2": [52, 334, 70, 302], "x5": [112, 252] }, screen: ["5"] },
-            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5.", go: { "5": [150, 380, 226, 396], "x5": [110, 250] }, pass: "5" },
+            { say: "Nobody is on 5. 5 rolls to the rim and 1 passes to 5.", go: { "5": [150, 380, 226, 396], "x5": [110, 250] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -994,10 +994,10 @@ export const plays: Play[] = [
         },
         {
           see: "The defender on 4 jumps out to take 2",
-          open: "4 slips to the rim",
+          open: "4 rolls to the rim",
           steps: [
             { say: "2 comes up off the screen. This time the defender on 4 jumps out to take 2.", go: { "2": [48, 300, 96, 226], "x2": [40, 344, 60, 314], "x4": [108, 252] } },
-            { say: "Nobody is on 4. 4 slips to the rim and 1 passes to 4.", go: { "4": [140, 380, 220, 396], "x4": [106, 250] }, pass: "4" },
+            { say: "Nobody is on 4. 4 rolls to the rim and 1 passes to 4.", go: { "4": [140, 380, 220, 396], "x4": [106, 250] }, pass: "4" },
           ],
           shot: "4",
         },
@@ -1075,10 +1075,10 @@ export const plays: Play[] = [
         { see: "The defender on 2 gets shut behind the doors", open: "2 is open at the top for three" },
         {
           see: "The defender on 5 jumps out past the doors to take 2",
-          open: "5 slips to the rim",
+          open: "5 rolls to the rim",
           steps: [
             { say: "4 and 5 close the doors. This time the defender on 5 jumps out to the top to take 2.", go: { "4": [232, 262], "5": [268, 262], "x2": [250, 298], "x5": [262, 216] }, screen: ["4", "5"] },
-            { say: "Nobody is on 5. 5 slips to the rim and 1 passes to 5 for the layup.", go: { "5": [280, 376], "x5": [260, 214] }, pass: "5" },
+            { say: "Nobody is on 5. 5 rolls to the rim and 1 passes to 5 for the layup.", go: { "5": [280, 376], "x5": [260, 214] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -1548,10 +1548,10 @@ export const plays: Play[] = [
         { see: "The defender on 4 gets caught on the flare screen", open: "Skip pass to 4 for the three" },
         {
           see: "The defender on 5 switches out onto 4",
-          open: "5 slips to the rim",
+          open: "5 rolls to the rim",
           steps: [
             { say: "4 runs off the flare screen. This time the two defenders switch. The defender on 5 goes out to take 4.", swap: ["x4", "x5"], go: { "4": [300, 150, 400, 214], "x5": [330, 180, 388, 226], "x4": [252, 190] } },
-            { say: "The defender now on 5 is on the wrong side. 5 slips to the rim and 1 passes to 5.", go: { "5": [262, 280, 250, 372], "x4": [256, 226] }, pass: "5" },
+            { say: "The defender now on 5 is on the wrong side. 5 rolls to the rim and 1 passes to 5.", go: { "5": [262, 280, 250, 372], "x4": [256, 226] }, pass: "5" },
           ],
           shot: "5",
         },
@@ -2212,10 +2212,10 @@ export const plays: Play[] = [
         },
         {
           see: "Switch: the two defenders switch players",
-          open: "The screener slips to the rim",
+          open: "The screener rolls to the rim",
           steps: [
             { say: "2 comes off the screen. This time the two defenders switch.", swap: ["x4", "x2"], go: { "2": [434, 304, 396, 236], "x4": [414, 262], "x2": [464, 372] } },
-            { say: "The defender now on 4 is on the wrong side. 4 slips to the rim and 1 passes to 4.", go: { "4": [382, 372, 302, 392], "x2": [442, 374], "x4": [412, 258] }, pass: "4" },
+            { say: "The defender now on 4 is on the wrong side. 4 rolls to the rim and 1 passes to 4.", go: { "4": [382, 372, 302, 392], "x2": [442, 374], "x4": [412, 258] }, pass: "4" },
           ],
           shot: "4",
         },

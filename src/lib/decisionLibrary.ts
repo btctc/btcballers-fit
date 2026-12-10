@@ -5,7 +5,7 @@
 import { holderAt, type Choice, type Drill, type Possession } from "@/lib/decisions";
 import { ROLE_NAMES, withRoleReads } from "@/lib/roleReads";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
-import { plays, playChoices, stepsFor, toStage, UNREVIEWED_PLAYS, type Play } from "@/lib/plays";
+import { plays, playChoices, stepsFor, toStage, type Play } from "@/lib/plays";
 import { possessions as threeOnThreePossessions } from "@/lib/threeOnThree";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -81,7 +81,7 @@ export function drillFromPlay(play: Play): Drill {
       coverageName: option.see,
       ...(visible ? { cueActor: target } : { mode: "guided" as const }),
       cue: option.see,
-      review: UNREVIEWED_PLAYS.has(play.id) ? "Coach review required" : "Draft",
+      review: "Draft",
       decisions: [{ actor, role: inbounder ? "Inbounder" : "Has the ball", prompt, choices }],
       frames: { kind: "timeline", stage, freezeAt, consequence: (c) => !c.best ? null : c.label === option.counter?.open ? counterStage! : stage },
     };

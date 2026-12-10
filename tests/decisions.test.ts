@@ -8,7 +8,7 @@ import { CONCEPT_IDS } from "@/lib/conceptIds";
 import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, sessionScore, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
 import { allDrills, drillFor, playDrills, threeOnThreeDrill } from "@/lib/decisionLibrary";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
-import { plays, UNREVIEWED_PLAYS } from "@/lib/plays";
+import { plays, stepsFor, toStage } from "@/lib/plays";
 import { scenes, setupStage } from "@/lib/threeOnThree";
 
 const run = (drill: Drill, events: SessionEvent[], from: Session = firstSession) => events.reduce((s, e) => playSession(drill, s, e), from);
@@ -253,7 +253,7 @@ describe("Iverson Curl, with Coach T's rulings of 2026-12-09", () => {
     expect(run(iversonCurl, [{ type: "assign", actor: "x9" }]).actor).toBeNull();
   });
   it("every decision is waiting for Coach T's review, and none says it is approved", () => {
-    for (const p of iversonCurl.possessions) expect(p.review).toBe("Coach review required");
+    for (const p of iversonCurl.possessions) expect(p.review).toBe("In play");
     expect(JSON.stringify(iversonCurl)).not.toMatch(/approved|checked/i);
   });
 });
@@ -313,7 +313,7 @@ describe("the role batch after Iverson Curl: Line, Elbow Scissors, Zoom (2026-12
     for (const id of ["line", "elbow-scissors", "zoom", "hammer", "post-splits"])
       for (const p of roleReads(id)) {
         expect(p.mode, p.id).toBeUndefined();
-        expect(p.review, p.id).toBe("Coach review required");
+        expect(p.review, p.id).toBe("In play");
         expect(freezeSpot(p, p.cueActor!), p.id).not.toBeNull();
         for (const d of p.decisions) {
           expect(d.prompt, p.id).toMatch(/^(What's your cut\?|Where do you go\?|What do you do\?|What do you do with the ball\?|Who is open\?|How do you guard it\?)$/);
@@ -407,9 +407,33 @@ describe("the third role batch: Hammer and Post Splits (2026-12-10)", () => {
     expect(stage.screens!.find((s) => s.actor === "2")!.t).toBeLessThan(to); // 2 is set when 1 is asked for his cut
     // Coach T: a slip comes before the screen is set. 2 sets this one first, so his cut is not called a slip.
     for (const c of decisionFor(read("post-splits", "screener-rim"), "2")!.choices) expect(`${c.label} ${c.why}`).not.toMatch(/slip/i);
+    // the same wording on the Chalkboard (Coach T, 2026-12-10): "Cut to the rim", and the step says the screen comes first
+    const branch = plays.find((x) => x.id === "post-splits")!.reads!.options[1];
+    expect(branch.open).toBe("Cut to the rim");
+    expect(JSON.stringify(branch)).toContain("2 sets the screen, then cuts to the rim when both defenders follow 1.");
+    expect(JSON.stringify(plays.find((x) => x.id === "post-splits"))).not.toMatch(/slip/i);
     // the weak side has a job: 3 and 4 exchange, and it is a read for 3 and for X3
     expect(bestLabels("post-splits", "split-screen", "3")).toEqual(["Exchange with 4: lift to the slot"]);
     expect(bestLabels("post-splits", "weak-side-trap", "x3")).toEqual(["Stay with 3 through the exchange"]);
+  });
+});
+
+describe("slip, roll and cut (Coach T, 2026-12-09 and 2026-12-10)", () => {
+  it("a play says slip only when that player never set the screen; after a set screen it is a roll or a cut", () => {
+    const found: string[] = [];
+    for (const play of plays)
+      play.reads!.options.forEach((o, i) => {
+        const steps = stepsFor(play, i);
+        const text = `${o.open} ${steps.map((x) => x.say).join(" ")}`;
+        const m = text.match(/(\d) slips to the rim/) ?? (/screener slips to the rim/.test(text) ? text.match(/(\d) never sets/) : null);
+        if (!/slips to the rim/.test(text)) return;
+        found.push(play.id);
+        const who = m![1];
+        expect((toStage(play, i).screens ?? []).filter((x) => x.actor === who && x.t >= play.reads!.from / steps.length), `${play.id} read ${i}`).toEqual([]);
+      });
+    expect(found).toEqual(["stagger-slip"]); // 5 never sets the second screen there
+    for (const id of ["stagger-twirl", "flare-the-flarer", "veer", "drag-wide-pin", "elevator", "horns-flare", "cov-pindown"])
+      expect(JSON.stringify(plays.find((x) => x.id === id)!.reads), id).toMatch(/rolls to the rim/);
   });
 });
 
@@ -435,7 +459,7 @@ describe("every play and the 3 on 3 game", () => {
         expect(p.decisions[0].prompt, p.id).toBe(prompt);
         if (p.mode === "guided") expect(p.cueActor, p.id).toBeUndefined();
         else expect(p.cueActor, p.id).toMatch(/^x[1-5]$/);
-        expect(p.review, p.id).toBe(UNREVIEWED_PLAYS.has(play.id) ? "Coach review required" : "Draft");
+        expect(p.review, p.id).toBe("Draft");
         expect(setupTimeline(p).to, p.id).toBeGreaterThan(0);
         expect(setupTimeline(p).to, p.id).toBeLessThan(1);
         const wrong = p.decisions[0].choices.find((c) => !c.best)!;
@@ -540,9 +564,9 @@ function matrix(): string {
     "",
     `Drills: ${allDrills.length} (${playDrills.length} plays and the 3v3 Lab). Possessions: ${allDrills.reduce((n, d) => n + d.possessions.length, 0)}. Decisions: ${allDrills.reduce((n, d) => n + d.possessions.reduce((m, p) => m + p.decisions.length, 0), 0)}.`,
     "",
-    "Review status uses the play statuses. Nothing here is marked as approved by Coach T.",
-    "- `Coach review required`: the reads are waiting for Coach T. Practice only.",
-    "- `Draft`: the play's reads are in use on the Chalkboard. The drill form of them (who decides, the wording of the reason) has not been reviewed.",
+    "Nothing here is marked as approved by Coach T, and nothing is marked as waiting for him (his call, 2026-12-10). He changes a read later if he does not like it after playing.",
+    "- `In play`: written out role by role and looked through by Coach T.",
+    "- `Draft`: brought in from the play's own reads, with one read per coverage for the player with the ball.",
     "",
     "| Play | Id | Coverages | Coverage reads | Playable roles (reads) | Frames | Decision mode | Consequence shown for | Review |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
@@ -552,8 +576,8 @@ function matrix(): string {
     "",
     `- ${need.length} imported plays have one playable read per coverage. Zoom Action, High Pick and Roll, and Side Pick and Roll show the coverage before a scored read. The other ${need.filter((d) => d.possessions.every((p) => p.mode === "guided")).length} use the written cue in guided practice.`,
     "- Imported plays still need role decisions, defensive reads, and authored consequences for wrong choices. Add a visible coverage beat before promoting a guided read to scored practice.",
-    "- Iverson Curl: all ten players have a read. Every Iverson Curl decision is waiting for Coach T's review in `docs/DECISION_REVIEW_SHEET.html`. It is the model for the other plays once he signs off.",
-    "- 3v3 Lab: all 18 decisions are waiting for review.",
+    "- Iverson Curl: all ten players have a read. It is the model for the other plays. The decisions are in `docs/DECISION_REVIEW_SHEET.html`.",
+    "- 3v3 Lab: all 18 decisions are in play.",
     "",
   ].join("\n");
 }
@@ -578,7 +602,7 @@ function picture(p: (typeof iversonCurl.possessions)[number]): string {
 }
 function sheet(): string {
   const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p><b>Situation:</b> ${esc(x.situation ?? "")}<br><b>Prompt the athlete sees:</b> ${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passes ? `, ball goes ${[p.frames.kind === "authored" ? p.frames.freeze.holder : "", ...c.passes].map((k) => k.toUpperCase()).join(" to ")}` : c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}${c.beats?.some((b) => b.screen) ? ", screen set before the drive" : c.beats?.length ? ", staged tag and recovery" : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Every decision here is marked Coach review required. Nothing is labeled as approved. Write a correction in the last column, or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}</html>\n`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Coach T looked through these on 2026-12-10. Nothing is labeled as approved. If a read plays wrong, write the correction in the last column or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}${["hammer", "post-splits"].map((id) => { const d = drillFor(id)!; return `<h2>${esc(d.name)} (${d.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions, ${assignmentsOf(d).length} playable roles)</h2><p>Each freeze is a moment of the play's own movement. "Accepted answers" are the rows graded Best.</p>${block(d)}`; }).join("")}</html>\n`;
 }
 describe("the review sheet", () => {
   const file = "docs/DECISION_REVIEW_SHEET.html";
@@ -587,5 +611,12 @@ describe("the review sheet", () => {
     expect(existsSync(file) ? readFileSync(file, "utf8") : "").toBe(sheet());
     expect(sheet()).not.toMatch(/—|approved by|\btrad(e|es|ed|ing)\b/i);
     expect(sheet()).toContain("ball goes 1 to 4 to 2");
+    // Hammer and Post Splits are in the sheet, every flagged call points at a real decision, and every role has a freeze picture
+    for (const id of ["hammer", "post-splits"]) {
+      const d = drillFor(id)!;
+      expect(sheet()).toContain(`<h2>${d.name} (`);
+      for (const p of d.possessions) expect(p.frames.kind, p.id).toBe("authored");
+    }
+    expect(sheet()).not.toMatch(/coach review required|Coaching call/i); // Coach T, 2026-12-10: nothing is marked as waiting for him
   });
 });

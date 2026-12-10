@@ -1,7 +1,7 @@
 // Role reads for the plays after Iverson Curl: Line, Elbow Scissors and Zoom (2026-12-10).
 // Each one starts from the play's own timeline, so the athlete watches the real action run into
-// the freeze, then answers as one player. Every decision here is a coaching draft and is marked
-// "Coach review required". Nothing here is labeled as approved.
+// the freeze, then answers as one player. Coach T looked through these on 2026-12-10. Nothing
+// here is labeled as approved. He changes a read later if he does not like it after playing.
 import type { StagePlay } from "@/components/CourtStage";
 import { holderAt, spotAt, type Choice, type Decision, type Drill, type Frame, type Moves, type Possession, type Timeline } from "@/lib/decisions";
 import { plays, toStage } from "@/lib/plays";
@@ -31,7 +31,7 @@ function onThePlay(base: Possession, id: string, fields: { coverageName: string;
   const freezeAt = at ?? timelineOf(base).freezeAt;
   return {
     id: `${base.play}:${id}`, play: base.play, playName: base.playName, action: base.action, actionName: base.actionName,
-    coverage: id, review: "Coach review required", ...fields,
+    coverage: id, review: "In play", ...fields,
     frames: { kind: "authored", start: frameAt(stage, 0), freeze: frameAt(stage, freezeAt), setup: { stage, from: 0, to: freezeAt }, ...(stage.inbounder ? { inbounder: stage.inbounder } : {}) },
   };
 }
@@ -48,7 +48,7 @@ function line(base: Drill): Drill {
   const at = (move: Moves) => moved(frameAt(stage, freezeAt), move);
   const make = (id: string, coverageName: string, plain: string, cueActor: string, cue: string, freeze: Frame, decisions: Decision[]): Possession => ({
     id: `line:${id}`, play: "line", playName: first.playName, action: first.action, actionName: first.actionName, coverage: id, coverageName, plain, cueActor, cue, decisions,
-    review: "Coach review required", frames: { kind: "authored", start, freeze, screens: [{ actor: "4", t: 0.62 }], inbounder: "3" },
+    review: "In play", frames: { kind: "authored", start, freeze, screens: [{ actor: "4", t: 0.62 }], inbounder: "3" },
   });
   const caught = make("caught", "Caught on the screen", "X5 is stuck behind 4", "x5", "4 screened X5. X5 is behind the screen and 5 is alone in front of the ball.", at({ x5: [288, 384] }), [
     decide("3", "Inbounder", "open", "X5 is caught behind 4's screen. 5 is in front of you.",
