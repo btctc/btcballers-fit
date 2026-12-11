@@ -10,7 +10,9 @@ import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CameraMode, Tap } from "@/components/Court3D";
 import CourtFace from "@/components/CourtFace";
-import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import CourtStage, { ballAt, makeStageRefs, OffenseRouteKey, paintPlay, paintShot, sampleRoutes } from "@/components/CourtStage";
+import { labShot } from "@/lib/baskets";
+import { useMadeShot } from "@/lib/useMadeShot";
 import { at as spotAt, type Point } from "@/lib/courtMath";
 import { bestOf, pnrLab, type Grade, type Lab } from "@/lib/pnrLab";
 import { CLOCK_MODES, GRADE_SCORE, SUCCESS_AT, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
@@ -266,14 +268,20 @@ export default function PnrLab({ lab = pnrLab, session }: { lab?: Lab; session?:
   const beat = useRef(0); // the same moment, in beats, for the 3D court
   const top = useRef<HTMLDivElement>(null);
 
+  // The outcome on the court ends in a basket (src/lib/baskets.ts): the ball goes in once the
+  // play has finished. Not while looking back at the freeze, and not while a replay is still moving.
+  const shooting = phase === "done" && look === "end" && !rerun && !!labShot(lab.id, coverage.id, drawn);
+  const shotU = useRef(0);
   const paint = useCallback(() => {
     const c = Math.max(0, clock.current); // still while the athlete reads the setup
     const k = Math.min(n - 1, Math.floor(c / PERIOD));
     const u = Math.min(1, (c - k * PERIOD) / MOVE);
     paintPlay(stage, refs, routes, (k + u) / n);
+    if (shooting) paintShot(refs, ballAt(stage, 1), shotU.current);
     beat.current = k + u;
     return k;
-  }, [n, refs, routes, stage]);
+  }, [n, refs, routes, stage, shooting]);
+  useMadeShot(shooting, shotU, paint);
 
   // redraw whenever the play changes (a new coverage, or a choice was made)
   useEffect(() => {

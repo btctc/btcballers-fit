@@ -146,7 +146,7 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 - The Film Room does not feature a play. Every play opens from the library the same way (Coach T, 2026-12-10).
 - A play moves at one pace everywhere. The Film Room and the decision drills run at the Chalkboard's teaching speed, set once in `src/lib/courtPlayback.ts` (Coach T, 2026-12-10).
 - Every player on a play gets the same number of reads, offense and defense (Coach T, 2026-12-10). A round is three reads. A player with more than three authored reads gets the next ones on "Play again". A test fails if any player on any play has fewer than three.
-- When an offensive player makes the right read, the court shows the ball being shot and going in (Coach T, 2026-12-10).
+- A branch that ends in a basket names its shooter, and the court shows the ball going in: Film Room, the labs and the Chalkboard, from one shared animation (Coach T, 2026-12-10). The shooters are listed in `src/lib/baskets.ts`. A play's own read uses the shooter in the play data. A right read that ends in a screen, a spacing move or a live pass keeps its feedback and no ball goes in. A wrong Chalkboard answer still shows what was open, without the made shot. When the athlete is on defense and gives up a basket, the rim lights white, not green.
 - The game is called 3 on 3, not 3v3, wherever an athlete reads it (Coach T, 2026-12-10). The page address `/lab/3v3` stays so saved links keep working.
 - Animation is clean or it is not shipped. Pulsing lights are liked. No slop.
 - Copy is plain language. No em dashes. Nothing that sounds machine written.

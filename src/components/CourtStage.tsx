@@ -64,16 +64,22 @@ export function ballAt(play: StagePlay, t: number): Point {
 // u runs 0 to 1: the ball leaves the shooter, grows as it rises, drops through the rim, and the
 // rim lights up. The court is seen from above, so the size of the ball is what shows the arc.
 export const RIM: Point = [250, 413];
-export const SHOT_MS = 1100;
-const FLIGHT = 0.72; // the share of the shot the ball is in the air
-export function paintShot(refs: StageRefs, from: Point, u: number) {
+export const SHOT_MS = 1350;
+const GATHER = 0.16; // the shooter has the ball for a beat before the release, so a catch and a shot are two things
+const FLIGHT = 0.76; // by here the ball is through the rim
+// against: the athlete is on defense and the offense scored. The rim lights white, not green.
+export const MADE_FOR = "#6EE7B7";
+export const MADE_AGAINST = "#FFFFFF";
+export function paintShot(refs: StageRefs, from: Point, u: number, against = false) {
   const start: Point = [from[0] + BALL_OFFSET[0], from[1] + BALL_OFFSET[1]];
-  const f = Math.min(1, Math.max(0, u) / FLIGHT);
+  const f = Math.min(1, Math.max(0, u - GATHER) / (FLIGHT - GATHER));
   const ease = f * f * (3 - 2 * f);
   const size = f < 1 ? 1 + 0.55 * Math.sin(Math.PI * f) : 0.72;
   refs.ball?.setAttribute("transform", `translate(${(start[0] + (RIM[0] - start[0]) * ease).toFixed(1)},${(start[1] + (RIM[1] - start[1]) * ease).toFixed(1)}) scale(${size.toFixed(2)})`);
   const g = (u - FLIGHT) / (1 - FLIGHT); // the rim lights up once the ball is through
   if (!refs.made) return;
+  refs.made.setAttribute("stroke", against ? MADE_AGAINST : MADE_FOR);
+  refs.made.setAttribute("data-shooter-scored", against ? "against" : "for");
   if (g <= 0) return refs.made.setAttribute("opacity", "0");
   const k = Math.min(1, g);
   refs.made.setAttribute("r", (10 + 16 * k).toFixed(1));
@@ -294,9 +300,10 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
         cy={RIM[1]}
         r="10"
         fill="none"
-        stroke="#6EE7B7"
+        stroke={MADE_FOR}
         strokeWidth="3.5"
         opacity="0"
+        data-testid="made-shot"
       />
 
       {over}

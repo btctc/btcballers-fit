@@ -45,3 +45,6 @@
   [data-phase="read"][data-guided="true"] .letter { margin-right: .15rem; }
   [data-phase="read"][data-guided="true"] .guidance { line-height: 1.25; }
 }
+
+/* A defender's wrong read that ended in a basket: said plainly, in the white of the rim light. */
+.gaveUp { color: #fff !important; font-weight: 700; margin-top: .3rem; }

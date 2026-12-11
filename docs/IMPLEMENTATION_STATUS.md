@@ -625,3 +625,25 @@ Run on this tree: `npm run check` exit 0, 2,465 unit tests, 307 pages. Film Room
 Coaching calls made here without a ruling, for Coach T to change after playing: on Line, X2 sinks to help when X5 is caught on the screen and stays home otherwise. On Elbow Scissors, X5 comes up to contain after the handoff. On Post Splits, a trapper who has already left stays on the trap with his hands high. On Iverson Curl, going under the step-up screen is the miss. On Hammer, the low help on 5's cut comes from X4, not X3 or X1.
 
 Run on this tree: `npm run check` exit 0, 2,466 unit tests, 307 pages, 20 lint warnings (one new, the same ref pattern the ball already uses). Browser tests: Decision Drill 29, Film Room 6, 3 on 3 8, court colors 8, Chalkboard 24, Pick and Roll Lab 11, IQ Game 21 passed. 5 skipped, 0 failed. The first browser run of this pass used a build made before the new reads and is not counted.
+
+## The made shot comes from the data (2026-12-10, after `4def3c5`)
+
+The first version of the made shot guessed: any right read on offense got one, shot by whoever held the ball. A screen-only read like 5's step-up screen on Iverson Curl ended with 1 shooting from the top. Now each branch that ends in a basket names its shooter, and only those branches get the shot.
+
+- `Choice.shot` is the shooter. `src/lib/baskets.ts` lists 101 authored branches and 18 lab outcomes. A play's own read takes the shooter from the play data (`shotFor`).
+- One animation, `paintShot` in `src/components/CourtStage.tsx`, drives the Film Room and 3 on 3 (`DecisionDrill.tsx`), the Pick and Roll Labs (`PnrLab.tsx`) and the Chalkboard (`PlayBoard.tsx`). The last two use `src/lib/useMadeShot.ts`.
+- Looking back at the freeze puts the ball back in a player's hands. With motion turned off the ball is shown in the rim at once.
+- Calls made here for Coach T to change: a defender's wrong read that gives up a basket shows it with a white rim. A wrong Chalkboard answer runs the play on with no made shot. A spacing read whose court runs on to the play's shot shows the shot. In the labs only Optimal and Strong outcomes that end in a shot or a finish are baskets. Getting out of a trap or getting downhill is still live.
+
+Tests: `tests/baskets.test.ts` (9): every listed branch is real, the shooter is on offense and holds the ball when the branch ends, Iverson Curl's step-up screen has no shot, Hammer's baseline pass ends in 3's corner three, replay adds no pick. Browser tests with motion off: Hammer's corner three and two replays with the score unchanged, Iverson Curl's screen-only read, a defender's right and wrong read, the Chalkboard watched and tested, and Shoot against all six lab coverages.
+
+A bug the Chalkboard test found and this fixes: after a right answer, "What the defense showed" left the ball in the rim.
+
+Second pass, after Codex read the patch (2026-12-10):
+
+- **3 on 3 baskets checked against the court.** For each one: who has the ball when the action ends, how far he is from the rim, and how far the nearest defender is. Six of the seven stand. The handoff's "Take it outside and turn downhill" ends 14 feet out with X2 still below the ball, so it is live now. Two were added by the same check: the giver who keeps the handoff and reaches the rim alone, and the spacer whose width lets the cutter catch at the rim. A kickout that ends at the catch stays live. `tests/baskets.test.ts` pins the distances.
+- **The release follows the catch.** A test checks the ball is in the shooter's hands, never mid-pass, when a basket branch ends. The shot now holds the ball for a short beat before the release.
+- **Defense.** The rim stays white. The feedback adds "You gave up a basket. 3 scores." under the result.
+- **Chalkboard.** After a wrong answer the court carries a label, "The right read, not your answer", while the right read plays and after it. It sits on the court so it is in view on a phone.
+
+Run on this tree: `npm run check` exit 0, 2,478 unit tests, 307 pages, 21 lint warnings (two more than before this work, both the ref pattern the court already uses). Browser tests: Decision Drill 29, Film Room 10, 3 on 3 8, court colors 8, Pick and Roll Lab 13, Chalkboard 28, IQ Game 21 passed. 5 skipped, 0 failed. Normal speed: one clip on a 393 x 660 screen, `hammer-corner-three-phone-normal-speed.mp4`, built from screenshots at about 17 frames a second. Not tested on a real phone.

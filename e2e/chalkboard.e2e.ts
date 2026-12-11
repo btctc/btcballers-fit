@@ -200,3 +200,75 @@ for (const playName of [/Spread Pick and Roll/, /Elbow Scissors/])
     expect(read.conceptIds.length).toBeGreaterThan(0);
     for (const id of read.conceptIds) expect(after[id], id).toMatchObject({ total: 1, correct: read.correct ? 1 : 0 });
   });
+
+// Coach T, 2026-12-10: the Chalkboard uses the same made shot as the Film Room. Motion is off, so
+// this checks the final state: the ball in the rim when the play has finished, back in a player's
+// hands when the athlete looks at the freeze, and no extra credit for looking.
+test("5 on 5: a finished play ends with the ball in the rim, and looking back or replaying adds no credit", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+  const plays = page.locator("#plays");
+  const rim = plays.getByTestId("made-shot");
+  await plays.getByRole("button", { name: /Hammer/ }).first().click();
+  // watching the play: with motion off each press shows the next step finished
+  await plays.getByRole("button", { name: /Run the play/ }).first().click();
+  for (let k = 0; k < 8; k += 1) {
+    await page.waitForTimeout(350); // the step is drawn and the button has caught up
+    if (await plays.getByRole("button", { name: /Run it again/ }).count()) break;
+    await expect(rim).toHaveAttribute("opacity", "0"); // still running: nothing has been shot
+    await plays.getByRole("button", { name: "Keep going" }).click();
+  }
+  await expect(plays.getByRole("button", { name: /Run it again/ })).toBeVisible();
+  await expect(rim).toHaveAttribute("opacity", "0.55"); // the play finished and the corner three went in
+  expect(await reads(page)).toEqual([]); // watching is never an answer
+
+  // the test: a right answer ends with the ball in the rim, a wrong one does not
+  await plays.getByRole("button", { name: /Step 2/ }).first().click();
+  await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+  await expect(rim).toHaveAttribute("opacity", "0"); // frozen on the read
+  await plays.locator("button.border-2:not([disabled])").first().click();
+  await expect.poll(async () => (await reads(page)).length).toBe(1);
+  const [answer] = (await reads(page)) as { correct: boolean }[];
+  const end = answer.correct ? "0.55" : "0";
+  await expect(rim).toHaveAttribute("opacity", end);
+  // after a wrong answer the court runs the right read, and says it is not the athlete's own
+  const label = plays.getByTestId("right-read-playback");
+  if (answer.correct) await expect(label).toHaveCount(0);
+  else await expect(label).toHaveText("The right read, not your answer");
+  await plays.getByRole("button", { name: "What the defense showed" }).click();
+  await expect(rim).toHaveAttribute("opacity", "0"); // back at the freeze the ball is in a player's hands
+  await plays.getByRole("button", { name: "Replay the read" }).click();
+  await expect(rim).toHaveAttribute("opacity", end); // the same final state after a replay
+  expect(await reads(page)).toHaveLength(1); // looking back and replaying saved nothing
+});
+
+// Coach T, 2026-12-10: after a wrong answer the Chalkboard still runs the right read. It is labeled
+// as the right read, not the athlete's answer, and the ball does not go in. The answers come up in a
+// different order each time, so this keeps answering until one is wrong (nine tries at most).
+test("5 on 5: after a wrong answer the playback is labeled as the right read and no ball goes in", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+  const plays = page.locator("#plays");
+  await plays.getByRole("button", { name: /Hammer/ }).first().click();
+  await plays.getByRole("button", { name: /Step 2/ }).first().click();
+  let sawWrong = false;
+  for (let k = 1; k <= 9 && !sawWrong; k += 1) {
+    await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+    await plays.locator("button.border-2:not([disabled])").first().click();
+    await expect.poll(async () => (await reads(page)).length).toBe(k);
+    const last = ((await reads(page)) as { correct: boolean }[])[k - 1];
+    const label = plays.getByTestId("right-read-playback");
+    if (last.correct) {
+      await expect(label).toHaveCount(0);
+      await expect(plays.getByTestId("made-shot")).toHaveAttribute("opacity", "0.55");
+      await plays.getByRole("button", { name: /Next read|Run these reads again/ }).first().click();
+      continue;
+    }
+    sawWrong = true;
+    await expect(plays.getByText("Not this time.")).toBeVisible();
+    await expect(label).toHaveText("The right read, not your answer");
+    await expect(plays.getByTestId("made-shot")).toHaveAttribute("opacity", "0");
+    await expectOnScreen(page, label, "right-read label");
+  }
+  expect(sawWrong).toBe(true);
+});

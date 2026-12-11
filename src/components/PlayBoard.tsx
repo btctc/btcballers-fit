@@ -5,17 +5,18 @@ import OpenMark from "@/components/OpenMark";
 import { GameTitle, HowTo } from "@/components/GameIntro";
 import ShotClock from "@/components/ShotClock";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
-import CourtStage, { makeStageRefs, OffenseRouteKey, paintPlay, sampleRoutes } from "@/components/CourtStage";
+import CourtStage, { ballAt, makeStageRefs, OffenseRouteKey, paintPlay, paintShot, sampleRoutes } from "@/components/CourtStage";
 import { at as spotAt } from "@/lib/courtMath";
 import { courtClock, TEACH_HOLD_MS, TEACH_MOVE_MS } from "@/lib/courtPlayback";
-import { categories, plays, playChoices, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
+import { useMadeShot } from "@/lib/useMadeShot";
+import { categories, plays, playChoices, shotFor, stepsFor, toStage, type Category, type Play } from "@/lib/plays";
 import { CLOCK_MODES, logRead, secondsFor, stamp, type ClockModeId } from "@/lib/training";
 import { useClockMode } from "@/lib/useClockMode";
 import { usePlaying } from "@/lib/usePlaying";
 import { device } from "@/lib/device";
 import { scrollIntoPlace } from "@/lib/scrollIntoPlace";
 import Link from "next/link";
-import { drillHref } from "@/lib/decisions";
+import { drillHref, holderAt } from "@/lib/decisions";
 
 // The Chalkboard: 5 on 5 plays that run one step at a time, the way a coach draws them.
 
@@ -128,11 +129,20 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
   const lastTest = useRef(-1);
 
   // Draw the play at the clock's position and report which step that is.
+  // Every play ends with its shot (shotFor names the shooter). When the play has run to the end,
+  // the ball goes in. Not while it is still moving, and not while looking back at the freeze.
+  // After a wrong answer the court still runs the play to show what was open, but the ball does
+  // not go in: that basket was not the athlete's read.
+  const missed = !!quiz && quiz.pick !== null && choices[quiz.pick]?.coverage !== option;
+  const shooting = done && !playing && look === "end" && !missed && holderAt(stage, 1) === shotFor(play, option, useCounter);
+  const shotU = useRef(0);
   const paint = useCallback(() => {
     const { step, progress } = timing.locate(clock.current);
     paintPlay(stage, refs, routes, (step + progress) / n);
+    if (shooting) paintShot(refs, ballAt(stage, 1), shotU.current);
     return step;
-  }, [n, refs, routes, stage, timing]);
+  }, [n, refs, routes, stage, timing, shooting]);
+  useMadeShot(shooting, shotU, paint);
 
   const startCoverage = useEffectEvent(() => {
     clock.current = 0;
@@ -382,7 +392,14 @@ function Board({ play, solved, onSolved, next, onNext, autoRun, studyLinks }: Bo
             ) : null}
           </div>
         )}
-        <figure className={`overflow-hidden border bg-[#0D1016] transition-colors ${quiz?.frozen && testing ? "border-btc-orange" : "border-white/10"}`}>
+        <figure className={`relative overflow-hidden border bg-[#0D1016] transition-colors ${quiz?.frozen && testing ? "border-btc-orange" : "border-white/10"}`}>
+          {/* After a wrong answer the court runs the right read. The label sits on the court so the
+              playback is never taken for the athlete's own answer (Coach T, 2026-12-10). */}
+          {missed && look === "end" ? (
+            <p className="label pointer-events-none absolute left-2 top-2 z-10 border border-btc-orange bg-btc-black/90 px-2 py-1 text-btc-orange" data-testid="right-read-playback" aria-live="polite">
+              The right read, not your answer
+            </p>
+          ) : null}
           <CourtStage play={stage} refs={refs} label={`${play.name}. ${steps.map((s) => s.say).join(" ")}`} over={openMark} />
           <figcaption className={`border-t border-white/10 ${quiz ? "hidden" : "px-4 py-2"}`}>
             <div className="grid grid-cols-[auto_1fr] items-start gap-3 lg:hidden">

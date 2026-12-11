@@ -21,7 +21,7 @@ const sideName = (side: "offense" | "defense") => (side === "offense" ? "Offense
 const show = (actor: string) => actor.toUpperCase();
 const perRound = (count: number) => Math.min(count, READS_PER_ROUND);
 
-function Court({ line, you, label, running, onEnd, cue, hint, onHint, shot = false }: { line: Timeline; you?: string; label: string; running: boolean; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void; shot?: boolean }) {
+function Court({ line, you, label, running, onEnd, cue, hint, onHint, shot = null }: { line: Timeline; you?: string; label: string; running: boolean; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void; shot?: "for" | "against" | null }) {
   const [refs] = useState(makeStageRefs);
   const routes = useMemo(() => sampleRoutes(line.stage.actors), [line.stage]);
   // The athlete's name sits on the side of the avatar with the most room, so it never lands on a defender.
@@ -40,7 +40,7 @@ function Court({ line, you, label, running, onEnd, cue, hint, onHint, shot = fal
     const shooter = shot ? ballAt(line.stage, line.to) : null;
     if (!running || reduced) {
       paintPlay(line.stage, refs, routes, line.to);
-      if (shooter) paintShot(refs, shooter, 1);
+      if (shooter) paintShot(refs, shooter, 1, shot === "against");
       if (running) onEnd();
       return;
     }
@@ -53,7 +53,7 @@ function Court({ line, you, label, running, onEnd, cue, hint, onHint, shot = fal
       first ??= now;
       const elapsed = now - first;
       paintPlay(line.stage, refs, routes, clip.position(Math.min(elapsed, clip.duration)));
-      if (shooter && elapsed > clip.duration) paintShot(refs, shooter, Math.min(1, (elapsed - clip.duration) / SHOT_MS));
+      if (shooter && elapsed > clip.duration) paintShot(refs, shooter, Math.min(1, (elapsed - clip.duration) / SHOT_MS), shot === "against");
       if (elapsed < total) frame = requestAnimationFrame(tick);
       else onEnd();
     };
@@ -139,11 +139,13 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
   }, [phase, turn]);
 
   const running = !!bestLine || phase === "setup" || (phase === "outcome" && !!consequence);
-  // The ball goes in when an offensive player made the right read and the court shows what it led to.
-  // The same when the athlete asks to watch the right read. The ball has to be in play: an inbounder
-  // still standing out of bounds does not shoot.
-  const answered = bestLine ?? (chosen?.best && consequence ? line : null);
-  const madeShot = !!answered && !!actor && sideOf(actor) === "offense" && !ready && phase !== "setup" && phase !== "read" && ballAt(answered.stage, answered.to)[1] <= 462;
+  // The ball goes in when the branch on the court ends in a basket: the data names the shooter
+  // (src/lib/baskets.ts, or the play's own shot). A right read that ends in a screen, a spacing
+  // move or a live pass keeps its feedback and no ball goes in. "Watch the right read" shows the
+  // best branch. On defense the basket is the other team's, and the rim lights white.
+  const branch = bestLine && decision ? bestOf(decision)[0] : chosen && consequence && phase !== "setup" && phase !== "read" ? chosen : null;
+  const gaveUp = chosen?.shot && actor && sideOf(actor) === "defense" ? chosen.shot : null;
+  const madeShot = branch?.shot && actor && !ready ? (sideOf(actor) === "offense" ? "for" as const : "against" as const) : null;
   const cueAt = hint && phase === "read" && p.cueActor ? freezeSpot(p, p.cueActor) : null;
   const bestLabels = decision ? bestOf(decision).map((c) => c.label) : [];
 
@@ -284,6 +286,8 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
                 <p className={base.verdict} data-won={chosen.best}>{verdict} · {p.coverageName}</p>
                 {p.plain && <p className={own.plain}>{p.plain}</p>}
                 <h2 tabIndex={-1} ref={focus}>{chosen.result}</h2>
+                {/* on defense, a wrong read that ends in a basket says plainly what it gave up */}
+                {gaveUp && <p className={own.gaveUp} data-testid="gave-up">You gave up a basket. {show(gaveUp)} scores.</p>}
                 <p>{chosen.why}</p>
                 <p className={own.plain}>On the court: {p.cue}</p>
                 {!chosen.best && <p className={base.hint}>Try next time: {bestLabels.join(", or ")}.</p>}
@@ -308,7 +312,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
         </div>
       )}
       <div className="sr-only" role="status" aria-live="polite">
-        {phase === "review" && chosen ? `${verdict}. ${chosen.result}. ${chosen.why}` : summary ? announceRecap : ""}
+        {phase === "review" && chosen ? `${verdict}. ${chosen.result}. ${gaveUp ? `You gave up a basket. ${show(gaveUp)} scores. ` : ""}${chosen.why}` : summary ? announceRecap : ""}
       </div>
     </div>
   );

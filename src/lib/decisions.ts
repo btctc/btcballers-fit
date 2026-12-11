@@ -38,6 +38,9 @@ export type Choice = {
   // inventing one.
   move?: Moves;
   passTo?: ActorId;
+  // This branch ends in a made basket, and this player shoots it. Left out when the branch ends
+  // in a screen, a spacing move, or a pass that leaves the possession live. See src/lib/baskets.ts.
+  shot?: ActorId;
   // The rest of a play's own timeline, when the choice is what the play really does next.
   rest?: Timeline;
   // A close exchange to the perimeter shoulder, before the receiver turns downhill.

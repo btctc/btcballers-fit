@@ -5,7 +5,8 @@
 import { holderAt, type Choice, type Drill, type Possession } from "@/lib/decisions";
 import { ROLE_NAMES, withRoleReads } from "@/lib/roleReads";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
-import { plays, playChoices, stepsFor, toStage, type Play } from "@/lib/plays";
+import { plays, playChoices, shotFor, stepsFor, toStage, type Play } from "@/lib/plays";
+import { withBaskets } from "@/lib/baskets";
 import { possessions as threeOnThreePossessions } from "@/lib/threeOnThree";
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -64,6 +65,8 @@ export function drillFromPlay(play: Play): Drill {
         id: `${play.id}:${i}:${k}`,
         label,
         best: mine,
+        // the play runs on to its own shot: the play data names the shooter
+        ...(mine ? { shot: shotFor(play, i, !!counter) } : {}),
         result: mine ? open : "Not this time",
         why: mine ? (counter ? other.counter!.why : `${option.see}. That leaves: ${open.charAt(0).toLowerCase()}${open.slice(1)}.`) : `That is the read when this happens: ${other.see.charAt(0).toLowerCase()}${other.see.slice(1)}. Here: ${option.see.charAt(0).toLowerCase()}${option.see.slice(1)}.`,
       };
@@ -89,8 +92,8 @@ export function drillFromPlay(play: Play): Drill {
   return { id: play.id, name: play.name, possessions };
 }
 
-export const playDrills: Drill[] = plays.map((p) => (p.id === iversonCurl.id ? iversonCurl : withRoleReads(drillFromPlay(p))));
-export const threeOnThreeDrill: Drill = { id: "three-on-three", name: "3 on 3 Lab", possessions: threeOnThreePossessions, sides: true };
+export const playDrills: Drill[] = plays.map((p) => withBaskets(p.id === iversonCurl.id ? iversonCurl : withRoleReads(drillFromPlay(p))));
+export const threeOnThreeDrill: Drill = withBaskets({ id: "three-on-three", name: "3 on 3 Lab", possessions: threeOnThreePossessions, sides: true });
 export const allDrills: Drill[] = [...playDrills, threeOnThreeDrill];
 export const drillFor = (id: string): Drill | undefined => allDrills.find((d) => d.id === id);
 // The 3v3 seats keep the names the game already used.
