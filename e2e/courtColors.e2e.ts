@@ -51,8 +51,8 @@ test("5 on 5 matches each offensive player's movement line to their marker", asy
 
 test("Play has a direct 3v3 game entry", async ({ page }) => {
   await fresh(page, "/play");
-  await page.getByRole("link", { name: /Play 3v3/ }).click();
+  await page.getByRole("link", { name: /Play 3 on 3/ }).click();
   await expect(page).toHaveURL(/\/lab\/3v3$/);
-  await expect(page.getByRole("heading", { name: "3v3 Lab" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3 on 3 Lab" })).toBeVisible();
   await expect(page.getByText("Pick your assignment")).toBeVisible();
 });

@@ -3,7 +3,7 @@ import { termHref, termPages } from "@/lib/playbookLinks";
 import { scenes } from "@/lib/threeOnThree";
 
 export const metadata = {
-  title: "3v3 Lab - BTC Ballers IQ",
+  title: "3 on 3 Lab - BTC Ballers IQ",
   description: "Play both sides of six half-court possessions. Read the coverage, pick your move, and see the result.",
   robots: { index: false },
 };

@@ -30,3 +30,30 @@ test("the classic Film Room opens directly with a fresh save", async ({ page }) 
   await fresh(page, "/iq?room=film");
   await expect(page.getByText(/Film Room ·/).first()).toBeVisible();
 });
+
+// Coach T, 2026-12-10: a right read on offense ends with the ball going in. A wrong read, or a
+// read on defense, does not light the rim.
+test("a right read on offense ends with the shot going in, and a defensive read does not", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/film-room/hammer");
+  const drill = page.getByTestId("decision-drill");
+  const made = drill.locator("figure svg circle[stroke='#6EE7B7']");
+  const choices = drill.getByRole("group", { name: "Choose your read" }).getByRole("button");
+  await drill.getByRole("group", { name: "Offense" }).getByRole("button", { name: /^2/ }).click();
+  await drill.getByRole("button", { name: "Start as 2" }).click();
+  await expect(made).toHaveAttribute("opacity", "0"); // nothing has been shot yet
+  await choices.filter({ hasText: "Baseline pass to 3 in the corner" }).click();
+  await expect(drill.getByText(/^Read won · /)).toBeVisible();
+  await expect(made).toHaveAttribute("opacity", "0.55"); // the rim is lit and the ball is in it
+  await drill.getByRole("button", { name: "Next read" }).click();
+  await choices.filter({ hasText: "Shoot over X5" }).click(); // a wrong read
+  await expect(drill.getByText(/^Review this read · /)).toBeVisible();
+  await expect(made).toHaveAttribute("opacity", "0");
+
+  await page.goto("/film-room/hammer");
+  await drill.getByRole("group", { name: "Defense" }).getByRole("button", { name: /^X3/ }).click();
+  await drill.getByRole("button", { name: "Start as X3" }).click();
+  await choices.first().click();
+  await expect(drill.getByText(/^Read won · /)).toBeVisible();
+  await expect(made).toHaveAttribute("opacity", "0");
+});

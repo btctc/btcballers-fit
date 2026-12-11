@@ -9,8 +9,8 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { courtClip } from "@/lib/courtPlayback";
 import { fromThreeOnThreeReport, useThreeOnThreeReport } from "@/components/ThreeOnThreeReport";
 import CourtFace from "@/components/CourtFace";
-import CourtStage, { CourtLegend, makeStageRefs, paintPlay, sampleRoutes } from "@/components/CourtStage";
-import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, freezeSpot, pickedChoice, playSession, sessionScore, sessionFor, setupTimeline, sideOf, spotAt, turnsOf, type Session, type SessionEvent, type Timeline } from "@/lib/decisions";
+import CourtStage, { ballAt, CourtLegend, makeStageRefs, paintPlay, paintShot, sampleRoutes, SHOT_MS } from "@/components/CourtStage";
+import { assignmentsOf, bestOf, READS_PER_ROUND, consequenceTimeline, decisionFor, freezeSpot, pickedChoice, playSession, sessionScore, sessionFor, setupTimeline, sideOf, spotAt, turnsOf, type Session, type SessionEvent, type Timeline } from "@/lib/decisions";
 import { drillFor, rolesFor } from "@/lib/decisionLibrary";
 import base from "./ThreeOnThree.module.css";
 import own from "./DecisionDrill.module.css";
@@ -19,8 +19,9 @@ const LETTERS = ["A", "B", "C", "D"];
 const idle = () => {};
 const sideName = (side: "offense" | "defense") => (side === "offense" ? "Offense" : "Defense");
 const show = (actor: string) => actor.toUpperCase();
+const perRound = (count: number) => Math.min(count, READS_PER_ROUND);
 
-function Court({ line, you, label, running, onEnd, cue, hint, onHint }: { line: Timeline; you?: string; label: string; running: boolean; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void }) {
+function Court({ line, you, label, running, onEnd, cue, hint, onHint, shot = false }: { line: Timeline; you?: string; label: string; running: boolean; onEnd: () => void; cue?: [number, number] | null; hint: boolean; onHint?: () => void; shot?: boolean }) {
   const [refs] = useState(makeStageRefs);
   const routes = useMemo(() => sampleRoutes(line.stage.actors), [line.stage]);
   // The athlete's name sits on the side of the avatar with the most room, so it never lands on a defender.
@@ -35,25 +36,30 @@ function Court({ line, you, label, running, onEnd, cue, hint, onHint }: { line: 
   }, [line, you]);
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A right read on offense ends with the shot going in. Still or replayed, the ball rests in the rim.
+    const shooter = shot ? ballAt(line.stage, line.to) : null;
     if (!running || reduced) {
       paintPlay(line.stage, refs, routes, line.to);
+      if (shooter) paintShot(refs, shooter, 1);
       if (running) onEnd();
       return;
     }
     const clip = courtClip(line.stage.actors.filter((a) => a.team === "offense").map((a) => a.path), line.stage.beatMs, line.from, line.to, "teach");
+    const total = clip.duration + (shooter ? SHOT_MS : 0);
     paintPlay(line.stage, refs, routes, line.from);
     let first: number | undefined;
     let frame = 0;
     const tick = (now: number) => {
       first ??= now;
       const elapsed = now - first;
-      paintPlay(line.stage, refs, routes, clip.position(elapsed));
-      if (elapsed < clip.duration) frame = requestAnimationFrame(tick);
+      paintPlay(line.stage, refs, routes, clip.position(Math.min(elapsed, clip.duration)));
+      if (shooter && elapsed > clip.duration) paintShot(refs, shooter, Math.min(1, (elapsed - clip.duration) / SHOT_MS));
+      if (elapsed < total) frame = requestAnimationFrame(tick);
       else onEnd();
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [line, refs, routes, running, onEnd]);
+  }, [line, refs, routes, running, onEnd, shot]);
   return (
     <figure className={base.figure}>
       <CourtStage
@@ -133,6 +139,11 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
   }, [phase, turn]);
 
   const running = !!bestLine || phase === "setup" || (phase === "outcome" && !!consequence);
+  // The ball goes in when an offensive player made the right read and the court shows what it led to.
+  // The same when the athlete asks to watch the right read. The ball has to be in play: an inbounder
+  // still standing out of bounds does not shoot.
+  const answered = bestLine ?? (chosen?.best && consequence ? line : null);
+  const madeShot = !!answered && !!actor && sideOf(actor) === "offense" && !ready && phase !== "setup" && phase !== "read" && ballAt(answered.stage, answered.to)[1] <= 462;
   const cueAt = hint && phase === "read" && p.cueActor ? freezeSpot(p, p.cueActor) : null;
   const bestLabels = decision ? bestOf(decision).map((c) => c.label) : [];
 
@@ -205,6 +216,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
               cue={cueAt}
               hint={hint}
               onHint={phase === "read" && p.cueActor ? () => setHint(!hint) : undefined}
+              shot={madeShot}
             />
           </div>
 
@@ -215,7 +227,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
                   <>
                     <p className={own.assignmentMode}>{scoresReads ? "Court reads" : "Guided practice"}</p>
                     <h2>{onlyAssignment.role === "Has the ball" ? "Ball handler" : onlyAssignment.role}</h2>
-                    <p>Player {show(onlyAssignment.actor)} · {sideName(onlyAssignment.side)} · {onlyAssignment.count} {onlyAssignment.count === 1 ? "read" : "reads"}</p>
+                    <p>Player {show(onlyAssignment.actor)} · {sideName(onlyAssignment.side)} · {perRound(onlyAssignment.count)} {perRound(onlyAssignment.count) === 1 ? "read" : "reads"}</p>
                   </>
                 ) : (
                   <>
@@ -231,7 +243,7 @@ export default function DecisionDrill({ drillId, back = { href: "/lab", label: "
                               <button key={a.actor} type="button" aria-pressed={seats ? seats[side] === a.actor : session.actor === a.actor} onClick={() => dispatch({ type: "assign", actor: a.actor })}>
                                 <span>{show(a.actor)}</span>
                                 {roles[a.actor] ?? a.role}
-                                <small>{a.count} {a.count === 1 ? "read" : "reads"}</small>
+                                <small>{perRound(a.count)} {perRound(a.count) === 1 ? "read" : "reads"}</small>
                               </button>
                             ))}
                           </div>

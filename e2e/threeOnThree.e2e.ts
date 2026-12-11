@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { expectOnScreen, fresh, reads } from "./helpers";
 
-// The 3v3 Lab on the shared decision drill (Coach T, 2026-12-09). Rewritten from the first
+// The 3 on 3 Lab on the shared decision drill (Coach T, 2026-12-09). Rewritten from the first
 // version of this test because the screen changed: the same six possessions, both sides, any
 // of the three seats on each side, replay that scores once, and nothing saved.
 test("3v3 plays both sides from the Lab and scores replays once", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await fresh(page, "/lab");
   await expect(page.getByRole("tab", { name: /Pick and Roll/ })).toHaveCount(2);
-  await page.getByRole("link", { name: /3v3 Lab/ }).click();
+  await page.getByRole("link", { name: /3 on 3 Lab/ }).click();
   await expect(page).toHaveURL(/\/lab\/3v3$/);
   const drill = page.getByTestId("decision-drill");
   await expect(drill.getByRole("group", { name: "Offense" }).getByRole("button")).toHaveCount(3);
@@ -50,7 +50,7 @@ test("3v3 plays both sides from the Lab and scores replays once", async ({ page 
   const score = await drill.getByText(/^[0-6] of 6 reads won as 2 and X3/).textContent();
   await giveAndGo.click();
   await expect(page.getByRole("heading", { name: "Give-and-Go", exact: true })).toBeVisible();
-  const backToReport = page.getByRole("link", { name: "Back to 3v3 report" });
+  const backToReport = page.getByRole("link", { name: "Back to 3 on 3 report" });
   await expectOnScreen(page, backToReport, "Return to the report");
   await backToReport.click();
   await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();

@@ -190,7 +190,15 @@ export const possessionsFor = (drill: Drill, actor: ActorId): Possession[] => dr
 // A pick is scored once. Replaying a consequence never adds a pick.
 // A drill that switches sides (the 3v3 Lab) is played from two seats: one player on offense and
 // one on defense. Every other drill is played as one player, `actor`.
-export type Session = { phase: "ready" | "setup" | "read" | "outcome" | "review" | "summary"; actor: ActorId | null; seats?: Record<Side, ActorId>; turn: number; picks: number[]; replay: number };
+export type Session = { phase: "ready" | "setup" | "read" | "outcome" | "review" | "summary"; actor: ActorId | null; seats?: Record<Side, ActorId>; turn: number; picks: number[]; replay: number; round?: number };
+// Coach T, 2026-12-10: every player gets the same number of reads, offense and defense. A round is
+// three. A player with more than three authored reads gets the next ones on "Play again".
+export const READS_PER_ROUND = 3;
+export function roundOf<T>(all: readonly T[], round = 0): T[] {
+  if (all.length <= READS_PER_ROUND) return [...all];
+  const start = (round * READS_PER_ROUND) % all.length;
+  return Array.from({ length: READS_PER_ROUND }, (_, i) => all[(start + i) % all.length]);
+}
 export const firstSession: Session = { phase: "ready", actor: null, turn: 0, picks: [], replay: 0 };
 export type SessionEvent =
   | { type: "assign"; actor: ActorId }
@@ -214,7 +222,7 @@ export function turnsOf(drill: Drill, s: Session): Turn[] {
       return decisionFor(p, actor) ? [{ possession: p, actor }] : [];
     });
   }
-  return s.actor ? possessionsFor(drill, s.actor).map((possession) => ({ possession, actor: s.actor! })) : [];
+  return s.actor ? roundOf(possessionsFor(drill, s.actor), s.round).map((possession) => ({ possession, actor: s.actor! })) : [];
 }
 
 export function playSession(drill: Drill, s: Session, e: SessionEvent): Session {
@@ -239,7 +247,8 @@ export function playSession(drill: Drill, s: Session, e: SessionEvent): Session 
       if (s.phase !== "review") return s;
       return s.turn + 1 >= queue.length ? { ...s, phase: "summary" } : { ...s, phase: "setup", turn: s.turn + 1, replay: 0 };
     case "restart":
-      return s.phase === "summary" ? { ...firstSession, actor: s.actor, ...(s.seats ? { seats: s.seats } : {}) } : s;
+      // the next round: the same three again, or the next three when this player has more
+      return s.phase === "summary" ? { ...firstSession, actor: s.actor, ...(s.seats ? { seats: s.seats } : { round: (s.round ?? 0) + 1 }) } : s;
   }
 }
 export function pickedChoice(drill: Drill, s: Session, turn: number): Choice | undefined {

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTE_COLORS } from "@/components/CourtStage";
 import { concepts as allConcepts } from "@/lib/concepts";
 import { CONCEPT_IDS } from "@/lib/conceptIds";
-import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, sessionScore, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
+import { assignmentsOf, bestOf, consequenceTimeline, decisionFor, decisionKey, firstSession, freezeSpot, holderAt, playSession, spotAt, possessionsFor, readsWon, READS_PER_ROUND, sessionScore, sessionFor, setupTimeline, sideOf, turnsOf, type Drill, type Session, type SessionEvent } from "@/lib/decisions";
 import { allDrills, drillFor, playDrills, threeOnThreeDrill } from "@/lib/decisionLibrary";
 import { iversonCurl, IVERSON_ROLES } from "@/lib/iversonCurl";
 import { plays, stepsFor, toStage } from "@/lib/plays";
@@ -283,15 +283,41 @@ describe("a session: scored once, and only here", () => {
     expect(s.picks).toEqual([0]);
     expect(readsWon(iversonCurl, s)).toBe(1);
   });
-  it("the session runs through every coverage that player reads, then ends in the recap", () => {
-    const n = possessionsFor(iversonCurl, "1").length;
-    expect(n).toBe(6); // trail, under, step-out, switch, and the two top-lock pictures
-    let s = run(iversonCurl, start.slice(0, 2));
-    for (let turn = 0; turn < n; turn += 1)
-      s = run(iversonCurl, [{ type: "settle", phase: "setup", turn, replay: 0 }, { type: "pick", choice: 0, turn }, { type: "settle", phase: "outcome", turn, replay: 0 }, { type: "next" }], s);
+  // Coach T, 2026-12-10: every player gets the same number of reads. A round is three. This test
+  // used to play all six of 1's reads in one session. Now the other three come on "Play again".
+  it("a round is three reads, then the recap, and Play again brings the next three", () => {
+    const all = possessionsFor(iversonCurl, "1");
+    expect(all.length).toBe(6); // trail, under, step-out, switch, and the two top-lock pictures
+    const round = (s: Session) => {
+      for (let turn = 0; turn < READS_PER_ROUND; turn += 1)
+        s = run(iversonCurl, [{ type: "settle", phase: "setup", turn, replay: 0 }, { type: "pick", choice: 0, turn }, { type: "settle", phase: "outcome", turn, replay: 0 }, { type: "next" }], s);
+      return s;
+    };
+    let s = round(run(iversonCurl, start.slice(0, 2)));
     expect(s.phase).toBe("summary");
-    expect(readsWon(iversonCurl, s)).toBe(n);
-    expect(run(iversonCurl, [{ type: "restart" }], s)).toEqual({ ...firstSession, actor: "1" });
+    expect(turnsOf(iversonCurl, s).map((t) => t.possession.id)).toEqual(all.slice(0, 3).map((p) => p.id));
+    expect(readsWon(iversonCurl, s)).toBe(READS_PER_ROUND);
+    s = run(iversonCurl, [{ type: "restart" }], s);
+    expect(s).toEqual({ ...firstSession, actor: "1", round: 1 });
+    expect(turnsOf(iversonCurl, s).map((t) => t.possession.id)).toEqual(all.slice(3).map((p) => p.id));
+    s = run(iversonCurl, [{ type: "restart" }], round(run(iversonCurl, [{ type: "start" }], s)));
+    expect(turnsOf(iversonCurl, s).map((t) => t.possession.id)).toEqual(all.slice(0, 3).map((p) => p.id)); // and around again
+  });
+  it("every player on every play has at least three reads and plays exactly three a round, offense and defense", () => {
+    for (const d of allDrills.filter((x) => !x.sides))
+      for (const a of assignmentsOf(d)) {
+        expect(a.count, `${d.id} ${a.actor}`).toBeGreaterThanOrEqual(READS_PER_ROUND);
+        for (const r of [0, 1, 2, 3]) {
+          const turns = turnsOf(d, { ...firstSession, actor: a.actor, round: r });
+          expect(turns.length, `${d.id} ${a.actor} round ${r}`).toBe(READS_PER_ROUND);
+          expect(new Set(turns.map((t) => t.possession.id)).size, `${d.id} ${a.actor} round ${r}`).toBe(READS_PER_ROUND);
+        }
+      }
+    // nothing authored is lost: over its rounds a player sees every read he has
+    for (const actor of ["1", "5", "x2"]) {
+      const seen = new Set([0, 1, 2, 3, 4].flatMap((r) => turnsOf(iversonCurl, { ...firstSession, actor, round: r }).map((t) => t.possession.id)));
+      expect(seen.size, actor).toBe(possessionsFor(iversonCurl, actor).length);
+    }
   });
   it("a settle that belongs to an earlier moment is ignored", () => {
     const s = run(iversonCurl, start);
@@ -345,9 +371,17 @@ describe("the role batch after Iverson Curl: Line, Elbow Scissors, Zoom (2026-12
   it("Elbow Scissors and Zoom run the play's own movement into the freeze, and the right read carries the play on", () => {
     for (const id of ["elbow-scissors", "zoom"])
       for (const p of roleReads(id)) {
+        // 2026-12-10: reads added for the players who had one. Some freeze later in the same action
+        // (after the handoff, or after a defender's mistake), and two run Elbow Scissors' own handoff counter.
+        const later = /roles-(handoff|downhill|contain|recover)$/.test(p.id);
         const base = drillFor(id)!.possessions.find((b) => b.frames.kind === "timeline" && b.frames.stage === setupTimeline(p).stage)!;
+        if (/elbow-scissors:roles-(handoff|downhill)$/.test(p.id)) {
+          expect(holderAt(setupTimeline(p).stage, 1), p.id).toBe("4"); // the counter: 5 hands it to 4
+          continue;
+        }
         expect(base, p.id).toBeTruthy();
-        expect(setupTimeline(p).to, p.id).toBe(setupTimeline(base).to);
+        if (later) expect(setupTimeline(p).to, p.id).toBeGreaterThanOrEqual(setupTimeline(base).to);
+        else expect(setupTimeline(p).to, p.id).toBe(setupTimeline(base).to);
       }
     const lift = roleReads("elbow-scissors").find((p) => p.id.endsWith("roles-lift"))!;
     const handoff = consequenceTimeline(lift, bestOf(decisionFor(lift, "4")!)[0])!;
@@ -562,7 +596,7 @@ function matrix(): string {
     "",
     "Made from the data by `tests/decisions.test.ts`. Do not edit by hand: run `UPDATE_MATRIX=1 npx vitest run tests/decisions.test.ts`.",
     "",
-    `Drills: ${allDrills.length} (${playDrills.length} plays and the 3v3 Lab). Possessions: ${allDrills.reduce((n, d) => n + d.possessions.length, 0)}. Decisions: ${allDrills.reduce((n, d) => n + d.possessions.reduce((m, p) => m + p.decisions.length, 0), 0)}.`,
+    `Drills: ${allDrills.length} (${playDrills.length} plays and the 3 on 3 Lab). Possessions: ${allDrills.reduce((n, d) => n + d.possessions.length, 0)}. Decisions: ${allDrills.reduce((n, d) => n + d.possessions.reduce((m, p) => m + p.decisions.length, 0), 0)}.`,
     "",
     "Nothing here is marked as approved by Coach T, and nothing is marked as waiting for him (his call, 2026-12-10). He changes a read later if he does not like it after playing.",
     "- `In play`: written out role by role and looked through by Coach T.",
@@ -577,7 +611,7 @@ function matrix(): string {
     `- ${need.length} imported plays have one playable read per coverage. Zoom Action, High Pick and Roll, and Side Pick and Roll show the coverage before a scored read. The other ${need.filter((d) => d.possessions.every((p) => p.mode === "guided")).length} use the written cue in guided practice.`,
     "- Imported plays still need role decisions, defensive reads, and authored consequences for wrong choices. Add a visible coverage beat before promoting a guided read to scored practice.",
     "- Iverson Curl: all ten players have a read. It is the model for the other plays. The decisions are in `docs/DECISION_REVIEW_SHEET.html`.",
-    "- 3v3 Lab: all 18 decisions are in play.",
+    "- 3 on 3 Lab: all 18 decisions are in play.",
     "",
   ].join("\n");
 }
@@ -602,7 +636,7 @@ function picture(p: (typeof iversonCurl.possessions)[number]): string {
 }
 function sheet(): string {
   const block = (d: Drill) => d.possessions.map((p) => `<section><h3>${esc(p.actionName)} · ${esc(p.coverageName)}${p.plain ? ` (${esc(p.plain)})` : ""}</h3><p class="k">${esc(p.id)} · ${p.review}</p><div class="row">${picture(p)}<div><p><b>What the freeze shows:</b> ${esc(p.cue)}</p><p class="k">Dashed ring: the player to look at. Small ball: who has it.</p></div></div>${p.decisions.map((x) => `<h4>${x.actor.toUpperCase()} · ${esc(x.role)}</h4><p><b>Situation:</b> ${esc(x.situation ?? "")}<br><b>Prompt the athlete sees:</b> ${esc(x.prompt)}</p><table><tr><th></th><th>Choice</th><th>Grade</th><th>What happens</th><th>Why</th><th>Consequence shown</th><th>Coach T</th></tr>${x.choices.map((c, i) => { const after = consequenceTimeline(p, c); return `<tr><td>${"ABCD"[i]}</td><td>${esc(c.label)}</td><td class="${c.best ? "b" : "m"}">${c.best ? "Best" : "Miss"}</td><td>${esc(c.result)}</td><td>${esc(c.why)}</td><td>${after ? `Animated${c.passes ? `, ball goes ${[p.frames.kind === "authored" ? p.frames.freeze.holder : "", ...c.passes].map((k) => k.toUpperCase()).join(" to ")}` : c.passTo ? `, ball goes to ${c.passTo.toUpperCase()}` : ""}${c.move ? `, ${Object.keys(c.move).map((k) => k.toUpperCase()).join(" ")} move` : ""}${c.beats?.some((b) => b.screen) ? ", screen set before the drive" : c.beats?.length ? ", staged tag and recovery" : ""}` : "No animation yet"}</td><td class="box"></td></tr>`; }).join("")}</table>`).join("")}</section>`).join("");
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Coach T looked through these on 2026-12-10. Nothing is labeled as approved. If a read plays wrong, write the correction in the last column or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3v3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}${["hammer", "post-splits"].map((id) => { const d = drillFor(id)!; return `<h2>${esc(d.name)} (${d.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions, ${assignmentsOf(d).length} playable roles)</h2><p>Each freeze is a moment of the play's own movement. "Accepted answers" are the rows graded Best.</p>${block(d)}`; }).join("")}</html>\n`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BTC Ballers IQ decision review sheet</title><style>body{font:15px/1.45 system-ui,sans-serif;max-width:1050px;margin:2rem auto;padding:0 1rem;color:#111}h2{margin-top:2.5rem;border-bottom:3px solid #F4942A}section{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0;break-inside:avoid}.row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-start}.k{color:#555;font-size:13px}table{border-collapse:collapse;width:100%;margin:.4rem 0 1rem}td,th{border:1px solid #bbb;padding:.35rem .5rem;text-align:left;vertical-align:top;font-size:14px}.b{color:#0a6b2c;font-weight:700}.m{color:#a23b00;font-weight:700}.box{min-width:120px}svg{border-radius:6px}</style><h1>Decision review sheet</h1><p>Made from the data by <code>tests/decisions.test.ts</code>. Coach T looked through these on 2026-12-10. Nothing is labeled as approved. If a read plays wrong, write the correction in the last column or tell Claude the row.</p><h2>Iverson Curl, in the app (${iversonCurl.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(iversonCurl)}<h2>3 on 3 Lab (${threeOnThreeDrill.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions)</h2>${block(threeOnThreeDrill)}${["hammer", "post-splits"].map((id) => { const d = drillFor(id)!; return `<h2>${esc(d.name)} (${d.possessions.reduce((n, p) => n + p.decisions.length, 0)} decisions, ${assignmentsOf(d).length} playable roles)</h2><p>Each freeze is a moment of the play's own movement. "Accepted answers" are the rows graded Best.</p>${block(d)}`; }).join("")}</html>\n`;
 }
 describe("the review sheet", () => {
   const file = "docs/DECISION_REVIEW_SHEET.html";

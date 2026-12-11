@@ -235,7 +235,7 @@ export function resultFor(match: Match, turn: number) {
 export const possessions: Possession[] = scenes.map((scene) => ({
   id: `three-on-three:${scene.id}`,
   play: "three-on-three",
-  playName: "3v3 Lab",
+  playName: "3 on 3 Lab",
   action: scene.conceptId,
   actionName: scene.action,
   coverage: `${scene.id}:${scene.side}`,

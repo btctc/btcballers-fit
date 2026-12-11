@@ -26,8 +26,8 @@ export function BackToThreeOnThreeReport() {
   if (!returning) return null;
 
   return (
-    <Link href="/lab/3v3#report" className="sticky top-[calc(3.0625rem_+_env(safe-area-inset-top,0px)_+_.4rem)] z-10 mb-3 inline-flex min-h-11 items-center gap-2 rounded-md border border-btc-orange/60 bg-[#18140f] px-3 text-sm font-bold text-[#ffbf79] hover:border-btc-orange hover:bg-[#302114]">
-      <span aria-hidden="true">←</span> Back to 3v3 report
+    <Link href="/lab/3v3#report" className="sticky top-[calc(3.0625rem_+_env(safe-area-inset-top,0px)_+_.4rem)] z-10 mb-3 inline-flex min-h-11 items-center gap-2 border border-btc-orange/60 bg-[#18140f] px-3 text-sm font-bold text-btc-orange hover:border-btc-orange hover:bg-[#302114]">
+      <span aria-hidden="true">←</span> Back to 3 on 3 report
     </Link>
   );
 }

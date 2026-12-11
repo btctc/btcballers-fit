@@ -145,7 +145,9 @@ Platform inside it (IQ Game, The Chalkboard 5 on 5 game, Study hall, Film Room).
 - The Film Room and every decision drill look like the rest of the app: square corners, the display font for headings, the orange mono label, the same buttons. No second style (Coach T, 2026-12-10).
 - The Film Room does not feature a play. Every play opens from the library the same way (Coach T, 2026-12-10).
 - A play moves at one pace everywhere. The Film Room and the decision drills run at the Chalkboard's teaching speed, set once in `src/lib/courtPlayback.ts` (Coach T, 2026-12-10).
-- Every player on a play gets the same number of reads, offense and defense (Coach T, 2026-12-10). Six plays do not meet this yet: Iverson Curl, Line, Elbow Scissors, Zoom, Hammer, Post Splits.
+- Every player on a play gets the same number of reads, offense and defense (Coach T, 2026-12-10). A round is three reads. A player with more than three authored reads gets the next ones on "Play again". A test fails if any player on any play has fewer than three.
+- When an offensive player makes the right read, the court shows the ball being shot and going in (Coach T, 2026-12-10).
+- The game is called 3 on 3, not 3v3, wherever an athlete reads it (Coach T, 2026-12-10). The page address `/lab/3v3` stays so saved links keep working.
 - Animation is clean or it is not shipped. Pulsing lights are liked. No slop.
 - Copy is plain language. No em dashes. Nothing that sounds machine written.
 

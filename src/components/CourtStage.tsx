@@ -23,6 +23,7 @@ export type StageRefs = {
   trails: Record<string, SVGPolylineElement | null>;
   rings: (SVGCircleElement | null)[];
   ball: SVGGElement | null;
+  made: SVGCircleElement | null;
 };
 // The same number keeps its color on every court. Player labels and solid trails
 // identify the offense alongside the color. Choice and feedback accents are separate.
@@ -30,7 +31,7 @@ export const ROUTE_COLORS: Record<string, string> = { "1": "#F4942A", "2": "#F47
 const movesIn = (a: StageActor) => a.path.some((s) => s[0] !== a.path[0][0] || s[1] !== a.path[0][1]);
 const routeColor = (a: StageActor) => a.team === "offense" ? ROUTE_COLORS[a.id] ?? "#F4942A" : undefined;
 
-export const makeStageRefs = (): StageRefs => ({ svg: null, nodes: {}, trails: {}, rings: [], ball: null });
+export const makeStageRefs = (): StageRefs => ({ svg: null, nodes: {}, trails: {}, rings: [], ball: null, made: null });
 
 const SAMPLES = 72;
 const PASS = 0.11; // share of the play a pass takes to travel
@@ -41,6 +42,43 @@ export const sampleRoutes = (actors: StageActor[]): Routes =>
   Object.fromEntries(actors.map((a) => [a.id, Array.from({ length: SAMPLES + 1 }, (_, i) => at(a.path, i / SAMPLES))]));
 
 const fmt = (p: Point) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+
+// Where the ball is at time t: with whoever has it, or in the air between them on a pass.
+export function ballAt(play: StagePlay, t: number): Point {
+  const path = (id: string) => play.actors.find((a) => a.id === id)!.path;
+  const seq = play.ball;
+  let n = seq.findIndex((s) => t <= s.until);
+  if (n < 0) n = seq.length - 1;
+  let b = at(path(seq[n].actor), t);
+  if (n > 0) {
+    const u = (t - seq[n - 1].until) / (seq[n].flight ?? play.pass ?? PASS);
+    if (u < 1) {
+      const from = at(path(seq[n - 1].actor), t);
+      b = [from[0] + (b[0] - from[0]) * u, from[1] + (b[1] - from[1]) * u];
+    }
+  }
+  return b;
+}
+
+// A made shot (Coach T, 2026-12-10: a right read on offense ends with the ball going in).
+// u runs 0 to 1: the ball leaves the shooter, grows as it rises, drops through the rim, and the
+// rim lights up. The court is seen from above, so the size of the ball is what shows the arc.
+export const RIM: Point = [250, 413];
+export const SHOT_MS = 1100;
+const FLIGHT = 0.72; // the share of the shot the ball is in the air
+export function paintShot(refs: StageRefs, from: Point, u: number) {
+  const start: Point = [from[0] + BALL_OFFSET[0], from[1] + BALL_OFFSET[1]];
+  const f = Math.min(1, Math.max(0, u) / FLIGHT);
+  const ease = f * f * (3 - 2 * f);
+  const size = f < 1 ? 1 + 0.55 * Math.sin(Math.PI * f) : 0.72;
+  refs.ball?.setAttribute("transform", `translate(${(start[0] + (RIM[0] - start[0]) * ease).toFixed(1)},${(start[1] + (RIM[1] - start[1]) * ease).toFixed(1)}) scale(${size.toFixed(2)})`);
+  const g = (u - FLIGHT) / (1 - FLIGHT); // the rim lights up once the ball is through
+  if (!refs.made) return;
+  if (g <= 0) return refs.made.setAttribute("opacity", "0");
+  const k = Math.min(1, g);
+  refs.made.setAttribute("r", (10 + 16 * k).toFixed(1));
+  refs.made.setAttribute("opacity", (u >= 1 ? 0.55 : 0.95 - 0.4 * k).toFixed(2));
+}
 
 // Draw the play at time t (0 to 1).
 export function paintPlay(play: StagePlay, refs: StageRefs, routes: Routes, t: number) {
@@ -54,19 +92,9 @@ export function paintPlay(play: StagePlay, refs: StageRefs, routes: Routes, t: n
     refs.trails[a.id]?.setAttribute("points", pts.map(fmt).join(" "));
   }
 
-  // ball: sits with whoever has it, and flies between them on a pass
-  const seq = play.ball;
-  let n = seq.findIndex((s) => t <= s.until);
-  if (n < 0) n = seq.length - 1;
-  let b = at(paths[seq[n].actor], t);
-  if (n > 0) {
-    const u = (t - seq[n - 1].until) / (seq[n].flight ?? play.pass ?? PASS);
-    if (u < 1) {
-      const from = at(paths[seq[n - 1].actor], t);
-      b = [from[0] + (b[0] - from[0]) * u, from[1] + (b[1] - from[1]) * u];
-    }
-  }
+  const b = ballAt(play, t);
   refs.ball?.setAttribute("transform", `translate(${(b[0] + BALL_OFFSET[0]).toFixed(1)},${(b[1] + BALL_OFFSET[1]).toFixed(1)})`);
+  refs.made?.setAttribute("opacity", "0");
 
   // screen contact: a quick ring where the screen is set
   (play.screens ?? []).forEach((s, i) => {
@@ -256,6 +284,20 @@ export default function CourtStage({ play, refs, label, names = {}, you, labelSi
         <circle className="ball-pulse" r="12" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
         <circle r="6.5" fill="#E8762C" stroke="#0A0A0A" strokeWidth="1.5" />
       </g>
+
+      {/* lights up at the rim when a shot goes in */}
+      <circle
+        ref={(el) => {
+          refs.made = el;
+        }}
+        cx={RIM[0]}
+        cy={RIM[1]}
+        r="10"
+        fill="none"
+        stroke="#6EE7B7"
+        strokeWidth="3.5"
+        opacity="0"
+      />
 
       {over}
     </svg>

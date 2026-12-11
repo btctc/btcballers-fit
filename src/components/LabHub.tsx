@@ -37,7 +37,7 @@ export default function LabHub() {
           ))}
         </div>
         <Link href="/lab/3v3" className="min-h-[44px] border border-white/15 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
-          <span className="block text-base font-semibold">3v3 Lab</span>
+          <span className="block text-base font-semibold">3 on 3 Lab</span>
           <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Six possessions. Play both sides.</span>
         </Link>
       </div>

@@ -125,6 +125,9 @@ test("Post Splits calls the screener's branch Cut to the rim, on the Chalkboard 
   await drill.getByRole("group", { name: "Offense" }).getByRole("button", { name: /^2/ }).click();
   await drill.getByRole("button", { name: "Start as 2" }).click();
   const choices = drill.getByRole("group", { name: "Choose your read" }).getByRole("button");
+  // the screener's first read is the screen itself (2026-12-10). The cut to the rim is his second.
+  await choices.filter({ hasText: "Hold the screen until 1 is past you" }).click();
+  await drill.getByRole("button", { name: "Next read" }).click();
   await expect(choices.filter({ hasText: "Cut to the rim" })).toHaveCount(1);
   await expect(drill.getByText(/slip/i)).toHaveCount(0);
   await choices.filter({ hasText: "Cut to the rim" }).click();
@@ -173,3 +176,27 @@ test("a new answer on a newest play counts once, a look back adds no credit, and
   const after = (await reads(page)) as { id: string; kind?: string }[];
   expect(after.map((r) => [r.id, r.kind])).toEqual([["old-replay-1", "replay"], [fresh1.id, "assessment"]]); // one counted answer, one old replay
 });
+
+// Codex review of 9341afb (2026-12-10): a fresh player's first answer was counted twice in mastery.
+// The mastery record was first built from a history that already held the new answer, and then
+// the answer was added again.
+for (const playName of [/Spread Pick and Roll/, /Elbow Scissors/])
+  test(`a fresh player's first answer on ${playName.source} is counted once in mastery`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await fresh(page, "/chalkboard", { "btc-clock-mode-v1": "study" });
+    const mastery = () => page.evaluate(() => {
+      const key = Object.keys(window.localStorage).find((k) => k.includes("btc-mastery-v1"));
+      return key ? (JSON.parse(window.localStorage.getItem(key)!).concepts as Record<string, { total: number; correct: number }>) : null;
+    });
+    expect(await mastery()).toBeNull(); // nothing saved yet: this is the player the bug hit
+    const plays = page.locator("#plays");
+    await plays.getByRole("button", { name: playName }).first().click();
+    await plays.getByRole("button", { name: /Step 2/ }).first().click();
+    await expect(plays.getByText("What is open?")).toBeVisible({ timeout: 40_000 });
+    await plays.locator("button.border-2:not([disabled])").first().click();
+    await expect.poll(async () => (await reads(page)).length).toBe(1);
+    const [read] = (await reads(page)) as { correct: boolean; conceptIds: string[] }[];
+    const after = (await mastery())!;
+    expect(read.conceptIds.length).toBeGreaterThan(0);
+    for (const id of read.conceptIds) expect(after[id], id).toMatchObject({ total: 1, correct: read.correct ? 1 : 0 });
+  });

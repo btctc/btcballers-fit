@@ -72,6 +72,11 @@ const trail: Possession = {
       best("Bump the cutter, then recover to 4", "Bump, then back to 4", "X2 is behind and nobody is between 2 and the lane. One quick bump gives X2 time to catch up, and you are back on 4 before the outlet is there.", { x4: [186, 300], "2": [304, 336], x2: [322, 312] }, undefined, { x4: [[262, 322]], "2": [[322, 286]] }),
       miss("Stay connected to 4", "2 has a free run", "Nobody slowed the curl. 2 gets to the rim ahead of X2.", { "2": [296, 378], x2: [352, 318] }, "2"),
       miss("Chase 2 and leave 4 open", "4 is the outlet", "A bump is one step and back. You stayed with the cutter after the bump, so 1 throws it to 4 at the elbow.", { x4: [286, 356], "2": [296, 378], x2: [322, 352] }, "4", { x4: [[262, 322]] })),
+    // Coach T, 2026-12-09: X3 starts in normal weak-side help: off the corner, not in the lane, able to get back.
+    decide("x3", "Low helper", "2 is curling to the rim with X2 on his hip. You are the low help, off 3 in the corner.",
+      best("Hold your help spot, off the corner and out of the lane", "Ready to help and to get back", "X2 is still attached and X4 can bump the curl. From here you can reach the rim or the corner.", { "2": [304, 336], x2: [322, 312] }),
+      miss("Run into the lane early", "3 is open in the corner", "X2 is on the cutter's hip. Leaving now gives 1 an easy pass to the corner.", { x3: [330, 384], "2": [296, 378], x2: [318, 362] }, "3"),
+      miss("Hug the corner", "No help at the rim", "From the corner you cannot get to the rim if the curl gets free.", { x3: [464, 412], "2": [296, 378], x2: [352, 318] }, "2")),
   ],
 };
 
@@ -94,6 +99,11 @@ const under: Possession = {
     decide("x2", "Guarding the cutter", "You went under and 2 stops on the wing with the ball coming. What now?",
       best("Close out under control", "Shot contested", "Going under gives up room. Close it with a hand up, on balance.", { "2": [426, 240], x2: [398, 256] }, "2"),
       miss("Stay in the lane", "2 is open", "Nobody is near the shooter.", { "2": [426, 240] }, "2")),
+    // Coach T, 2026-12-09: X4 bumps only when the curl is clear. Here X2 already has the lane.
+    decide("x4", "Guarding the first screener", "2 is coming over the screens and X2 has gone under, into the lane.",
+      best("Stay connected to 4", "4 is covered", "X2 is already in the lane ahead of the cutter. There is nothing to bump, so stay with your player.", { "2": [426, 240], x2: [398, 256] }, "2"),
+      miss("Bump the cutter, then recover to 4", "Two defenders in the lane", "X2 is already waiting there. The bump takes you off 4 for nothing.", { x4: [262, 322], "2": [426, 240] }, "4"),
+      miss("Chase 2 and leave 4 open", "4 is the outlet", "X2 has the cutter. You left the screener alone at the elbow.", { x4: [330, 286], "2": [426, 240] }, "4")),
   ],
 };
 
@@ -231,6 +241,13 @@ const topLockTag: Possession = {
       best("Lift up the sideline into the passer's window", "Open on the lift", "Lifting puts you where 1 can see you and gives X3 a longer run back.", { "3": [446, 300], x3: [392, 372] }, "3"),
       miss("Stay in the corner", "X3 gets back", "The corner is the longest pass on the floor and the shortest recovery for X3.", { x3: [440, 404] }),
       miss("Cut to the rim", "Two cutters, one lane", "2 is already cutting there. You bring a second defender to him.", { "3": [372, 408], "2": [232, 402] })),
+    // Coach T, 2026-12-09: X3 holds the tag until X2 gets back, then recovers toward 3.
+    decide("x3", "Low helper", "You stepped in to tag the cutter. X2 is still behind him and 3 is alone in the corner.",
+      {
+        ...best("Hold the tag until X2 is back, then sprint to 3", "Rim first, then the corner", "The layup is the shot you cannot give up. When X2 arrives, your job is the corner again.", { x3: [440, 398], "2": [232, 402], x2: [249, 408] }),
+        beats: [{ at: 0.5, move: { x3: [272, 396], "2": [232, 402], x2: [249, 408] } }],
+      },
+      miss("Leave 2 now and run back to 3", "2 is open at the rim", "X2 has not caught up. You left the cutter before anyone else had him.", { x3: [430, 396], "2": [232, 402] }, "2")),
   ],
 };
 
@@ -260,6 +277,9 @@ const handoff: Possession = {
     decide("4", "Spaces for the handoff", "5 has the ball and is running the handoff with 3.",
       outsideHandoff(best("Space to the far slot", "Lane clear, outlet open", "You take X4 out of the lane so 3 can turn downhill. You are the outlet if help comes.", { "4": [166, 184], x4: [202, 228], "5": [407, 246], x5: [400, 232], "3": [316, 356], x3: [443, 293] }, "3")),
       miss("Cut to the ball", "X4 is in the handoff", "You brought a third defender to a two player action.", { "4": [304, 250], x4: [322, 270] })),
+    decide("x1", "Guarding the passer", "1 has passed to 5, who is dribbling away from you toward 3.",
+      best("Jump to the ball, between 1 and the pass back", "No pass back, a step closer to help", "When your player passes, move toward the ball. You take away the pass back and you are closer to help.", { x1: [288, 184] }),
+      outsideHandoff(miss("Stay tight on 1", "No help from the top", "1 does not have the ball. Standing next to him, you cannot help when 3 turns the corner.", { "5": [407, 246], "3": [319, 350], x3: [436, 298] }, "3"))),
   ],
 };
 
@@ -300,6 +320,10 @@ const stepUp: Possession = {
     decide("4", "First screener", "2 is denied and 5 is stepping up to screen for 1.",
       { ...best("Space to the far slot", "Room for the screen", "5 is the one initiating. Your spacing keeps X4 away from the screen and gives 1 a pass back.", stepUpFinish), beats: stepUpBeats },
       miss("Step up and screen too", "Two bigs at the ball", "One big initiates at a time. Two screens bring two extra defenders to the ball.", { "5": [272, 180], x5: [314, 258], "4": [222, 176], x4: [214, 210] })),
+    decide("x1", "Guarding the ball", "2 is denied and 5 is stepping up to screen you on the right.",
+      best("Get over the screen and stay with 1", "Still on the ball", "Going over keeps you attached to 1. He cannot stop behind the screen for a free shot.", { "5": [264, 171], x5: [314, 258], "1": [342, 214], x1: [326, 200] }),
+      { ...miss("Stop on the screen", "1 turns the corner", "You ran into 5 and stopped. 1 is past you with only X5 in front of him.", stepUpFinish), beats: stepUpBeats },
+      miss("Go under the screen", "1 shoots behind the screen", "Under gives 1 room at the top. He stops behind 5 and shoots.", { "5": [264, 171], "1": [296, 150], x1: [288, 208] })),
   ],
 };
 

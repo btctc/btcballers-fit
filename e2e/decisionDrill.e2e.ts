@@ -64,18 +64,23 @@ test.describe("decision drill", () => {
     await drill(page).getByRole("button", { name: "Replay choice" }).click();
     await expect(drill(page).getByRole("button", { name: "Replay choice" })).toBeVisible();
 
-    // the other three coverages the cutter reads, each won
-    for (const best of ["Stop on the wing", "Attack X5 downhill", "Backcut behind X2"]) {
+    // Coach T, 2026-12-10: a round is three reads for every player. The cutter has four, so the
+    // fourth (the top-lock) opens the next round after "Play again".
+    for (const best of ["Stop on the wing", "Attack X5 downhill"]) {
       await drill(page).getByRole("button", { name: "Next read" }).click();
       await choices(page).filter({ hasText: best }).click();
       await expect(drill(page).getByText(/^Read won · /)).toBeVisible();
     }
-    await expect(drill(page).getByText("Deny the cut")).toBeVisible(); // the plain words for Top-lock
-    await shot(page, "5-top-lock-read-won");
     await drill(page).getByRole("button", { name: "See recap" }).click();
     await expect(drill(page).getByRole("heading", { name: "Recap" })).toBeFocused();
-    await expect(drill(page).getByText("3 of 4 reads won as 2. This score is for this session only.")).toBeVisible();
+    await expect(drill(page).getByText("2 of 3 reads won as 2. This score is for this session only.")).toBeVisible();
     await shot(page, "6-recap");
+    await drill(page).getByRole("button", { name: "Play again" }).click();
+    await drill(page).getByRole("button", { name: "Start as 2" }).click();
+    await choices(page).filter({ hasText: "Backcut behind X2" }).click();
+    await expect(drill(page).getByText(/^Read won · /)).toBeVisible();
+    await expect(drill(page).getByText("Deny the cut")).toBeVisible(); // the plain words for Top-lock
+    await shot(page, "5-top-lock-read-won");
     // session-local: nothing was saved as a read or anywhere else
     expect(await reads(page)).toEqual([]);
     expect(await page.evaluate(() => Object.keys(window.localStorage).filter((k) => /drill|decision|iverson/i.test(k)))).toEqual([]);
@@ -83,6 +88,9 @@ test.describe("decision drill", () => {
 
   test("defense reads what the offense does next: the low helper on the top-lock", async ({ page }) => {
     await begin(page, /Low helper/);
+    // the low helper's first read is now the curl (2026-12-10). The top-lock is his second.
+    await choices(page).first().click();
+    await drill(page).getByRole("button", { name: "Next read" }).click();
     await expect(drill(page).getByRole("heading", { name: "How do you guard it?" })).toBeVisible();
     await choices(page).filter({ hasText: "Hug the corner" }).click();
     await expect(drill(page).getByRole("heading", { name: "Nobody is at the rim" })).toBeVisible();
@@ -94,8 +102,11 @@ test.describe("decision drill", () => {
     for (const best of ["Hit 2 on the curl", "Hit 2 on the wing", "Hit 5 rolling to the rim"]) {
       await expect(drill(page).getByRole("heading", { name: "What do you do with the ball?" })).toBeVisible();
       await choices(page).filter({ hasText: best }).click();
-      await drill(page).getByRole("button", { name: "Next read" }).click();
+      await drill(page).getByRole("button", { name: /Next read|See recap/ }).click();
     }
+    // the switch is the ball handler's fourth read, so it opens his second round
+    await drill(page).getByRole("button", { name: "Play again" }).click();
+    await drill(page).getByRole("button", { name: "Start as 1" }).click();
     await expect(drill(page).getByRole("heading", { name: "What do you do with the ball?" })).toBeVisible();
     await shot(page, "8-switch-freeze");
     await choices(page).filter({ hasText: "Hit 5 slipping to the rim" }).click();

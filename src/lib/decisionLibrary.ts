@@ -90,7 +90,7 @@ export function drillFromPlay(play: Play): Drill {
 }
 
 export const playDrills: Drill[] = plays.map((p) => (p.id === iversonCurl.id ? iversonCurl : withRoleReads(drillFromPlay(p))));
-export const threeOnThreeDrill: Drill = { id: "three-on-three", name: "3v3 Lab", possessions: threeOnThreePossessions, sides: true };
+export const threeOnThreeDrill: Drill = { id: "three-on-three", name: "3 on 3 Lab", possessions: threeOnThreePossessions, sides: true };
 export const allDrills: Drill[] = [...playDrills, threeOnThreeDrill];
 export const drillFor = (id: string): Drill | undefined => allDrills.find((d) => d.id === id);
 // The 3v3 seats keep the names the game already used.
