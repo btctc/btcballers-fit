@@ -2,6 +2,8 @@
 // evaluates the court it actually produced and plays out the rest of the possession.
 import { at, type Point } from "@/lib/courtMath";
 import { holderAt, stageBetween, type Frame } from "@/lib/decisions";
+import { defenseReads } from "@/lib/threeOnThreeDefense";
+import { cpuActions, type CpuChoice } from "@/lib/threeOnThreeActions";
 import { actorFor, choiceStage, scenes, setupStage, type Role, type Side } from "@/lib/threeOnThree";
 
 export const levels = ["Rookie", "Varsity", "Elite"] as const;
@@ -13,12 +15,13 @@ type Defense = "x1" | "x2" | "x3";
 const offense = ["1", "2", "3"] as const;
 const defense = ["x1", "x2", "x3"] as const;
 const rim: Point = [250, 413];
+const allScenes = [...scenes, ...cpuActions];
 // Opponent ratings let steady good reads move a player through the current tier.
 // Closeout range and how many outlets the computer checks control its play.
 const settings = {
   Rookie: { rating: 975, closeout: 28, reads: 1 },
   Varsity: { rating: 1260, closeout: 49, reads: 2 },
-  Elite: { rating: 1325, closeout: 68, reads: 3 },
+  Elite: { rating: 1325, closeout: 68, reads: 2 },
 } as const;
 
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -89,21 +92,32 @@ export const possessionsPerMatch = 6;
 
 export function drawScene(match: Match, turn: number, results: readonly PossessionResult[]) {
   const side = turn % 2 ? "defense" : "offense";
-  const order = scenes.filter((scene) => scene.side === side)
-    .sort((a, b) => roll(match.seed, scenes.indexOf(a)) - roll(match.seed, scenes.indexOf(b)));
+  const order = allScenes.filter((scene) => scene.side === side)
+    .sort((a, b) => roll(match.seed, allScenes.indexOf(a)) - roll(match.seed, allScenes.indexOf(b)));
+  // Keep the live baseline read and the weak-side pindown in every game.
+  const taughtAction = side === "offense" ? "baseline-drive" : "wing-pindown";
+  const scheduled = order.slice(0, possessionsPerMatch / 2);
+  if (!scheduled.some(({ id }) => id === taughtAction)) scheduled[scheduled.length - 1] = order.find(({ id }) => id === taughtAction)!;
+  const next = scheduled[Math.floor(turn / 2)];
   // Better opponents remember how you guarded earlier possessions. They may call the
   // same action again after a score. The new possession can start on the opposite side.
   const scored = results.filter((result) => result.side === "defense" && result.points > 0).at(-1);
-  const repeat = side === "defense" && scored && match.level !== "Rookie"
+  const repeat = side === "defense" && next.id !== taughtAction && scored && match.level !== "Rookie"
     && results.filter((result) => result.side === "defense" && result.scene === scored.scene).length === 1
     && (match.level === "Elite" || roll(match.seed, turn + 30) < .45);
-  const call = (repeat ? order.find((candidate) => candidate.id === scored.scene) : undefined) ?? order[Math.floor(turn / 2)];
+  const call = (repeat ? order.find((candidate) => candidate.id === scored.scene) : undefined) ?? next;
   const beatCoverage = match.level === "Elite" && results.some((result) => result.side === "offense" && result.points > 0);
   const switchChance = match.level === "Elite" ? .55 : match.level === "Varsity" ? .25 : 0;
   const scene = call.id === "pnr-drop" && (beatCoverage || roll(match.seed, turn + 50) < switchChance) ? switchRead : call;
   const flipped = roll(match.seed, turn + 12) < .5;
   const ready = setupStage(scene);
-  return { scene, flipped, setup: flipped ? mirror(ready) : ready, actor: actorFor(side, match.seats[side]) };
+  const seat = match.seats[side];
+  const read = scene.reads[seat];
+  const challenge = defenseReads[scene.id]?.[seat];
+  const choices: readonly CpuChoice[] = challenge
+    ? [...read.choices.map((choice, i) => ({ ...choice, label: challenge.labels?.[i] ?? choice.label })), challenge.extra]
+    : read.choices;
+  return { scene, flipped, setup: flipped ? mirror(ready) : ready, actor: actorFor(side, seat), choices, prompt: challenge?.prompt ?? (scene.id === "baseline-drive" ? read.prompt : undefined) };
 }
 
 function mirror(stage: ReturnType<typeof stageBetween>): ReturnType<typeof stageBetween> {
@@ -116,16 +130,20 @@ function nearest(point: Point, frame: Frame): Defense {
 
 function look(frame: Frame, shooter: Offense) {
   const point = frame.spots[shooter];
-  const gap = distance(point, frame.spots[nearest(point, frame)]);
+  const defender = frame.spots[nearest(point, frame)];
+  const gap = distance(point, defender);
   const depth = distance(point, rim);
   const points = (point[1] >= 322 ? Math.abs(point[0] - rim[0]) >= 220 : depth >= 237.5) ? 2 : 1;
-  const base = depth <= 70 ? .63 : depth <= 160 ? .5 : points === 2 ? .32 : .38;
-  return { points, chance: Math.min(.96, Math.max(.08, base + Math.min(95, gap) / 265 - (gap < 34 ? .27 : 0))) };
+  const base = depth <= 70 ? .62 : depth <= 160 ? .49 : points === 2 ? .23 : .36;
+  // A body between the ball and the rim takes away more than a trailing hand.
+  // Even an open long jumper has a lower make rate than a close finish.
+  const contest = gap >= 34 ? 0 : distance(defender, rim) < depth ? .43 : .23;
+  return { points, chance: Math.min(points === 2 ? .47 : .92, Math.max(.07, base + Math.min(90, gap) / 310 - contest)) };
 }
 
-type Opportunity = { frame: Frame; shooter: Offense; action: string; drive?: boolean };
+type Opportunity = { frame: Frame; shooter: Offense; action: string };
 
-function attack(frame: Frame, level: Level): Opportunity {
+function attack(frame: Frame, level: Level, closingLevel?: Level): Opportunity {
   const handler = frame.holder as Offense;
   const start = frame.spots[handler];
   const options: Opportunity[] = [{ frame, shooter: handler, action: "The ball handler takes the shot." }];
@@ -133,24 +151,25 @@ function attack(frame: Frame, level: Level): Opportunity {
   const blockers = defense.map((actor) => frame.spots[actor]);
   if (distance(start, rim) > 64 && distance(start, rim) < 191 && laneWidth(start, edge, blockers) > 36) {
     const spot = toward(start, edge, 85);
-    options.push({ frame: { ...frame, spots: { ...frame.spots, [handler]: spot } }, shooter: handler, action: "The ball handler attacks an open lane.", drive: true });
+    options.push({ frame: { ...frame, spots: { ...frame.spots, [handler]: spot } }, shooter: handler, action: "The ball handler attacks an open lane." });
   }
 
   const outlets = offense.filter((actor) => actor !== handler)
     .filter((actor) => laneWidth(start, frame.spots[actor], blockers) > 23)
     .sort((a, b) => distance(start, frame.spots[a]) - distance(start, frame.spots[b]));
-  for (const shooter of outlets) {
+  for (const shooter of outlets.slice(0, settings[level].reads)) {
     options.push({ frame: { ...frame, holder: shooter }, shooter, action: `The ball goes to ${shooter} in the open window.` });
   }
 
-  // Rookie sees the ball and the nearest outlet. Better opponents scan across the floor and
-  // compare the available shot values before committing to a pass, drive or jumper.
-  const considered = options.filter((option, i) => i === 0 || option.drive || outlets.slice(0, settings[level].reads - 1).includes(option.shooter));
-  return considered.reduce((best, candidate) => {
-    const a = look(candidate.frame, candidate.shooter);
-    const b = look(best.frame, best.shooter);
-    return a.points * a.chance > b.points * b.chance + .06 ? candidate : best;
-  });
+  // Evaluate each shot after the closeout so an exposed receiver does not
+  // look open only because the agent ignored the defender on that option.
+  const value = (option: Opportunity) => {
+    const { points, chance } = look(option.frame, option.shooter);
+    return points * chance;
+  };
+  return options
+    .map((option) => closingLevel ? { ...option, frame: contest(frame, option, closingLevel) } : option)
+    .reduce((best, candidate) => value(candidate) > value(best) + .06 ? candidate : best);
 }
 
 function contest(from: Frame, opportunity: Opportunity, level: Level): Frame {
@@ -168,6 +187,37 @@ function contest(from: Frame, opportunity: Opportunity, level: Level): Frame {
   return { ...frame, spots: { ...frame.spots, [defender]: toward(spot, target, recovery) } };
 }
 
+
+export type Rebound = { by: Defense; stage: ReturnType<typeof stageBetween> };
+
+function reboundAfter(shot: Frame, shooter: Offense, shotValue: number, switched: boolean): Rebound {
+  // Pair the box-outs with the current matchups. A switch trades the two screen
+  // defenders, while the weak-side defender stays attached to the spacer.
+  const assignments = switched ? ["2", "1", "3"] as const : offense;
+  const spots = { ...shot.spots };
+  const seals = defense.map((defender, i) => {
+    const opponent = assignments[i];
+    const crash = toward(spots[opponent], rim, Math.min(42, Math.max(0, distance(spots[opponent], rim) - 44)));
+    const seal = toward(crash, rim, 29);
+    spots[opponent] = crash;
+    spots[defender] = seal;
+    return { defender, seal };
+  });
+
+  // The carom goes off the opposite side of the rim. Longer shots come out
+  // farther. Credit the defender with the shortest route through the seal.
+  const side = shot.spots[shooter][0] <= rim[0] ? 1 : -1;
+  const pickup: Point = [rim[0] + side * (shotValue === 2 ? 76 : 44), shotValue === 2 ? 350 : 375];
+  const pathLength = ({ defender, seal }: (typeof seals)[number]) =>
+    distance(shot.spots[defender], seal) + distance(seal, pickup);
+  const { defender: by, seal } = seals.reduce((best, next) => pathLength(next) < pathLength(best) ? next : best);
+  spots[by] = pickup;
+  const stage = stageBetween(shot, { spots, holder: by }, undefined, { [by]: [seal] });
+  // The shooter finishes the release before following the shot.
+  stage.actors.find(({ id }) => id === shooter)!.path.splice(1, 0, [...shot.spots[shooter], .14]);
+  return { by, stage };
+}
+
 export type PossessionResult = {
   scene: string;
   side: Side;
@@ -177,36 +227,63 @@ export type PossessionResult = {
   made: boolean;
   shotValue: number;
   chance: number;
+  opening: ReturnType<typeof stageBetween> | null;
   play: ReturnType<typeof stageBetween>;
   finish: ReturnType<typeof stageBetween>;
+  rebound: Rebound | null;
   action: string;
   read: Scene["reads"][number]["choices"][number];
+  betterRead?: string;
   coverage: string;
 };
 
-export function playPossession(match: Match, turn: number, results: readonly PossessionResult[], choice: 0 | 1): PossessionResult {
-  const { scene, flipped } = drawScene(match, turn, results);
-  const read = scene.reads[match.seats[scene.side]].choices[choice];
-  const play = choiceStage(scene, read);
-  const from: Frame = {
-    spots: Object.fromEntries(play.actors.map((actor) => [actor.id, at(actor.path, 1)])),
-    holder: holderAt(play, 1),
+function endingFrame(stage: ReturnType<typeof stageBetween>): Scene["freeze"] {
+  return {
+    spots: Object.fromEntries(stage.actors.map((actor) => [actor.id, at(actor.path, 1)])) as Scene["freeze"]["spots"],
+    holder: holderAt(stage, 1) as Offense,
   };
-  // The authored pull-up is already the athlete's shot choice. It needs no second
-  // play call. Other reads leave the ball live and the offense reacts to the new floor.
-  const pullUp = scene.id === "pnr-drop" && match.seats.offense === 0 && read.won;
-  const offenseLevel = scene.side === "defense" ? match.level : "Elite";
-  const opportunity = pullUp
-    ? { frame: from, shooter: from.holder as Offense, action: "You rise into the pull-up." }
-    : attack(from, offenseLevel);
-  const frame = scene.side === "offense" && !pullUp ? contest(from, opportunity, match.level) : opportunity.frame;
-  const { chance, points } = look(frame, opportunity.shooter);
+}
+
+export function nextRead(match: Match, turn: number, results: readonly PossessionResult[], choice: number) {
+  const { scene, choices, flipped } = drawScene(match, turn, results);
+  const opening = choices[choice];
+  if (!opening.next) return null;
+  const stage = choiceStage(scene, opening);
+  return { ...opening.next, stage: flipped ? mirror(stage) : stage };
+}
+
+export function playPossession(match: Match, turn: number, results: readonly PossessionResult[], choice: number, second?: number): PossessionResult {
+  const { scene, flipped, choices } = drawScene(match, turn, results);
+  const first = choices[choice];
+  const follow = second === undefined ? undefined : first.next?.choices[second];
+  const opening = follow ? choiceStage(scene, first) : null;
+  const read = follow ?? first;
+  const play = choiceStage(opening ? { ...scene, freeze: endingFrame(opening) } : scene, read);
+  const from = endingFrame(play);
+  // Both drop choices commit the guard to a shot. Driving into the big cannot
+  // turn into an unrelated pass or rescue shot after the athlete has committed.
+  const dropShot = scene.id === "pnr-drop" && match.seats.offense === 0;
+  const playerOffense = scene.side === "offense";
+  const stopEarned = !playerOffense && read.won;
+  const offenseLevel = playerOffense ? "Elite" : match.level;
+  const closingLevel = playerOffense ? match.level : stopEarned ? "Elite" : undefined;
+  const opportunity: Opportunity = dropShot || read.shoot
+    ? { frame: from, shooter: from.holder, action: dropShot ? (read.won ? "You rise into the pull-up." : "X2 contests the drive at the rim.") : read.result + "." }
+    : attack(from, offenseLevel, closingLevel);
+  const frame = opportunity.frame;
+  const lookAtRim = look(frame, opportunity.shooter);
+  const points = lookAtRim.points;
+  const chance = stopEarned ? 0 : lookAtRim.chance;
   const made = roll(match.seed, turn + 80) < chance;
   const finish = stageBetween(from, frame);
+  const board = made ? null : reboundAfter(frame, opportunity.shooter, points, scene.coverage === "Switch");
+  const rebound = board && flipped ? { ...board, stage: mirror(board.stage) } : board;
   return {
     scene: scene.id, side: scene.side, choice, points: made ? points : 0, shooter: opportunity.shooter,
-    made, shotValue: points, chance, play: flipped ? mirror(play) : play, finish: flipped ? mirror(finish) : finish,
-    action: opportunity.action, read, coverage: scene.coverage,
+    made, shotValue: points, chance, opening: opening && flipped ? mirror(opening) : opening, play: flipped ? mirror(play) : play, finish: flipped ? mirror(finish) : finish,
+    rebound, action: opportunity.action, read,
+    betterRead: read.won ? undefined : (follow ? first.next?.choices : choices)?.find((option) => option.won)?.label,
+    coverage: scene.coverage,
   };
 }
 

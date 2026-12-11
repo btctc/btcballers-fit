@@ -655,3 +655,12 @@ The opponent game lives at `/lab/3v3/opponent`. It plays six alternating possess
 Each possession starts with a 1.8-second Offense or Defense cue and the player's assignment. The court holds its opening frame under the cue. The scoreboard keeps the side visible during play, and the cue uses the app's display font. Reduced motion displays the same static cue.
 
 Verified on the combined Decision Engine and made-shot candidate. The type check and production build passed, 2,482 unit tests passed, and lint reported zero errors. The 12 focused Chromium checks passed across the phone and laptop projects, including 320 × 568 portrait, 768 × 1024 tablet, and 667 × 375 and 568 × 320 landscape. Timing and font checks passed in both profiles. The production dependency audit found zero vulnerabilities. See the release pull requests for full browser and deployment checks.
+
+### 3 on 3 possession reads and finishes
+
+- Correct reads and shot outcomes are separate. The balanced pull-up is the correct read when X2 is deep in drop, even on a miss. A missed read shows the better decision.
+- Every defensive role gets three choices with one correct read. A correct read earns a contested miss, followed by box-outs and a defensive rebound. The handoff includes a possession that can continue from the exchange to a pass to the weak-side cutter.
+- Each game includes a baseline drive and lift plus a weak-side pindown. Other actions rotate and can start on either side. A successful baseline entry opens a second live read for any offensive role. Replay keeps both reads in order without changing the score.
+- The opening assignment holds for 2.5 seconds. Made shots show a BUCKET callout in the athlete's avatar color when their team scores, and the scoreboard updates at the make.
+
+Validation on the release candidate includes the type check, lint with zero errors, 2,488 unit tests and a production build. The targeted browser checks cover the drop read, all handoff choices, the two-read baseline sequence, jersey color, and short portrait and landscape layouts. Normal-speed playback was checked for the make, score update and defensive rebound.
