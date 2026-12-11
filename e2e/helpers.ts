@@ -5,23 +5,26 @@ export const LEVELS = ["rookie", "sixth-man", "starter", "captain", "all-star", 
 // Coach T's rule: the play and every answer are on one screen. Nothing an athlete has to tap may
 // sit under the menu at the top or under the quote bar at the bottom.
 export async function expectOnScreen(page: Page, items: Locator, what: string) {
-  // the quote bar is on the business website only. In the app there is none.
-  const ticker = page.locator(".quote-ticker");
-  const bar = (await ticker.count()) ? await ticker.boundingBox() : null;
-  const menu = await page.locator("header").first().boundingBox();
-  // the app's bottom bar covers what is under it too, whenever it is showing
-  const dock = await page.locator(".app-dock").boundingBox().catch(() => null);
-  const floor = bar ? bar.y : page.viewportSize()!.height;
-  const bottom = dock && dock.height > 0 ? Math.min(floor, dock.y) : floor;
-  const top = menu ? menu.height : 0;
-  const n = await items.count();
-  expect(n, `no ${what} found`).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) {
-    const box = await items.nth(i).boundingBox();
+  const { top, bottom } = await page.evaluate(() => {
+    const header = document.querySelector("header")?.getBoundingClientRect();
+    const ticker = document.querySelector(".quote-ticker")?.getBoundingClientRect();
+    const dock = document.querySelector(".app-dock")?.getBoundingClientRect();
+    return {
+      top: header?.height ?? 0,
+      bottom: Math.min(window.innerHeight, ticker?.height ? ticker.top : Infinity, dock?.height ? dock.top : Infinity),
+    };
+  });
+  const boxes = await items.evaluateAll((nodes) => nodes.map((node) => {
+    if (!node.getClientRects().length) return null;
+    const { top, bottom } = node.getBoundingClientRect();
+    return { top, bottom };
+  }));
+  expect(boxes.length, `no ${what} found`).toBeGreaterThan(0);
+  boxes.forEach((box, i) => {
     expect(box, `${what} ${i + 1} is not drawn`).not.toBeNull();
-    expect(box!.y + box!.height, `${what} ${i + 1} is cut off by the quote bar`).toBeLessThanOrEqual(bottom + 1);
-    expect(box!.y, `${what} ${i + 1} is hidden under the menu`).toBeGreaterThanOrEqual(top - 1);
-  }
+    expect(box!.bottom, `${what} ${i + 1} is cut off by bottom navigation or the quote bar`).toBeLessThanOrEqual(bottom + 1);
+    expect(box!.top, `${what} ${i + 1} is hidden under the menu`).toBeGreaterThanOrEqual(top - 1);
+  });
 }
 
 // Start from a clean device, with anything a test needs already saved.

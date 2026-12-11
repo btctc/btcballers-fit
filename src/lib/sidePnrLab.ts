@@ -11,7 +11,7 @@
 // flip and the snake are drawn are Claude's, waiting on Coach T.
 
 import type { StagePlay } from "@/components/CourtStage";
-import { toStage, type Play, type Step } from "@/lib/plays";
+import { leftWeakSideExchange, toStage, type Play, type Step } from "@/lib/plays";
 import { toPossession, type Possession } from "@/lib/possession";
 import type { Grade, Lab, LabCoverage, Outcome } from "@/lib/pnrLab";
 
@@ -129,8 +129,8 @@ const coverages: LabCoverage[] = [
     outcomes: {
       throwback: one("Optimal", "5 rolls with the smaller defender behind him and seals. You throw it inside.", { "5": [392, 290, 342, 380], "x1": [380, 280, 356, 360], "x5": [404, 242] }, "5 has a guard on his back at the rim.", "5"),
       // After a switch, x1 belongs to 5 (see swap on the show step). When 5 pops, x1 goes with him. The weak side helps on the drive: x4 steps to the nail, x3 pulls in from the corner.
-      middle: one("Optimal", "You use the screen and attack the big off the dribble to the middle. 5 pops out to give you room.", { "1": [372, 168, 304, 296], "x5": [384, 190, 340, 262], "5": [440, 250], "x4": [176, 252], "x3": [84, 392] }, "You beat the slower defender. Attacking the big after a switch is exactly what you want."),
-      snake: one("Strong", "You come off the screen and cut back in front of the big. 5 pops out to give you room.", { "1": [366, 172, 372, 264], "x5": [384, 190, 372, 226], "5": [440, 250], "x4": [190, 250], "x3": [84, 392] }, "You are past the big. A good play, though the straight line to the rim was quicker."),
+      middle: one("Optimal", "You use the screen and attack the big off the dribble to the middle. 5 pops out to give you room.", { "1": [372, 168, 304, 296], "x5": [384, 190, 340, 262], "5": [440, 250], "x3": [176, 252], "x4": [84, 392] }, "You beat the slower defender. Attacking the big after a switch is exactly what you want."),
+      snake: one("Strong", "You come off the screen and cut back in front of the big. 5 pops out to give you room.", { "1": [366, 172, 372, 264], "x5": [384, 190, 372, 226], "5": [440, 250], "x3": [190, 250], "x4": [84, 392] }, "You are past the big. A good play, though the straight line to the rim was quicker."),
       rim: one("Strong", "You go away from the screen and drive the big baseline.", { "1": [458, 290, 336, 400], "x5": [436, 280, 384, 372], "x1": [376, 220] }, "You beat the slower defender to the rim the long way around."),
       pullup: one("Acceptable", "You take the sideline and pull up over the big.", { "1": [452, 256, 448, 296], "x5": [432, 276] }, "A shot over a bigger defender. You had a mismatch and settled."),
       // A second screen against a switching defense gets switched again. x1 takes the ball back
@@ -149,7 +149,11 @@ const coverages: LabCoverage[] = [
 ];
 
 const FREEZE_AFTER = 2;
-const steps = (c: LabCoverage, choice?: string): Step[] => [lead, c.show, ...(choice ? c.outcomes[choice].steps : [])];
+const steps = (c: LabCoverage, choice?: string): Step[] => [
+  lead,
+  { ...c.show, say: `${c.show.say} 3 lifts and 4 fills the weak-side corner.`, go: { ...leftWeakSideExchange("3", "4"), ...c.show.go } },
+  ...(choice ? c.outcomes[choice].steps : []),
+];
 function play(c: LabCoverage, choice?: string): Play {
   const s = steps(c, choice);
   return {

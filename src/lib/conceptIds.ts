@@ -211,6 +211,7 @@ export const CONCEPT_IDS: Record<string, string> = {
   "through": "through",
   "thru": "through",
   "top lock": "top-lock",
+  "top-lock": "top-lock",
   "triple gap": "triple-gap",
   "twist": "twist",
   "ucla": "ucla",

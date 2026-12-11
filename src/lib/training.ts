@@ -304,11 +304,15 @@ export function loadMastery(): MasteryStore {
 export function saveRead(r: ReadRecord) {
   try {
     const before = loadReads();
+    // Mastery is read before the new answer is saved. A player with no mastery record gets one
+    // built from the history, and that history must not hold this answer yet, or the answer is
+    // counted twice (Codex review of 9341afb, 2026-12-10).
+    const mastery = loadMastery();
     // counted before the history is cut, so a read that falls off the end is still counted
     device.set(TALLY_KEY, JSON.stringify(growTally(loadTally(), before, r, originId())));
     device.set(READS_KEY, JSON.stringify(addRead(before, r)));
     // mastery is kept on its own, so it survives when old history is dropped
-    device.set(MASTERY_KEY, JSON.stringify(record(loadMastery(), r)));
+    device.set(MASTERY_KEY, JSON.stringify(record(mastery, r)));
     window.dispatchEvent(new Event(CHANGED));
   } catch {
     // private browsing: history just does not save

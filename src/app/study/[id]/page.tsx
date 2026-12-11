@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { BackToThreeOnThreeReport } from "@/components/ThreeOnThreeReport";
 import { notFound } from "next/navigation";
 import PlayDiagram from "@/components/PlayDiagram";
 import TermProgress from "@/components/TermProgress";
@@ -31,9 +33,12 @@ export default async function Page({ params }: Props) {
   const chip = "inline-flex min-h-[2.75rem] items-center justify-center border border-white/25 px-3 py-2 text-base font-semibold transition hover:border-btc-orange hover:text-btc-orange";
   return (
     <div className="mx-auto max-w-3xl px-5 pb-20 pt-6 md:pt-8">
+      <Suspense fallback={null}><BackToThreeOnThreeReport /></Suspense>
+      <div>
       <Link href={`/study#${termAnchor(t.id)}`} className="label relative mb-4 inline-flex items-center gap-2 text-btc-white/75 transition before:absolute before:-inset-x-3 before:-inset-y-4 before:content-[''] hover:text-btc-orange">
         <span aria-hidden="true">←</span> Study hall
       </Link>
+      </div>
 
       <article>
         <div className="label text-btc-orange">{t.side === "defense" ? "Defense" : t.side === "offense" ? "Offense" : "The game"}</div>

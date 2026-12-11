@@ -148,7 +148,7 @@ describe("pass timing", () => {
         steps.forEach((step, k) => {
           if (!step.pass) return;
           const leaves = stage.ball[pass++].until;
-          const lands = leaves + stage.pass!;
+          const lands = leaves + (stage.ball[pass].flight ?? stage.pass!);
           expect(lands, "the pass lands inside its own step").toBeLessThanOrEqual((k + 1) * d + 1e-9);
           for (const a of stage.actors.filter((a) => a.team === "defense")) {
             const start = posAt(a.path, k * d);
@@ -158,7 +158,7 @@ describe("pass timing", () => {
             if (ordered) {
               // a defender showing a coverage is already where they are going when the ball leaves
               expect(Math.hypot(atLeave[0] - end[0], atLeave[1] - end[1]), `${a.id} still moving`).toBeLessThan(1);
-            } else if (!(a.id.slice(1) in (step.go ?? {}))) {
+            } else if (!(a.id.slice(1) in (step.go ?? {})) && !(step.handoff && step.pass === a.id.slice(1))) {
               // a defender whose player is standing still has not started reacting to a pass that is still in the passer's hands
               expect(Math.hypot(atLeave[0] - start[0], atLeave[1] - start[1]), `${a.id} moved early`).toBeLessThan(1);
             }

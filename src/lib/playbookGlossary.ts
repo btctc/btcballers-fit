@@ -276,7 +276,7 @@ export const glossarySections: GlossarySection[] = [
     entries: [
       { term: "Tag", definition: "A help defender bumps the roller for a moment, then sprints back out to their own man." },
       { term: "Through (Thru)", definition: "Cutting or screening directly through an area of the floor." },
-      { term: "Top Lock", definition: "Standing between a shooter and the screen so they cannot use it." },
+      { term: "Top-lock", definition: "Deny the cut. Standing between a shooter and the screen so they cannot use it." },
       { term: "Triple Gap", definition: "Your nearest teammate is three passes away. The biggest driving lane on the floor. Attack it." },
       { term: "Twist", definition: "The ballhandler uses two ball screens from two different teammates, set in opposite directions. Often run out of Horns." },
     ],

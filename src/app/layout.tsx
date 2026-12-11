@@ -9,9 +9,9 @@ import SiteChrome from "@/components/SiteChrome";
 // Fonts are served from this site, not fetched from Google. That keeps athlete visits free of
 // third-party requests, lets the build run with no network, and lets the app work offline later.
 // All three are open fonts under the SIL Open Font License (see docs/DEPENDENCY_LICENSES.md).
-const display = localFont({ src: "./fonts/anton-latin-400-normal.woff2", weight: "400", variable: "--font-display", display: "optional" });
-const body = localFont({ src: "./fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-body", display: "optional" });
-const mono = localFont({ src: "./fonts/jetbrains-mono-latin-wght-normal.woff2", weight: "100 800", variable: "--font-mono", display: "optional" });
+const display = localFont({ src: "./fonts/anton-latin-400-normal.woff2", weight: "400", variable: "--font-display", display: "swap" });
+const body = localFont({ src: "./fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--font-body", display: "swap" });
+const mono = localFont({ src: "./fonts/jetbrains-mono-latin-wght-normal.woff2", weight: "100 800", variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "BTC Ballers - Basketball training in Dallas",

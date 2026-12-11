@@ -35,3 +35,29 @@ export function at(path: Stop[], t: number): Point {
 }
 
 export const lerp = (p: Point, q: Point, u: number): Point => [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u];
+
+// A handoff happens on the perimeter shoulder. The receiver approaches to one side,
+// brushes the giver without crossing their body, then clears the shoulder before cutting.
+export const HANDOFF_RELEASE = 0.55;
+export const HANDOFF_FLIGHT = 0.035;
+
+export function handoffRoute(giver: Point, approach: Point, finish?: Point, clearance = 36): Stop[] {
+  const dx = giver[0] - 250;
+  const dy = giver[1] - 413;
+  const distance = Math.hypot(dx, dy) || 1;
+  const normal: Point = [dx / distance, dy / distance];
+  const tangent: Point = [-normal[1], normal[0]];
+  const side = (p: Point) => (p[0] - giver[0]) * tangent[0] + (p[1] - giver[1]) * tangent[1];
+  const shoulder: Point = [giver[0] + normal[0] * clearance, giver[1] + normal[1] * clearance];
+  const along = (point: Point, width: number, time: number): Stop => {
+    const offset = side(point) < 0 ? -width : width;
+    return [shoulder[0] + tangent[0] * offset, shoulder[1] + tangent[1] * offset, time];
+  };
+  return [
+    along(approach, 22, 0.37),
+    [...shoulder, 0.51],
+    [...shoulder, 0.62],
+    ...(finish && Math.hypot(finish[0] - giver[0], finish[1] - giver[1]) >= clearance
+      ? [along(finish, 29, 0.76), [...finish, 0.94] as Stop] : []),
+  ];
+}
