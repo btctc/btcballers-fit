@@ -8,8 +8,14 @@ const rankKeys = (page: Page) => page.evaluate(() => Object.keys(localStorage).f
 
 async function sixPossessions(page: Page) {
   for (let turn = 0; turn < 6; turn++) {
-    await expect(game(page).getByText(turn % 2 ? "CPU ball" : "Your ball", { exact: true })).toBeVisible();
+    const side = turn % 2 ? "Defense" : "Offense";
+    const intro = game(page).locator("figure").getByRole("status");
+    await expect(intro).toContainText(side);
+    await expectOnScreen(page, intro, "possession assignment");
+    await expectOnScreen(page, game(page).getByRole("button", { name: "Start play" }), "start play");
+    await game(page).getByRole("button", { name: "Start play" }).click();
     await expect(choices(page)).toHaveCount(2);
+    await expect(game(page).getByLabel("Score", { exact: true }).getByText(side)).toBeVisible();
     await expectOnScreen(page, choices(page), "both opponent-game options");
     await expectOnScreen(page, game(page).locator("figure > svg"), "opponent-game court");
     await choices(page).first().click();
@@ -61,14 +67,45 @@ test("ranked score survives reload and belongs only to the athlete who played", 
   expect(await rankKeys(page)).toHaveLength(1);
 });
 
-for (const viewport of [{ width: 768, height: 1024 }, { width: 667, height: 375 }]) {
+for (const viewport of [{ width: 768, height: 1024 }, { width: 667, height: 375 }, { width: 568, height: 320 }]) {
   test(`keeps the court and controls in view at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await fresh(page, route);
     await game(page).getByRole("button", { name: "Start ranked match" }).click();
+    await expectOnScreen(page, game(page).locator("figure").getByRole("status"), "possession assignment");
+    await expectOnScreen(page, game(page).getByRole("button", { name: "Start play" }), "start play");
+    await game(page).getByRole("button", { name: "Start play" }).click();
     await expect(choices(page)).toHaveCount(2);
     await expectOnScreen(page, game(page).locator("figure > svg"), "opponent-game court");
     await expectOnScreen(page, choices(page), "both opponent-game options");
   });
 }
+
+
+test("holds the opening frame under the assignment cue and uses the site's display font", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
+  await fresh(page, route);
+  await page.clock.pauseAt(Date.now() + 100);
+  const match = game(page);
+  await match.getByRole("button", { name: "Start ranked match" }).click();
+  const cue = match.locator("figure").getByRole("status");
+  const ball = match.locator("figure g:has(> circle.ball-pulse)");
+  await expect(cue).toContainText("Offense");
+  await expect(ball).toHaveAttribute("transform", /translate/);
+  const start = await ball.getAttribute("transform");
+  const cueFont = await cue.locator("strong").evaluate((element) => getComputedStyle(element).fontFamily);
+  const titleFont = await match.getByRole("heading", { name: "Play vs. CPU" }).evaluate((element) => getComputedStyle(element).fontFamily);
+  expect(cueFont).toBe(titleFont);
+
+  await page.clock.runFor(1600);
+  await expect(cue).toBeVisible();
+  await expect(ball).toHaveAttribute("transform", start!);
+  await expect(choices(page)).toHaveCount(0);
+  await page.clock.runFor(200);
+  await expect(cue).toHaveCount(0);
+  await expect(match.getByRole("heading", { name: "Watch the action" })).toBeVisible();
+  await page.clock.runFor(3000);
+  await expect(choices(page)).toHaveCount(2);
+});

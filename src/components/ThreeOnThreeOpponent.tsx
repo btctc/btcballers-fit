@@ -17,10 +17,15 @@ const levelDetails = { Rookie: "Basic reads and shorter closeouts", Varsity: "On
 const activeProfile = () => listProfiles().active.id;
 const getDefaultProfile = () => "main";
 
-function MatchCourt({ stage, actor, running, shot, onEnd }: {
+type CourtAssignment = { side: Side; role: string };
+const assignmentLabel = (side: Side) => side === "offense" ? "Offense" : "Defense";
+const ASSIGNMENT_MS = 1800;
+
+function MatchCourt({ stage, actor, running, assignment, shot, onEnd }: {
   stage: StagePlay;
   actor: string;
   running: boolean;
+  assignment?: CourtAssignment;
   shot?: PossessionResult;
   onEnd: () => void;
 }) {
@@ -35,8 +40,7 @@ function MatchCourt({ stage, actor, running, shot, onEnd }: {
       paintPlay(stage, refs, routes, t);
       if (!shot || !ball || progress < 0) return;
       if (shot.made) {
-        paintShot(refs, ball, progress);
-        if (shot.side === "defense") refs.made?.setAttribute("stroke", "#F4F6FA");
+        paintShot(refs, ball, progress, shot.side === "defense");
         return;
       }
       const fromX = ball[0] + BALL_OFFSET[0];
@@ -47,7 +51,7 @@ function MatchCourt({ stage, actor, running, shot, onEnd }: {
       refs.ball?.setAttribute("transform", `translate(${fromX + (RIM[0] - fromX) * hit + 28 * direction * carom},${fromY + (RIM[1] - fromY) * hit - 24 * carom})`);
     };
     if (!running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      paint(1, 1);
+      paint(assignment ? 0 : 1, 1);
       if (running) end.current();
       return;
     }
@@ -55,7 +59,7 @@ function MatchCourt({ stage, actor, running, shot, onEnd }: {
     const moved = stage.actors.some(({ path }) => path.some(([x, y]) => x !== path[0][0] || y !== path[0][1]));
     const clip = courtClip(stage.actors.map((a) => a.path), stage.beatMs, 0, 1);
     const travel = moved || stage.ball.length > 1 ? clip.duration : 0;
-    const release = travel + 180;
+    const release = travel + (shot?.made ? 0 : 180);
     const duration = shot ? release + SHOT_MS : travel;
     let start: number | undefined;
     let raf = 0;
@@ -69,7 +73,7 @@ function MatchCourt({ stage, actor, running, shot, onEnd }: {
     paint(0, -1);
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [stage, refs, running, shot]);
+  }, [stage, refs, running, shot, assignment]);
 
   return (
     <figure className={base.figure}>
@@ -82,15 +86,27 @@ function MatchCourt({ stage, actor, running, shot, onEnd }: {
         names={{ [actor]: actor.toUpperCase() }}
         labelSide={{ [actor]: "top" }}
       />
+      {assignment && (
+        <div className={styles.assignment} data-side={assignment.side} role="status" aria-atomic="true">
+          <div className={styles.assignmentCard}>
+            <strong className="display">{assignmentLabel(assignment.side)}</strong>
+            <span>{actor.toUpperCase()} · {assignment.role}</span>
+          </div>
+        </div>
+      )}
     </figure>
   );
 }
 
-type Phase = "setup" | "read" | "move" | "finish" | "feedback" | "final";
+type Phase = "intro" | "setup" | "read" | "move" | "finish" | "feedback" | "final";
 type ActiveMatch = Match & { ranked: boolean; id: string; initialRating: number };
 type MatchState = { phase: Phase; results: PossessionResult[]; replay: number };
-const first: MatchState = { phase: "setup", results: [], replay: 0 };
+const first: MatchState = { phase: "intro", results: [], replay: 0 };
 const playing: Partial<Record<Phase, Phase>> = { setup: "read", move: "finish", finish: "feedback" };
+
+function startPossession(state: MatchState, turn: number): MatchState {
+  return state.phase === "intro" && state.results.length === turn ? { ...state, phase: "setup" } : state;
+}
 
 function resultLabel(result: PossessionResult) {
   if (result.side === "offense") return result.made ? `You score ${result.points}` : "No basket";
@@ -113,23 +129,33 @@ function OpponentGame({ profileId }: { profileId: string }) {
   const [saved, setSaved] = useState(true);
   const focus = useRef<HTMLHeadingElement>(null);
   const { phase, results, replay } = state;
-  const turn = phase === "setup" || phase === "read" ? results.length : Math.max(0, results.length - 1);
+  const turn = phase === "intro" || phase === "setup" || phase === "read" ? results.length : Math.max(0, results.length - 1);
   const current = useMemo(() => match ? drawScene(match, turn, results.slice(0, turn)) : null, [match, turn, results]);
   const side = current?.scene.side;
   const read = current && match ? current.scene.reads[match.seats[current.scene.side]] : null;
+  const role = current && match ? current.scene.roles[match.seats[current.scene.side]] : undefined;
   const answer = phase === "move" || phase === "finish" || phase === "feedback" ? results.at(-1) : undefined;
   const score = scoreOf(results.slice(0, (phase === "move" || phase === "finish") && replay === 0 ? -1 : undefined));
   const opponent = mode === "ranked" ? levelFor(ladder.rating) : level;
   const live = !!match && phase !== "final";
 
   useLayoutEffect(() => {
-    if (phase === "setup" || phase === "read" || phase === "final") {
+    if (!match) return;
+    if (phase === "intro" || phase === "read" || phase === "final") {
       // Starting from the bottom of the lobby can carry over a scroll offset.
       // Reset after the new court has been laid out, before offering its choices.
       window.scrollTo({ top: 0, behavior: "instant" });
     }
     if (phase === "read" || phase === "feedback" || phase === "final") focus.current?.focus({ preventScroll: true });
-  }, [phase, turn]);
+  }, [match, phase, turn]);
+
+  useEffect(() => {
+    if (!match || phase !== "intro") return;
+    const timeout = window.setTimeout(() => {
+      setState((prev) => startPossession(prev, turn));
+    }, ASSIGNMENT_MS);
+    return () => window.clearTimeout(timeout);
+  }, [match, phase, turn]);
 
   const begin = () => {
     const draw = crypto.getRandomValues(new Uint32Array(1))[0];
@@ -154,7 +180,7 @@ function OpponentGame({ profileId }: { profileId: string }) {
   const next = () => {
     if (!match || phase !== "feedback") return;
     if (results.length < possessionsPerMatch) {
-      setState({ ...state, phase: "setup", replay: 0 });
+      setState({ ...state, phase: "intro", replay: 0 });
       return;
     }
     if (match.ranked) {
@@ -223,7 +249,10 @@ function OpponentGame({ profileId }: { profileId: string }) {
           <div className={`${base.score} ${styles.score}`} aria-label="Score">
             <div><p className="label">You</p><p className={base.scoreValue}>{score.you}</p></div>
             <div><p className="label">CPU · {match.level}</p><p className={base.scoreValue}>{score.cpu}</p></div>
-            <div className={styles.progress}><p className="label">{phase === "final" ? "Final" : `Possession ${turn + 1} / ${possessionsPerMatch}`}</p><p>{phase === "final" ? (match.ranked ? "Ranked" : "Practice") : side === "offense" ? "Your ball" : "CPU ball"}</p></div>
+            <div className={styles.progress} data-side={phase === "final" ? undefined : side}>
+              <p className="label">{phase === "final" ? "Final" : `Possession ${turn + 1} / ${possessionsPerMatch}`}</p>
+              <p>{phase === "final" ? (match.ranked ? "Ranked" : "Practice") : side && assignmentLabel(side)}</p>
+            </div>
           </div>
 
           {phase === "final" ? (
@@ -235,21 +264,27 @@ function OpponentGame({ profileId }: { profileId: string }) {
               </ol>
               <button type="button" className={base.primary} onClick={() => { setMatch(null); setState(first); }}>Back to match setup</button>
             </section>
-          ) : current && read ? (
+          ) : current && read && side && role ? (
             <div className={base.grid}>
               <div className={styles.court}>
-                <p className={base.context}>{current.scene.action}<span>{current.actor.toUpperCase()} · {current.scene.roles[match.seats[current.scene.side]]}</span></p>
+                <p className={base.context}>{current.scene.action}<span>{current.actor.toUpperCase()} · {role}</span></p>
                 <MatchCourt
                   key={`${turn}:${phase}:${replay}`}
                   stage={phase === "move" && answer ? answer.play : answer ? answer.finish : current.setup}
                   actor={current.actor}
+                  assignment={phase === "intro" ? { side, role } : undefined}
                   running={!!playing[phase]}
                   shot={phase === "finish" || phase === "feedback" ? answer : undefined}
                   onEnd={settle}
                 />
               </div>
               <section className={base.panel} aria-label="Possession controls">
-                {phase === "read" ? (
+                {phase === "intro" ? (
+                  <>
+                    <h2>Find your player</h2>
+                    <button className={base.secondary} type="button" onClick={() => setState((prev) => startPossession(prev, turn))}>Start play</button>
+                  </>
+                ) : phase === "read" ? (
                   <>
                     <h2 tabIndex={-1} ref={focus}>{side === "defense" ? "How do you guard it?" : "What’s your move?"}</h2>
                     <div className={base.options} role="group" aria-label="Choose your move">
