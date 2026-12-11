@@ -85,9 +85,10 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 667, height: 375 
 
 test("holds the opening frame under the assignment cue and uses the site's display font", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.clock.install();
+  const startTime = new Date("2026-01-01T12:00:00Z");
+  await page.clock.install({ time: startTime });
   await fresh(page, route);
-  await page.clock.pauseAt(Date.now() + 100);
+  await page.clock.pauseAt(new Date(startTime.getTime() + 60_000));
   const match = game(page);
   await match.getByRole("button", { name: "Start ranked match" }).click();
   const cue = match.locator("figure").getByRole("status");

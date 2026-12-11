@@ -647,3 +647,11 @@ Second pass, after Codex read the patch (2026-12-10):
 - **Chalkboard.** After a wrong answer the court carries a label, "The right read, not your answer", while the right read plays and after it. It sits on the court so it is in view on a phone.
 
 Run on this tree: `npm run check` exit 0, 2,478 unit tests, 307 pages, 21 lint warnings (two more than before this work, both the ref pattern the court already uses). Browser tests: Decision Drill 29, Film Room 10, 3 on 3 8, court colors 8, Pick and Roll Lab 13, Chalkboard 28, IQ Game 21 passed. 5 skipped, 0 failed. Normal speed: one clip on a 393 x 660 screen, `hammer-corner-three-phone-normal-speed.mp4`, built from screenshots at about 17 frames a second. Not tested on a real phone.
+
+### 3 on 3 vs. CPU
+
+The opponent game lives at `/lab/3v3/opponent`. It plays six alternating possessions with selectable assignments on both sides. Ranked matches choose Rookie, Varsity, or Elite from the athlete's local rating. Practice lets the athlete choose a level. The game and rating run in the browser.
+
+Each possession starts with a 1.8-second Offense or Defense cue and the player's assignment. The court holds its opening frame under the cue. The scoreboard keeps the side visible during play, and the cue uses the app's display font. Reduced motion displays the same static cue.
+
+Verified on the combined Decision Engine and made-shot candidate. The type check and production build passed, 2,482 unit tests passed, and lint reported zero errors. The 12 focused Chromium checks passed across the phone and laptop projects, including 320 × 568 portrait, 768 × 1024 tablet, and 667 × 375 and 568 × 320 landscape. Timing and font checks passed in both profiles. The production dependency audit found zero vulnerabilities. See the release pull requests for full browser and deployment checks.
