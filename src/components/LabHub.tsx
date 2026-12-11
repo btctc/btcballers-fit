@@ -40,6 +40,10 @@ export default function LabHub() {
           <span className="block text-base font-semibold">3 on 3 Lab</span>
           <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Six possessions. Play both sides.</span>
         </Link>
+        <Link href="/lab/3v3/opponent" className="min-h-[44px] border border-btc-orange/40 px-3 py-2.5 text-left transition hover:border-btc-orange focus-visible:outline focus-visible:outline-btc-orange">
+          <span className="block text-base font-semibold">3 on 3 vs. CPU</span>
+          <span className="mt-0.5 block text-xs leading-snug text-btc-white/65 sm:text-sm">Ranked and practice.</span>
+        </Link>
       </div>
       {/* the key makes each lab start clean when the athlete switches */}
       <PnrLab key={labs[on].lab.id} lab={labs[on].lab} />

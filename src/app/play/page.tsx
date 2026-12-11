@@ -12,6 +12,7 @@ const games = [
   { href: "/iq", label: "IQ Game", title: "Learn the language.", about: "Quick questions on the words coaches use. Earn stars to unlock the next level.", count: `${levels.filter((l) => !l.reads).length} levels, ${allTerms.length} terms`, go: "Play the IQ Game" },
   { href: "/chalkboard", label: "5 on 5", title: "Read the play.", about: "A play runs one step at a time with the defense on the floor. It freezes and you pick who is open.", count: `${plays.length} plays`, go: "Play 5 on 5" },
   { href: "/lab/3v3", label: "3 on 3 Lab", title: "Play both sides.", about: "Pick an offensive or defensive role, read the half-court action, and see what your choice opens up.", count: `${scenes.length} possessions`, go: "Play 3 on 3" },
+  { href: "/lab/3v3/opponent", label: "3 on 3 vs. CPU", title: "Challenge an opponent.", about: "Play both sides against the computer. Choose a level in practice or play for a local rank.", count: "3 opponent levels", go: "Play vs. CPU" },
   { href: "/film-room", label: "Film Room", title: "Make the read.", about: "Watch the action, pick a player, and make that player's reads on any play in the library.", count: `${filmShelf.length} plays`, go: "Open the Film Room" },
 ];
 
