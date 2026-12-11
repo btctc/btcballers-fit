@@ -664,3 +664,9 @@ Verified on the combined Decision Engine and made-shot candidate. The type check
 - The opening assignment holds for 2.5 seconds. Made shots show a BUCKET callout in the athlete's avatar color when their team scores, and the scoreboard updates at the make.
 
 Validation on the release candidate includes the type check, lint with zero errors, 2,488 unit tests and a production build. The targeted browser checks cover the drop read, all handoff choices, the two-read baseline sequence, jersey color, and short portrait and landscape layouts. Normal-speed playback was checked for the make, score update and defensive rebound.
+
+### 3 on 3 missed-read scoring
+
+- On the wide handoff route, X1 recovered but the shot model still awarded two points. Reproduced on the live site in possession five with the Rookie opponent.
+- A missed offensive read now earns zero points and ends with a miss and defensive rebound. This also applies to a missed follow-up read. A correct offensive read can still miss its shot.
+- `npm run check` passed with 2,489 unit tests, 21 lint warnings and zero lint errors, and 308 pages built. The handoff scoring regression and the baseline follow-up coverage both failed before the fix. The Chromium phone-size run of possession five with animation on kept the score at 2 and showed the defensive rebound without a BUCKET callout.
