@@ -111,19 +111,19 @@ const activeId = () => registry().active;
 
 export const device = {
   // Read a record. null when there is none, or when storage is switched off.
-  get(base: string): string | null {
+  get(base: string, profileId?: string): string | null {
     try {
-      return ls()?.getItem(keyFor(base, activeId())) ?? null;
+      return ls()?.getItem(keyFor(base, profileId ?? activeId())) ?? null;
     } catch {
       return null;
     }
   },
   // Save a record. false means the device would not save it, and the caller must say so.
-  set(base: string, value: string): boolean {
+  set(base: string, value: string, profileId?: string): boolean {
     try {
       const s = ls();
       if (!s) return false;
-      s.setItem(keyFor(base, activeId()), value);
+      s.setItem(keyFor(base, profileId ?? activeId()), value);
       return true;
     } catch {
       return false; // private browsing, or storage is full
@@ -138,12 +138,12 @@ export const device = {
     }
   },
   // The plain names of every record this athlete has that match a pattern.
-  names(match: RegExp): string[] {
+  names(match: RegExp, profileId?: string): string[] {
     const out: string[] = [];
     try {
       const s = ls();
       if (!s) return out;
-      const id = activeId();
+      const id = profileId ?? activeId();
       const prefix = id === FIRST_ID ? "" : `btc-p-${id}:`;
       for (let i = 0; i < s.length; i++) {
         const k = s.key(i);

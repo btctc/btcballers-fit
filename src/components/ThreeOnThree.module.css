@@ -1,0 +1,295 @@
+.game {
+  --accent: #f4942a;
+  --surface: #0e1015;
+  --line: rgba(255, 255, 255, .14);
+  --quiet: #b9c1cd;
+  container-type: inline-size;
+  scroll-margin-top: 64px;
+}
+
+.heading { margin-bottom: .85rem; }
+.heading h1 { font-size: clamp(2.5rem, 6cqi, 3.45rem); }
+.back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .5rem;
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  font-size: .75rem;
+  color: #f4942a;
+}
+.back:hover { text-decoration: underline; }
+
+.score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: .8rem 1rem;
+  gap: .65rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.scoreValue {
+  color: #fff;
+  font: 700 1.35rem / 1.2 var(--font-mono), monospace;
+  margin-top: .25rem;
+}
+
+.scoreValue span { color: var(--quiet); font-size: .9rem; }
+.turns { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .3rem; grid-column: 1 / -1; }
+.turns li {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #11141a;
+  min-height: 1.55rem;
+  min-width: 1.65rem;
+  color: var(--quiet);
+  font: 700 .8rem var(--font-mono), monospace;
+}
+.turns [aria-current="step"] { border-color: var(--accent); color: #fff; }
+.turns [data-result="win"] { color: #aff2c3; background: #163021; }
+.turns [data-result="review"] { color: #f4942a; background: #352513; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; margin-top: .75rem; }
+.courtColumn, .panel, .summary { min-width: 0; }
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.45rem;
+  gap: .25rem .65rem;
+  padding: .5rem .75rem;
+  background: #14171d;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  font-size: .95rem;
+  font-weight: 700;
+}
+.context span { color: #f4942a; font-size: .82rem; }
+.figure {
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: #10141b;
+  overflow: hidden;
+}
+.figure figcaption { margin: 0; }
+.cueControl {
+  position: absolute;
+  top: .28rem;
+  right: .4rem;
+  min-height: 44px;
+  padding: .3rem .6rem;
+  border: 1px solid #4b5361;
+  background: #10141b;
+  color: #f4942a;
+  font-size: .8rem;
+  font-weight: 700;
+}
+.cueControl:hover { border-color: var(--accent); }
+
+.panel, .summary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: clamp(.85rem, 2.25cqi, 1.5rem);
+}
+.panel h2 { font-family: var(--font-display); font-weight: 400; letter-spacing: .015em; font-size: clamp(1.4rem, 2.7cqi, 1.95rem); line-height: 1.08; }
+.panel p, .summary p { color: var(--quiet); font-size: .95rem; line-height: 1.48; }
+.panel h2 + p { margin-top: .45rem; }
+.field { margin: .85rem 0; min-width: 0; }
+.field legend { color: #f4942a; font-family: var(--font-mono), monospace; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; margin-bottom: .35rem; }
+.roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+
+.roles button, .options button, .primary, .secondary {
+  min-height: 44px;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.game button:focus-visible, .game h2:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.roles button {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: start;
+  gap: .2rem;
+  border: 1px solid var(--line);
+  background: #14171d;
+  padding: .45rem;
+  text-align: left;
+  font-weight: 650;
+  font-size: .79rem;
+  line-height: 1.25;
+}
+.roles button span { font: 700 .75rem var(--font-mono), monospace; color: #f4942a; }
+.roles button:hover, .options button:hover, .secondary:hover { border-color: #f4942a; background: #1a1712; }
+.secondary:hover { color: #f4942a; }
+.roles button[aria-pressed="true"] { border-color: var(--accent); background: #342716; }
+
+.options { display: grid; gap: .45rem; margin: .85rem 0 .4rem; }
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  border: 1px solid rgba(255, 255, 255, .3);
+  background: #14171d;
+  padding: .55rem .75rem;
+  text-align: left;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.options button > span:last-child { color: #f4942a; }
+
+.primary, .secondary { padding: .5rem .8rem; font-size: .94rem; font-weight: 750; }
+.primary { border: 1px solid var(--accent); background: var(--accent); color: #111217; }
+.primary:hover { background: #ffb461; }
+.secondary { border: 1px solid rgba(255, 255, 255, .3); color: #fff; }
+.panel > .primary, .panel > .secondary { margin-top: .4rem; }
+.panel > .primary { width: 100%; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; scroll-margin-bottom: 4rem; }
+.panel .verdict { color: #f4942a; font-weight: 750; margin-bottom: .45rem; }
+.panel .verdict[data-won="true"] { color: #aff2c3; }
+.panel .hint { border-left: 2px solid var(--accent); padding-left: .6rem; margin-top: .65rem; }
+
+.summary { margin-top: .75rem; }
+.summary h2 { font-size: clamp(1.65rem, 4cqi, 2.5rem); margin-bottom: .45rem; }
+.recap { display: grid; gap: .6rem; margin: 1rem 0; }
+.recap li { border: 1px solid var(--line); padding: .65rem; }
+.recap li > p:first-child { font-size: .75rem; margin-bottom: .35rem; }
+.recap li strong + p { margin-top: .25rem; }
+.studyLink { display: inline-flex; align-items: center; min-height: 44px; color: #f4942a; text-decoration: underline; }
+
+@container (min-width: 440px) {
+  .score { grid-template-columns: repeat(2, minmax(7rem, auto)) 1fr; }
+  .turns { grid-column: auto; max-width: 15rem; justify-self: end; }
+  .recap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 700px) {
+  .grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; }
+}
+@container (max-width: 699px) {
+  .grid[data-ready="true"] .panel { order: -1; }
+}
+@container (max-width: 439px) {
+  .game[data-live="true"] .heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: .25rem;
+  }
+  .game[data-live="true"] .heading h1 { font-size: 1.75rem; }
+  .game[data-live="true"] .score {
+    grid-template-columns: auto auto 1fr;
+    gap: .35rem .6rem;
+    padding: .35rem .5rem;
+  }
+  .game[data-live="true"] .score :global(.label) { letter-spacing: .04em; font-size: .75rem; white-space: nowrap; }
+  .game[data-live="true"] .scoreValue { font-size: 1.05rem; margin-top: .12rem; }
+  .game[data-live="true"] .scoreValue span { font-size: .78rem; }
+  .game[data-live="true"] .turns { grid-column: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .15rem; }
+  .game[data-live="true"] .turns li { min-width: 0; min-height: 1rem; font-size: .75rem; }
+  .game[data-live="true"] .grid { margin-top: .45rem; gap: .45rem; }
+  .game[data-live="true"] .context { min-height: 1.9rem; padding: .3rem .55rem; }
+  .game[data-live="true"] .figure > svg { max-height: clamp(175px, 32svh, 270px); }
+  .game[data-live="true"] .figure figcaption { display: none; }
+  .game[data-live="true"] .panel { padding: .65rem; }
+  .game[data-live="true"] .panel h2 { font-size: 1.3rem; }
+  .game[data-live="true"] .options { margin: .5rem 0 .15rem; gap: .3rem; }
+  .game[data-live="true"] .options button { padding: .38rem .6rem; font-size: .95rem; }
+}
+@container (max-width: 359px) {
+  .game[data-live="true"] .figure > svg { max-height: clamp(155px, 27svh, 225px); }
+  .game[data-live="true"] .context span { font-size: .76rem; }
+}
+/* The shared decision drill (data-drill). The court and every choice stay on one screen:
+   a laptop about 557 tall, and a phone with the app dock showing. */
+@container (min-width: 700px) {
+  .game[data-drill="true"][data-live="true"] .heading { display: flex; align-items: center; gap: 1rem; margin-bottom: .4rem; }
+  .game[data-drill="true"][data-live="true"] .heading h1 { font-size: 1.75rem; }
+  .game[data-drill="true"][data-live="true"] .score { padding: .4rem 1rem; }
+  .game[data-drill="true"][data-live="true"] .grid { margin-top: .5rem; }
+  .game[data-drill="true"][data-live="true"] .figure > svg { max-height: max(220px, calc(100svh - 252px)); }
+}
+@container (max-width: 439px) {
+  .game[data-drill="true"][data-phase="read"] .score, .game[data-drill="true"][data-phase="outcome"] .score, .game[data-drill="true"][data-phase="review"] .score { display: none; }
+  .game[data-drill="true"][data-phase="read"][data-choices="3"] .figure > svg { max-height: clamp(140px, 25svh, 200px); }
+  .game[data-drill="true"][data-phase="outcome"] .figure > svg, .game[data-drill="true"][data-phase="review"] .figure > svg { max-height: clamp(150px, 27svh, 210px); }
+  /* Reserve space for the written cue before the answer buttons. */
+  .game[data-drill="true"][data-phase="read"][data-guided="true"] .figure > svg { max-height: clamp(136px, 24svh, 200px); }
+  .game[data-drill="true"][data-phase="read"][data-choices="4"] .heading { display: none; }
+  .game[data-drill="true"][data-phase="read"][data-choices="4"] .figure > svg { max-height: clamp(130px, 21svh, 180px); }
+  .game[data-drill="true"][data-phase="read"][data-choices="4"] .options button { font-size: .9rem; min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game button { transition: none; }
+  .figure :global(.ball-pulse) { animation: none; }
+}
+
+/* Keep the decision and full court together on a phone, including with the cue open. */
+@container (max-width: 699px) {
+  .game[data-match="true"][data-live="true"] .heading {
+    display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .25rem;
+  }
+  .game[data-match="true"][data-live="true"] .heading h1 { font-size: 1.7rem; }
+  .game[data-match="true"][data-live="true"] .score { padding: .35rem .65rem; }
+  .game[data-match="true"][data-live="true"] .grid { gap: .45rem; margin-top: .4rem; }
+  .game[data-match="true"][data-live="true"] .context { min-height: 1.9rem; padding: .3rem .55rem; line-height: 1.15; }
+  .game[data-match="true"][data-live="true"] .figure figcaption { display: none; }
+  .game[data-match="true"][data-live="true"] .figure > svg { max-height: clamp(120px, calc(100svh - 382px), 287px); }
+  .game[data-match="true"][data-phase="read"] .panel { padding: .65rem; }
+  .game[data-match="true"][data-phase="read"] .options { margin: .45rem 0 0; gap: .3rem; }
+  .game[data-match="true"][data-phase="read"] .options button { min-height: 44px; padding: .35rem .6rem; line-height: 1.23; }
+  .game[data-match="true"][data-phase="read"] .hint { margin-top: .45rem; font-size: .85rem; line-height: 1.3; }
+}
+
+@media (max-height: 540px) and (min-width: 560px) {
+  .game[data-match="true"][data-live="true"] .grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; }
+  .game[data-match="true"][data-phase="read"] .score { display: none; }
+  .game[data-match="true"][data-live="true"] .figure > svg { max-height: clamp(110px, calc(100svh - 214px), 224px); }
+  .game[data-match="true"][data-live="true"] .panel { padding: .55rem .65rem; }
+  .game[data-match="true"][data-live="true"] .figure figcaption { display: none; }
+}
+
+/* A one-role drill starts directly. Keep its setup court in view below the start panel. */
+@container (max-width: 699px) {
+  .game[data-single="true"][data-phase="ready"] .grid { margin-top: .5rem; gap: .55rem; }
+  .game[data-single="true"][data-phase="ready"] .heading {
+    display: flex; justify-content: space-between; align-items: center; gap: .5rem; margin-bottom: .5rem;
+  }
+  .game[data-single="true"][data-phase="ready"] .heading h1 { min-width: 0; text-align: right; font-size: clamp(1.65rem, 6cqi, 2.2rem); }
+  .game[data-single="true"][data-phase="ready"] .figure > svg { max-height: clamp(110px, calc(100svh - 385px), 360px); }
+}
+
+@media (max-width: 439px) and (max-height: 680px) {
+  .game[data-single="true"][data-phase="ready"] .figure figcaption { display: none; }
+}
+
+@media (max-width: 359px) and (max-height: 600px) {
+  .game[data-phase="read"][data-guided="true"] .heading { display: none; }
+  .game[data-drill="true"][data-phase="read"][data-guided="true"] .figure > svg { max-height: 115px; }
+  .game[data-drill="true"][data-phase="read"][data-guided="true"][data-choices="4"] .figure > svg { max-height: 104px; }
+  .game[data-drill="true"][data-phase="read"][data-guided="true"] .options button {
+    gap: .35rem; min-height: 44px; padding: .3rem .55rem; font-size: .9rem; line-height: 1.2;
+  }
+}
+/* A small phone (320 x 568) on a scored read with three or four answers: the same room the
+   guided reads get, so the court, the cue and every answer stay above the dock. */
+@media (max-width: 359px) and (max-height: 600px) {
+  .game[data-drill="true"][data-phase="read"][data-choices="3"] .heading, .game[data-drill="true"][data-phase="read"][data-choices="4"] .heading { display: none; }
+  .game[data-drill="true"][data-phase="read"][data-choices="3"] .figure > svg { max-height: 118px; }
+  .game[data-drill="true"][data-phase="read"][data-choices="4"] .figure > svg { max-height: 104px; }
+  .game[data-drill="true"][data-phase="read"][data-choices="3"] .options button, .game[data-drill="true"][data-phase="read"][data-choices="4"] .options button {
+    gap: .35rem; min-height: 44px; padding: .3rem .55rem; font-size: .9rem; line-height: 1.2;
+  }
+}
+.summary[id="report"] { scroll-margin-top: 72px; }
+
+@container (min-width: 700px) {
+  .game[data-single="true"][data-phase="ready"] .figure > svg { max-height: clamp(210px, calc(100svh - 265px), 560px); }
+}

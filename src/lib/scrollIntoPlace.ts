@@ -10,7 +10,7 @@
 // keeps, so a newer scroll cancels the check from an older one and so it can be cleared on leave.
 export function scrollIntoPlace(get: () => Element | null | undefined, block: ScrollLogicalPosition, timer: { current: number }) {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  get()?.scrollIntoView({ behavior: still ? "auto" : "smooth", block });
+  get()?.scrollIntoView({ behavior: still ? "instant" : "smooth", block });
   window.clearTimeout(timer.current);
   if (still) return;
   const leave = () => window.clearTimeout(timer.current);
@@ -19,6 +19,6 @@ export function scrollIntoPlace(get: () => Element | null | undefined, block: Sc
   timer.current = window.setTimeout(() => {
     window.removeEventListener("wheel", leave);
     window.removeEventListener("touchmove", leave);
-    get()?.scrollIntoView({ behavior: "auto", block });
+    get()?.scrollIntoView({ behavior: "instant", block });
   }, 900);
 }

@@ -136,7 +136,7 @@ export const levels: Level[] = [
       { term: "Tag", meaning: "Bump the roller for a moment, then sprint back out to your own man.", pillar: "defense", like: "bump" },
       { term: "Ice", meaning: "On a side ball screen, push the ballhandler toward the sideline and away from the screen.", pillar: "defense", like: "weak" },
       { term: "Low Man", meaning: "The weakside help defender closest to the baseline, who protects the rim.", pillar: "defense", like: "help" },
-      { term: "Top Lock", meaning: "Stand between a shooter and the screen so they cannot use it.", pillar: "defense", like: "deny" },
+      { term: "Top-lock", meaning: "Deny the cut. Stand between a shooter and the screen so they cannot use it.", pillar: "defense", like: "deny" },
       { term: "Pick Up Point", meaning: "The spot on the floor where the defense wants to start guarding the ball.", pillar: "defense" },
       { term: "Guard Your Yard", meaning: "Keep the ballhandler in front of you on your own, within a step to either side, so your teammates do not have to help.", pillar: "defense" },
     ],

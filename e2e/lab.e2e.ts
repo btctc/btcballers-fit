@@ -136,3 +136,26 @@ test.describe("Pick and Roll Lab", () => {
     expect(Date.now() - began).toBeGreaterThan(2500);
   });
 });
+
+// Coach T, 2026-12-10: the lab uses the same made shot. The coverages come in a different order
+// each time, so this goes through all six and checks each one against what its result says.
+test("Pick and Roll Lab: Shoot ends with the ball in the rim only where the shot was open", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page, "/lab", { "btc-clock-mode-v1": "study" });
+  await page.getByRole("button", { name: /Start the lab/ }).click();
+  const rim = page.getByTestId("made-shot").first();
+  const open = /Open pull-up jumper|A clean look, but 5 was open|Open three behind the screen/;
+  let baskets = 0;
+  for (let k = 0; k < 6; k += 1) {
+    await expect(page.getByText("What is your play?")).toBeVisible({ timeout: 20_000 });
+    await expect(rim).toHaveAttribute("opacity", "0"); // the freeze: nothing shot yet
+    await page.locator(".answer-pulse button", { hasText: /^Shoot$/ }).click();
+    const next = page.getByRole("button", { name: /Next coverage|See how you did/ });
+    await expect(next).toBeVisible({ timeout: 15_000 });
+    const scored = open.test(await page.locator("body").innerText());
+    await expect(rim).toHaveAttribute("opacity", scored ? "0.55" : "0");
+    if (scored) baskets += 1;
+    await next.click();
+  }
+  expect(baskets).toBe(3); // low drop, the in-between drop, and under
+});

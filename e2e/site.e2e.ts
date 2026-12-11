@@ -70,7 +70,7 @@ test.describe("Playbook home", () => {
 
   test("Play leads to the three games", async ({ page }) => {
     await page.goto("/play");
-    for (const href of ["/iq", "/chalkboard", "/iq?room=film"]) await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
+    for (const href of ["/iq", "/chalkboard", "/film-room"]) await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
   });
   test("an athlete with reviews waiting is told how many", async ({ page }) => {
     const now = Date.now();

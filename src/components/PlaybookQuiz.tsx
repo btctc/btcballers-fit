@@ -359,7 +359,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   const [trainSize, setTrainSize] = useState(0);
   const level: Level = training ? { id: "today", rank: "Today's Training", theme: "What is due, what you keep missing, and something new", terms: training } : levels[levelIndex];
   const round = rounds[step];
-  const unlocked = (i: number) => i === 0 || (save.stars[levels[i - 1].id] ?? 0) >= 2;
+  const unlocked = (i: number) => i === 0 || !!levels[i].reads || (save.stars[levels[i - 1].id] ?? 0) >= 2;
 
   // Bring the game to the top of the screen when a level starts or ends. It has to wait until
   // the new screen has been drawn: the level list is much taller than a question, so scrolling
@@ -429,15 +429,14 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
     scrollToTop();
   };
 
-  // /iq?room=film opens the Film Room, once the athlete has earned their way in
+  // The classic Film Room game is open from the library or a direct link.
   const roomStart = useRef(false);
   useEffect(() => {
     if (roomStart.current) return;
     roomStart.current = true;
     if (new URLSearchParams(window.location.search).get("room") !== "film") return;
     const room = levels.findIndex((l) => l.reads);
-    const stars = loadSave().stars;
-    if (room > 0 && (stars[levels[room - 1].id] ?? 0) >= 2) window.setTimeout(() => startLevel(room), 0);
+    if (room >= 0) window.setTimeout(() => startLevel(room), 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -621,7 +620,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
   if (view === "levels") {
     const cleared = levels.filter((l) => (save.stars[l.id] ?? 0) >= 2).length;
     const totalMastered = masteredIn(store, allTerms);
-    const nextUp = levels.reduce((best, _, i) => (unlocked(i) ? i : best), 0);
+    const nextUp = levels.reduce((best, item, i) => (!item.reads && unlocked(i) ? i : best), 0);
     const pillars = (Object.keys(sideNames) as Side[]).map((key) => {
       const list = allTerms.filter((x) => sideOf(x) === key);
       return { key, name: sideNames[key], done: masteredIn(store, list), of: list.length };
@@ -727,7 +726,7 @@ export default function PlaybookQuiz({ studyLinks = {} }: { studyLinks?: Record<
                   }`}
                 >
                   <span className="flex items-center justify-between">
-                    <span className={`label ${l.reads && open ? "text-btc-orange" : ""}`}>{l.reads ? "Final level" : `Level ${i + 1}`}</span>
+                    <span className={`label ${l.reads && open ? "text-btc-orange" : ""}`}>{l.reads ? "Open game" : `Level ${i + 1}`}</span>
                     {open ? <Stars count={stars} /> : <span className="label">Locked</span>}
                   </span>
                   <span className={`display mt-4 text-3xl ${open ? "group-hover:text-btc-orange" : ""} transition`}>

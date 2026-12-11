@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { ThreeOnThreeReportProvider } from "@/components/ThreeOnThreeReport";
 import AppShell from "@/components/AppShell";
 import { isAppPath } from "@/lib/appRoutes";
 
@@ -8,7 +9,7 @@ import { isAppPath } from "@/lib/appRoutes";
 // site's menu and footer, which are passed in ready-made so they stay server-rendered.
 export default function SiteChrome({ marketingNav, marketingFooter, children }: { marketingNav: React.ReactNode; marketingFooter: React.ReactNode; children: React.ReactNode }) {
   const path = usePathname();
-  if (isAppPath(path)) return <AppShell>{children}</AppShell>;
+  if (isAppPath(path)) return <ThreeOnThreeReportProvider><AppShell>{children}</AppShell></ThreeOnThreeReportProvider>;
   return (
     <>
       {marketingNav}

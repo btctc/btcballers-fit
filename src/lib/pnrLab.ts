@@ -14,7 +14,7 @@
 // when / where / why lines are drafts waiting on him. See docs/reviews/PNR_LAB.md.
 
 import type { StagePlay } from "@/components/CourtStage";
-import { toStage, type Play, type Step } from "@/lib/plays";
+import { leftWeakSideExchange, toStage, type Play, type Step } from "@/lib/plays";
 import { toPossession, type Possession } from "@/lib/possession";
 
 export const grades = ["Optimal", "Strong", "Acceptable", "Risky", "Poor"] as const;
@@ -316,7 +316,17 @@ export const coverages: Coverage[] = [
 ];
 
 // The steps for one coverage, up to the freeze and then on through a choice.
-export const labSteps = (c: Coverage, choice?: ChoiceId): Step[] => [lead, c.show, ...(choice ? c.outcomes[choice].steps : [])];
+export const labSteps = (c: Coverage, choice?: ChoiceId): Step[] => {
+  // The blitz already has an elbow flash. Keep that window and lift the corner as an outlet.
+  const flash = c.id === "blitz";
+  const spacing: Step["go"] = flash ? { "3": [36, 345, 71, 268] } : leftWeakSideExchange("3", "4");
+  const show: Step = {
+    ...c.show,
+    say: `${c.show.say} ${flash ? "3 lifts on the weak side as 4 flashes to the elbow." : "3 lifts and 4 fills the weak-side corner."}`,
+    go: { ...spacing, ...c.show.go },
+  };
+  return [lead, show, ...(choice ? c.outcomes[choice].steps : [])];
+};
 export const FREEZE_AFTER = 2; // steps shown before the athlete is asked
 
 // One coverage (and a choice, once made) written as a play the Chalkboard engine understands.

@@ -479,3 +479,179 @@ Nothing else in `src` changed. No copy, layout, play, term or definition was edi
 ## Next
 
 The first review batch of 20 concepts for Coach T.
+
+## Decision engine and 3v3 Lab (2026-12-09, branch `feature/decision-engine-3v3`, local only)
+
+Built on commit `1004ecc` with Codex's 3v3 patch applied first. Phase 1A Revision 7 is not in this branch and stays on hold.
+
+What it is:
+- `src/lib/decisions.ts` is the one model. A decision is named by play, action, coverage and player. A possession has a setup, a freeze on the cue, choices and a consequence. A session scores a pick once and a replay never scores.
+- `src/lib/iversonCurl.ts` is Iverson Curl written out role by role with Coach T's rulings of 2026-12-09 (recorded in `CLAUDE.md`). Players 1, 2, 3, 4, 5, X2, X3 and X5 are playable. 3 and 4 were added after the checkpoint commit from Coach T's rulings (3 lifts when X3 tags; with 2 denied, 4 screens for 1 in the slot or flashes and hits the backdoor). Decisions for X1 and X4 are proposed in `docs/DECISION_REVIEW_SHEET.html` and are not built.
+- `src/lib/decisionLibrary.ts` brings in the other 48 plays: one playable read per coverage, for the player with the ball, with role coverage in progress.
+- `src/components/DecisionDrill.tsx` is the one screen, at `/lab/drill/[play]`, linked from the Lab, the Chalkboard and Study hall.
+- The 3v3 Lab runs on that same screen: the same six possessions and 18 role decisions, sides switching every possession, replay that never scores twice.
+- The score is for the session only. Nothing is written to saved progress, mastery or assessment.
+
+Second pass, same day, from Coach T's review:
+- The question is always for the player holding the ball on the exact freeze frame. On Zoom Action that is 5 (checked from the timeline). Two of its reads were written as what 2 does after the handoff, so from 5's seat they now read "Get it to 2: ...". A test holds this for every play.
+- The athlete is drawn as their avatar wherever the court said "You", with the player's own name (2, X2) beside it on the side with the most room.
+- Each offensive player who moves has a line and a ring in their own color. This is in `CourtStage`, so it shows on the Chalkboard, the labs and the Film Room too.
+- "Top-lock" is the display name in the registry, the IQ Game, Study hall and the plays. The id is unchanged and "Top Lock" is an alias.
+- For an offensive read the coverage name is hidden until the answer or the hint.
+- On a phone the Start, Next read and Replay buttons stay above the app dock.
+
+What was run on the final tree (cloud Linux, Node 22, Chromium):
+- `npm run check`: exit 0. Type check clean. Lint 0 errors, 20 warnings, all in files this work did not add. Unit tests 2,436 passed in 33 files. Production build made 257 pages.
+- Browser suite at phone 393 x 660 and laptop 1280 x 720, run in two halves: 241 passed, 3 skipped, 0 failed. Lab 11, Chalkboard 12, IQ Game and Film Room 21, the drill 19, 3v3 2, the rest 176.
+- The drill checks cover every play and every Iverson Curl seat at 393 x 660, Iverson Curl again at 320 wide, keyboard only, reduced motion, replay without extra points, and nothing saved.
+- `e2e/threeOnThree.e2e.ts` was rewritten because the 3v3 screen changed. It checks the same things on the new screen.
+- Rollout matrix: `docs/DECISION_ENGINE_ROLLOUT.md`. Review sheet: `docs/DECISION_REVIEW_SHEET.html`. Both are made by `tests/decisions.test.ts`.
+- Screens: `docs/decision-engine-screens/`.
+
+Third pass, after checkpoint 2 (`930e7cd`), from Coach T's rulings:
+- The shared timeline takes ordered passes (`passes` on a choice) and points a cutter runs through (`via`). 4's flash on the top-lock now shows both passes, 1 to 4 to 2, with 2 clear of X2 before the second one.
+- Every Iverson Curl player has a read. New: X1 (contain and pressure the pass), X4 in two pictures (bump and recover on a clear curl; stay connected when X5 has it), 5's spacing when 4 goes to the ball, and a handoff counter where 5 initiates, 3 takes it tight out of the corner with X3 trailing, and 4 spaces.
+- Scored prompts are neutral in Iverson Curl and the 3v3 Lab. What the athlete is looking at is kept as `situation` for the review sheet, and the court explanation shows in the hint and after the choice.
+- Run on this tree: `npm run check` exit 0 with 2,440 unit tests passed and 257 pages built. Browser checks: the drill 19, 3v3 2, Lab 11, Chalkboard 12 (44 passed, 2 skipped, 0 failed), then IQ Game and Film Room 21 passed, 1 skipped, 0 failed. The other browser files (domains, player, share, shots, site) were not rerun for this pass.
+
+Fourth pass, after checkpoint 3 (`4f24c39`), from Coach T's rulings:
+- X4's bump and recovery is drawn on the court, and the miss is "Chase 2 and leave 4 open" with the outlet going to 4.
+- 5 on 4's flash: "Hold the opposite elbow" while X5 is attached, and a new freeze where X5 leaves to tag 2 and 5 moves into the open window (4 has a read there too).
+- 5 has a step-up screen in a freeze of its own, with 4 spacing. One big initiates at a time, and a test holds that.
+- On the handoff, 4 in the far slot shows the lane clear for 3's drive and 4 as the outlet.
+- Iverson Curl now has 11 freezes and every player has a read.
+- Run on this tree: `npm run check` exit 0 with 2,443 unit tests passed and 257 pages built. Browser checks on a clean server: the drill 19, 3v3 2, Lab 11, Chalkboard 12 (44 passed, 2 skipped, 0 failed), then IQ Game and Film Room 21 passed, 1 skipped, 0 failed. Domains, player, share, shots and site were not rerun.
+- `docs/decision-engine-screens/clip-backdoor-1-to-4-to-2.mp4` is the flash at real speed and then three times slower, built from screenshots of the running page.
+
+Not verified: a real iPhone or Android phone, a screen reader, Safari and Firefox.
+
+Waiting on Coach T: every row of `docs/DECISION_REVIEW_SHEET.html` (Iverson Curl in the app, the proposed decisions for 3, 4, X1 and X4, and all 18 3v3 decisions).
+
+## Game Flow update and the second role batch (2026-12-10, branch `feature/decision-engine-3v3`, local, not committed)
+
+Starting point: checkpoint 3 (`4f24c39`) plus the uncommitted fourth pass. None of Codex's four patches was on the Mac. All four passed `git apply --check` in order and were applied: cue fixes, player colors, Film Room, game flow.
+
+On the patched source, before any new work: `npm run check` exit 0 with 2,455 unit tests passed and 307 pages built. Focused browser tests (Decision Drill, Chalkboard, Film Room, 3v3, Lab, court colors): 70 passed, 2 skipped, 0 failed.
+
+Second role batch, in `src/lib/roleReads.ts`. Every decision is a coaching draft marked Coach review required.
+- Line: six roles (3 inbounder, 5 off the screen, 4 screener, 2 corner, X5, X2) across three freezes of its own: caught on the screen, front and sink, switch. The inbounder's reads are scored now. The inbounder and the ball stay beyond the baseline through the pass.
+- Elbow Scissors: 4 lifting from the corner (the right read runs the play's own outside-shoulder handoff), X5 at the elbow, X3 on the wing. 5 keeps the reads the play had.
+- Zoom: 2 taking the handoff against trail, under and X5 stepping up (the right read runs the play's own timeline), and X5 at the handoff. 5 keeps the reads the play had.
+- Engine: an authored freeze can be reached by a play's own timeline (`setup`), keep the inbound space (`inbounder`), and a choice can carry the play on from the freeze (`rest`).
+- Small phones (320 x 568) get the same compact layout on a scored read with three or four answers that guided reads already had.
+
+Tests changed in the open: five pinned unit tests and four browser tests assumed Line, Elbow Scissors and Zoom had one role. They now pick a seat first or look only at the play's own reads. Nothing was removed.
+
+Final source: `npm run check` exit 0 with 2,459 unit tests passed and 307 pages built. Focused browser tests: 74 passed, 4 skipped, 0 failed (Decision Drill 29, Chalkboard 14, Film Room 4, 3v3 8, Lab 11, court colors 8). The new seats were checked at 320 x 568, 393 x 660, 820 x 1180 and 1280 x 720. IQ Game, shots, player, share, site and domains were not rerun.
+
+Not done in this batch: no weak-side movement or step timing was changed in any play. Game speed was reviewed only for the new sequences, from the clips in `docs/decision-engine-screens/` (`batch2-clip-*.mp4`).
+
+Plays not touched by these patches, still waiting for a weak-side, timing and role review: Post Splits, Horns Twist, Spain Pick and Roll, Stagger Twirl, Flare the Flarer, UCLA Cut, Zipper, Floppy, Flex, Veer, Ram Screen, Exit Screen, Double Drag, Drag to Wide Pindown, Oklahoma, Elevator Doors, Stagger Slip, Cross Screen, Screen the Screener, Hammer, Box Cross, Box Screen the Screener, Box Back Screen Lob, Elbow Get, Horns Flare, Inverted Pick and Roll, Nash, Snug Pick and Roll, Spain Leak, Flat Pick and Roll, Chin Ball Screen, Dive Pick and Roll, Roll and Replace, Shake Pick and Roll, Short Action, Wedge Roll, 77 Spain Veer.
+
+## Third role batch: Hammer and Post Splits (2026-12-10, after checkpoint 4 `9b7b5e3`, local, not committed)
+
+Built with the Basketball Decision Design skill, in `src/lib/roleReads.ts`. Every decision is a coaching draft marked Coach review required. No play step, weak-side route or timing in `plays.ts` was changed. Each freeze is a moment of the play's own timeline, so the athlete watches the real action run into it, and the right read carries the play on.
+
+- Hammer, six roles across six freezes: 2 baseline driver (three scored reads: hammer open, the big comes to the ball, the top drops down), 4 hammer screener, 3 weak-side shooter, 5 strong-side big, X3 on the weak-side wing, X1 at the top. The play's own three guided reads are replaced by the scored ones.
+- Post Splits, six roles across six freezes: 5 post passer (three scored reads: caught on the screen, both go with the cutter, trap from the weak side), 1 cutter, 2 screener on the split, 3 weak-side corner, X1 on the cutter, X3 in the weak-side corner. The play's own three guided reads are replaced by the scored ones.
+- Tests hold the pictures and the timing: in Hammer the screen is set before 3 uses it and the pass leaves after 3 is in the corner; in Post Splits the split screen is set before 1 is asked for his cut.
+
+Open question for Coach T: the Post Splits play text says the screener "slips to the rim" after setting the screen. By his ruling a slip comes before the screen is set. The new read for 2 says "Cut to the rim". The play text in `plays.ts` was left as it is.
+
+Run on this tree: `npm run check` exit 0 with 2,462 unit tests passed and 307 pages built. Focused browser tests: 74 passed, 4 skipped, 0 failed (Decision Drill 29, Chalkboard 14, Film Room 4, 3v3 8, Lab 11, court colors 8). Every seat of the five role plays was checked at 320 x 568, 393 x 660, 820 x 1180 and 1280 x 720. IQ Game, shots, player, share and site were not rerun. Not verified on a real phone. Clips and screenshots: `docs/decision-engine-screens/batch3-*`.
+
+## Wording pass and review sheet (2026-12-10, after checkpoint 5 `1a8d3b2`, local, not committed)
+
+- Post Splits: the play step now says "2 sets the screen, then cuts to the rim when both defenders follow 1." and the branch is "Cut to the rim" on the Chalkboard and in the Film Room.
+- Slip, roll, cut: eight reads said "slips to the rim", not two as first reported. Each was checked against its own timeline. Stagger Slip keeps the word, because 5 never sets the second screen. In Stagger Twirl, Flare the Flarer, Veer, Drag to Wide Pindown, Elevator Doors, Horns Flare and the Pindown coverage play, the big has already set an off-ball screen and then turns to the basket, so the label and the step text now say "rolls to the rim". A test holds the rule for every play.
+- `docs/DECISION_REVIEW_SHEET.html` now includes Hammer and Post Splits: every playable role with its freeze picture, the cue, each choice and its grade, and the consequence. Ten coaching calls are flagged in orange.
+- Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard 16, Film Room 4, Decision Drill 29 passed, 3 skipped, 0 failed. 3v3, Lab, court colors, IQ Game and the rest were not rerun.
+
+## Coach T's review of 2026-12-10 (checkpoint 6)
+
+Coach T looked through the review sheet and said it looks good. He does not want anything marked "Coach review required". After playing the games, if he does not like a read he will change it.
+
+- The Decision Engine no longer uses that status. Role-by-role reads (Iverson Curl, 3v3, Line, Elbow Scissors, Zoom, Hammer, Post Splits) are "In play". Reads brought in from a play's own data are "Draft". Nothing is labeled as approved.
+- The ten Hammer and Post Splits calls are recorded as rulings in `CLAUDE.md`. The orange flags are gone from the review sheet.
+- Not changed: the Chalkboard still shows a "Practice only" note on 16 plays and does not count their reads toward score or badges. Removing that note would change scoring, so it was left for Coach T to decide.
+- Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard 16, Film Room 4, Decision Drill 29 passed, 3 skipped, 0 failed.
+
+## Practice only removed (2026-12-10, after checkpoint 6 `6f631ef`, local, not committed)
+
+Coach T asked for the "Practice only" note to come off. The Chalkboard no longer shows it on the sixteen newest plays, and their reads are saved as first answers that count toward mastery, the title and badges, the same as every other play. The list of those plays is kept under the name `NEWEST_PLAYS` for the tests that check their routes.
+
+Reads an athlete already made on those plays while the note was up were saved as replays. They are left as they are and still do not count. Only new reads count.
+
+Run on this tree: `npm run check` exit 0 with 2,463 unit tests passed and 307 pages built. Chalkboard browser tests, including a new one on Spread Pick and Roll, passed on phone and laptop.
+
+## Checks before sharing the branch (2026-12-10, on checkpoint 7 `c78268c`)
+
+Two tests were added. Nothing in the app changed.
+
+- `e2e/chalkboard.e2e.ts`: on Spread Pick and Roll, a new answer is saved once and counts, looking back and reloading save nothing more, and a replay saved earlier keeps its id, time and replay label.
+- `tests/integrity.test.ts`: a first answer counts and a replay does not.
+
+Run on this tree: Decision Drill 29 passed, 3 skipped. Film Room 4. 3v3 8. Pick and Roll Lab 11. IQ Game 21 passed, 1 skipped. Chalkboard 20 passed, 1 skipped. 0 failed.
+
+Vercel builds production only from `main`. A push of this branch makes a preview build. The GitHub checks do not run on this branch name.
+
+## Fonts always load (2026-12-10, after `9341afb`)
+
+Coach T saw a plain font across the preview, with a thin "IQ" in the header. The fonts had not changed. They were set to `display: "optional"`, which lets the browser keep its backup font for the whole visit when the font file is a split second late. A brand new preview address has nothing saved, so the backup won.
+
+`src/app/layout.tsx` now loads all three fonts with `display: "swap"`, so the real font always takes over once it arrives.
+
+Run on this tree: with the font files held back 1.5 seconds, the header "IQ" stayed in the backup font before the change and switched to the display font after it. `npm run check` exit 0.
+
+## Film Room matches the app (2026-12-10, after `aca7a16`)
+
+Coach T played the preview and asked for four things.
+
+- **Look.** The Film Room library and the decision drill used rounded cards, a peach color and body-font headings. They now use the app's square cards, orange mono labels, display headings and buttons. Answer text is white with a sky blue letter. Files: `src/app/film-room/page.tsx`, `src/components/FilmRoomShelf.tsx`, `src/components/ThreeOnThree.module.css`, `src/components/DecisionDrill.module.css`.
+- **No featured play.** The Iverson Curl banner is gone from the Film Room, and the Play page no longer names it.
+- **Pace.** A drill played at game speed. It now plays at the Chalkboard's teaching speed: 2.3 seconds a step and half a second between steps. The Chalkboard reads the same setting. This also slows the 3v3 Lab, which uses the same drill. Files: `src/lib/courtPlayback.ts`, `src/components/DecisionDrill.tsx`, `src/components/PlayBoard.tsx`.
+- **Same number of reads for every player.** Not done. 43 plays have one player with 3 or 4 reads. Six plays have several players with uneven counts: Elbow Scissors (4: 1, 5: 3, X3: 1, X5: 1), Post Splits (5: 3, five others: 1), Iverson Curl (1 to 6), Zoom (2: 3, 5: 3, X5: 1), Hammer (2: 3, five others: 1), Line (3: 3, five others: 1). Evening them at three each needs about 37 new reads.
+
+Run on this tree: `npm run check` exit 0, 2,465 unit tests, 307 pages. Film Room 4, Decision Drill 29, 3v3 8, Chalkboard 20 passed, 3 skipped, 0 failed. The Decision Drill run includes the fit test for every seat and read at 320 x 568, phone and tablet sizes.
+
+## Three reads for every player, the made shot, 3 on 3, and Codex's two findings (2026-12-10, after `844ab7d`)
+
+- **Same number of reads.** Every player on every play now has at least three reads, and a round is three. 43 reads were added across Line (10), Elbow Scissors (6), Zoom (2), Hammer (10), Post Splits (10) and Iverson Curl (5). A player with more than three (Iverson Curl's 1, 2, 4, 5 and X2, and two plays with four) gets the next ones on "Play again". Nothing was removed. Each player's reads now run in the order the action happens. Files: `src/lib/roleReads.ts`, `src/lib/iversonCurl.ts`, `src/lib/decisions.ts`, `src/components/DecisionDrill.tsx`.
+- **Made shot.** After a right read on offense, the ball leaves the shooter, drops through the rim, and the rim lights up. Not after a wrong read, a defensive read, or while an inbounder still has it out of bounds. Files: `src/components/CourtStage.tsx`, `src/components/DecisionDrill.tsx`. The Chalkboard does not have it yet.
+- **3 on 3.** The Lab card, the Play page, the page title, the drill name and the report link say 3 on 3. The address `/lab/3v3` is unchanged.
+- **Codex P1, first answer counted twice.** `saveRead` saved the answer, then built a new player's mastery record from a history that already held it, then added it again. Mastery is now read before the answer is saved. File: `src/lib/training.ts`. A browser test plays one answer as a fresh player on Spread Pick and Roll and on Elbow Scissors and checks each concept has a total of 1.
+- **Codex P2, Hammer cue.** The cue said X3 was caught on 4's screen while the picture has him well off it. It now says X3 lost 3 on the screen and is late getting back out to him.
+
+Coaching calls made here without a ruling, for Coach T to change after playing: on Line, X2 sinks to help when X5 is caught on the screen and stays home otherwise. On Elbow Scissors, X5 comes up to contain after the handoff. On Post Splits, a trapper who has already left stays on the trap with his hands high. On Iverson Curl, going under the step-up screen is the miss. On Hammer, the low help on 5's cut comes from X4, not X3 or X1.
+
+Run on this tree: `npm run check` exit 0, 2,466 unit tests, 307 pages, 20 lint warnings (one new, the same ref pattern the ball already uses). Browser tests: Decision Drill 29, Film Room 6, 3 on 3 8, court colors 8, Chalkboard 24, Pick and Roll Lab 11, IQ Game 21 passed. 5 skipped, 0 failed. The first browser run of this pass used a build made before the new reads and is not counted.
+
+## The made shot comes from the data (2026-12-10, after `4def3c5`)
+
+The first version of the made shot guessed: any right read on offense got one, shot by whoever held the ball. A screen-only read like 5's step-up screen on Iverson Curl ended with 1 shooting from the top. Now each branch that ends in a basket names its shooter, and only those branches get the shot.
+
+- `Choice.shot` is the shooter. `src/lib/baskets.ts` lists 101 authored branches and 18 lab outcomes. A play's own read takes the shooter from the play data (`shotFor`).
+- One animation, `paintShot` in `src/components/CourtStage.tsx`, drives the Film Room and 3 on 3 (`DecisionDrill.tsx`), the Pick and Roll Labs (`PnrLab.tsx`) and the Chalkboard (`PlayBoard.tsx`). The last two use `src/lib/useMadeShot.ts`.
+- Looking back at the freeze puts the ball back in a player's hands. With motion turned off the ball is shown in the rim at once.
+- Calls made here for Coach T to change: a defender's wrong read that gives up a basket shows it with a white rim. A wrong Chalkboard answer runs the play on with no made shot. A spacing read whose court runs on to the play's shot shows the shot. In the labs only Optimal and Strong outcomes that end in a shot or a finish are baskets. Getting out of a trap or getting downhill is still live.
+
+Tests: `tests/baskets.test.ts` (9): every listed branch is real, the shooter is on offense and holds the ball when the branch ends, Iverson Curl's step-up screen has no shot, Hammer's baseline pass ends in 3's corner three, replay adds no pick. Browser tests with motion off: Hammer's corner three and two replays with the score unchanged, Iverson Curl's screen-only read, a defender's right and wrong read, the Chalkboard watched and tested, and Shoot against all six lab coverages.
+
+A bug the Chalkboard test found and this fixes: after a right answer, "What the defense showed" left the ball in the rim.
+
+Second pass, after Codex read the patch (2026-12-10):
+
+- **3 on 3 baskets checked against the court.** For each one: who has the ball when the action ends, how far he is from the rim, and how far the nearest defender is. Six of the seven stand. The handoff's "Take it outside and turn downhill" ends 14 feet out with X2 still below the ball, so it is live now. Two were added by the same check: the giver who keeps the handoff and reaches the rim alone, and the spacer whose width lets the cutter catch at the rim. A kickout that ends at the catch stays live. `tests/baskets.test.ts` pins the distances.
+- **The release follows the catch.** A test checks the ball is in the shooter's hands, never mid-pass, when a basket branch ends. The shot now holds the ball for a short beat before the release.
+- **Defense.** The rim stays white. The feedback adds "You gave up a basket. 3 scores." under the result.
+- **Chalkboard.** After a wrong answer the court carries a label, "The right read, not your answer", while the right read plays and after it. It sits on the court so it is in view on a phone.
+
+Run on this tree: `npm run check` exit 0, 2,478 unit tests, 307 pages, 21 lint warnings (two more than before this work, both the ref pattern the court already uses). Browser tests: Decision Drill 29, Film Room 10, 3 on 3 8, court colors 8, Pick and Roll Lab 13, Chalkboard 28, IQ Game 21 passed. 5 skipped, 0 failed. Normal speed: one clip on a 393 x 660 screen, `hammer-corner-three-phone-normal-speed.mp4`, built from screenshots at about 17 frames a second. Not tested on a real phone.
+
+### 3 on 3 vs. CPU
+
+The opponent game lives at `/lab/3v3/opponent`. It plays six alternating possessions with selectable assignments on both sides. Ranked matches choose Rookie, Varsity, or Elite from the athlete's local rating. Practice lets the athlete choose a level. The game and rating run in the browser.
+
+Each possession starts with a 1.8-second Offense or Defense cue and the player's assignment. The court holds its opening frame under the cue. The scoreboard keeps the side visible during play, and the cue uses the app's display font. Reduced motion displays the same static cue.
+
+Verified on the combined Decision Engine and made-shot candidate. The type check and production build passed, 2,482 unit tests passed, and lint reported zero errors. The 12 focused Chromium checks passed across the phone and laptop projects, including 320 × 568 portrait, 768 × 1024 tablet, and 667 × 375 and 568 × 320 landscape. Timing and font checks passed in both profiles. The production dependency audit found zero vulnerabilities. See the release pull requests for full browser and deployment checks.

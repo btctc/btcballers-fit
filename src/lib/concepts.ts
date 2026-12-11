@@ -232,7 +232,7 @@ const data: ConceptInput[] = [
   { id: "switch", name: "Switch", aliases: [], side: "defense", studyTerm: "Switch", gameTerm: "Switch", diagram: "switch", sources: [FIBA] },
   { id: "tag", name: "Tag", aliases: [], side: "defense", studyTerm: "Tag", gameTerm: "Tag", diagram: "tag", status: "source-supported", sources: [BD, FIBA] },
   { id: "through", name: "Through", aliases: ["Thru"], studyTerm: "Through (Thru)" },
-  { id: "top-lock", name: "Top Lock", aliases: [], side: "defense", studyTerm: "Top Lock", gameTerm: "Top Lock", diagram: "topLock", sources: [BD] },
+  { id: "top-lock", name: "Top-lock", aliases: ["Top Lock"], side: "defense", studyTerm: "Top-lock", gameTerm: "Top-lock", diagram: "topLock", sources: [BD] },
   { id: "triple-gap", name: "Triple Gap", aliases: [], side: "offense", studyTerm: "Triple Gap", gameTerm: "Triple Gap" },
   { id: "twist", name: "Twist", aliases: [], studyTerm: "Twist", play: "horns-twist", status: "source-supported", sources: [BD, FIBA] },
   { id: "ucla", name: "UCLA", aliases: ["UCLA Cut"], side: "offense", studyTerm: "UCLA", gameTerm: "UCLA Cut", play: "ucla-cut", status: "source-supported", sources: [AD, FIBA] },

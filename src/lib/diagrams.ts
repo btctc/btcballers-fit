@@ -1,17 +1,18 @@
+import { handoffRoute, HANDOFF_FLIGHT, HANDOFF_RELEASE } from "@/lib/courtMath";
 // Animated play diagrams for the playbook.
 // Court is drawn from the offense's view with the basket at the bottom.
 // Units: 10 per foot. Sidelines at x=0 and x=500, baseline at y=462, rim at (250,413).
 // A path is a list of [x, y, time] stops, with time running 0 to 1.
 
 import type { Stop } from "@/lib/courtMath";
-import type { Zone } from "@/components/CourtStage";
+import type { StagePlay, Zone } from "@/components/CourtStage";
 
 export type { Stop };
 export type DiagramActor = { id: string; team: "offense" | "defense"; path: Stop[] };
 export type Diagram = {
   label: string; // read by screen readers
   actors: DiagramActor[];
-  ball: { until: number; actor: string }[]; // who has the ball, in order
+  ball: StagePlay["ball"]; // who has the ball, in order
   screens?: { t: number; actor: string }[]; // moments a screen makes contact
   zones?: Zone[]; // highlighted floor spots
   spot?: boolean; // this diagram shows a place on the floor, not an action
@@ -111,11 +112,11 @@ export const diagrams = {
     label: "The ballhandler dribbles at a teammate and hands the ball off as the teammate runs past and turns the corner.",
     actors: [
       o("5", [[214, 152, 0], [214, 152, 0.1], [326, 178, 0.46], [326, 178, 1]]),
-      o("2", [[428, 250, 0], [428, 250, 0.16], [354, 190, 0.5], [296, 216, 0.76], [262, 304, 1]]),
+      o("2", [[428, 250, 0], [428, 250, 0.16], ...handoffRoute([326, 178], [428, 250], [262, 304]), [262, 304, 1]]),
       x("x5", [[222, 184, 0], [222, 184, 0.12], [316, 208, 0.5], [316, 208, 1]]),
       x("x2", [[402, 264, 0], [402, 264, 0.2], [372, 214, 0.56], [336, 236, 0.8], [300, 276, 1]]),
     ],
-    ball: [{ until: 0.44, actor: "5" }, { until: 1, actor: "2" }],
+    ball: [{ until: HANDOFF_RELEASE, actor: "5" }, { until: 1, actor: "2", flight: HANDOFF_FLIGHT }],
     screens: [{ t: 0.54, actor: "5" }],
   },
   pindown: {
@@ -848,7 +849,7 @@ const studyOnly: Record<string, DiagramKey> = {
   Tag: "tag",
   "Pocket Pass": "pocketPass",
   Boomerang: "boomerang",
-  "Top Lock": "topLock",
+  "Top-lock": "topLock",
   "45 Cut": "cut45",
   "Forty-Five Cut": "cut45",
   Denial: "denial",
