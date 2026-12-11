@@ -51,6 +51,8 @@ test("3v3 plays both sides from the Lab and scores replays once", async ({ page 
   await giveAndGo.click();
   await expect(page.getByRole("heading", { name: "Give-and-Go", exact: true })).toBeVisible();
   const backToReport = page.getByRole("link", { name: "Back to 3 on 3 report" });
+  // The term heading renders before the report link's client boundary finishes.
+  await expect(backToReport).toBeVisible();
   await expectOnScreen(page, backToReport, "Return to the report");
   await backToReport.click();
   await expect(drill.getByRole("heading", { name: "Recap" })).toBeVisible();

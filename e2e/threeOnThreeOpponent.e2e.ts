@@ -14,11 +14,11 @@ async function sixPossessions(page: Page) {
     await expectOnScreen(page, intro, "possession assignment");
     await expectOnScreen(page, game(page).getByRole("button", { name: "Start play" }), "start play");
     await game(page).getByRole("button", { name: "Start play" }).click();
-    await expect(choices(page)).toHaveCount(2);
+    await expect(choices(page)).toHaveCount(turn % 2 ? 3 : 2);
     await expect(game(page).getByLabel("Score", { exact: true }).getByText(side)).toBeVisible();
-    await expectOnScreen(page, choices(page), "both opponent-game options");
+    await expectOnScreen(page, choices(page), "all opponent-game options");
     await expectOnScreen(page, game(page).locator("figure > svg"), "opponent-game court");
-    await choices(page).first().click();
+    await chooseFirstRead(page);
     const next = game(page).getByRole("button", { name: /Next possession|See final score/ });
     await expect(next).toBeVisible();
     if (turn === 0) {
@@ -31,6 +31,18 @@ async function sixPossessions(page: Page) {
   }
   await expect(game(page).getByRole("heading", { name: /You win|CPU wins|Draw/ })).toBeVisible();
   await expect(game(page).getByRole("listitem")).toHaveCount(6);
+}
+
+async function chooseFirstRead(page: Page) {
+  await choices(page).first().click();
+  const match = game(page);
+  await expect(match).toHaveAttribute("data-phase", /^(feedback|follow-up)$/);
+  if (await match.getAttribute("data-phase") === "follow-up") {
+    await expect(choices(page)).toHaveCount(3);
+    await expectOnScreen(page, choices(page), "follow-up choices");
+    await expectOnScreen(page, match.locator("figure > svg"), "follow-up court");
+    await choices(page).first().click();
+  }
 }
 
 test("practice plays both sides at Elite and leaves ranking and mastery alone", async ({ page }) => {
@@ -71,14 +83,22 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 667, height: 375 
   test(`keeps the court and controls in view at ${viewport.width} × ${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // Open with the baseline action so this always tests three choices on both sides.
+    await setSeed(page, 8);
     await fresh(page, route);
     await game(page).getByRole("button", { name: "Start ranked match" }).click();
-    await expectOnScreen(page, game(page).locator("figure").getByRole("status"), "possession assignment");
-    await expectOnScreen(page, game(page).getByRole("button", { name: "Start play" }), "start play");
-    await game(page).getByRole("button", { name: "Start play" }).click();
-    await expect(choices(page)).toHaveCount(2);
-    await expectOnScreen(page, game(page).locator("figure > svg"), "opponent-game court");
-    await expectOnScreen(page, choices(page), "both opponent-game options");
+    for (let turn = 0; turn < 2; turn++) {
+      await expectOnScreen(page, game(page).locator("figure").getByRole("status"), "possession assignment");
+      await expectOnScreen(page, game(page).getByRole("button", { name: "Start play" }), "start play");
+      await game(page).getByRole("button", { name: "Start play" }).click();
+      await expect(choices(page)).toHaveCount(turn + 2);
+      await expectOnScreen(page, game(page).locator("figure > svg"), "opponent-game court");
+      await expectOnScreen(page, choices(page), "all opponent-game options");
+      if (!turn) {
+        await chooseFirstRead(page);
+        await game(page).getByRole("button", { name: "Next possession" }).click();
+      }
+    }
   });
 }
 
@@ -100,13 +120,119 @@ test("holds the opening frame under the assignment cue and uses the site's displ
   const titleFont = await match.getByRole("heading", { name: "Play vs. CPU" }).evaluate((element) => getComputedStyle(element).fontFamily);
   expect(cueFont).toBe(titleFont);
 
-  await page.clock.runFor(1600);
+  await page.clock.runFor(2400);
   await expect(cue).toBeVisible();
   await expect(ball).toHaveAttribute("transform", start!);
   await expect(choices(page)).toHaveCount(0);
-  await page.clock.runFor(200);
+  await page.clock.runFor(100);
   await expect(cue).toHaveCount(0);
   await expect(match.getByRole("heading", { name: "Watch the action" })).toBeVisible();
   await page.clock.runFor(3000);
   await expect(choices(page)).toHaveCount(2);
+});
+
+
+async function setSeed(page: Page, seed: number) {
+  await page.addInitScript((value) => {
+    const random = crypto.getRandomValues.bind(crypto);
+    Object.defineProperty(crypto, "getRandomValues", {
+      value: (array: Uint8Array | Uint32Array) => {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = value;
+          return array;
+        }
+        return random(array);
+      },
+    });
+  }, seed);
+}
+
+async function seededMatch(page: Page, seed: number) {
+  await setSeed(page, seed);
+  await fresh(page, route, {
+    "btc-profiles-v1": { v: 1, active: "main", profiles: [{ id: "main", name: "Player 1", look: { c1: "#9F6CFF" } }] },
+  });
+  const match = game(page);
+  await match.getByRole("button", { name: "Start ranked match" }).click();
+  await match.getByRole("button", { name: "Start play" }).click();
+  return match;
+}
+
+test("the drop pull-up keeps its read credit through a miss and the big wins the direct drive", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const match = await seededMatch(page, 0);
+  await match.getByRole("button", { name: "Take the balanced pull-up", exact: true }).click();
+  const feedback = match.getByLabel("Possession controls").getByRole("status");
+  await expect(feedback).toContainText("Correct read");
+  await expect(feedback).toContainText("Missed shot");
+  await expect(match.getByText("BUCKET", { exact: true })).toHaveCount(0);
+
+  // The same drop picture and same seed. Change only the read.
+  await page.reload();
+  await match.getByRole("button", { name: "Start ranked match" }).click();
+  await match.getByRole("button", { name: "Start play" }).click();
+  await match.getByRole("button", { name: "Drive straight into X2", exact: true }).click();
+  await expect(feedback).toContainText("Missed read");
+  await expect(match.getByRole("heading", { name: "Rim protected" })).toBeVisible();
+});
+
+test("a make flashes the jersey color without covering the next-possession control", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const match = await seededMatch(page, 20);
+  await match.getByRole("button", { name: "Take the balanced pull-up", exact: true }).click();
+  const banner = match.getByText("BUCKET", { exact: true });
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveCSS("color", "rgb(159, 108, 255)");
+  await expect(banner.locator("..")).toHaveCSS("opacity", "1");
+  await expectOnScreen(page, banner, "bucket callout");
+  const next = match.getByRole("button", { name: "Next possession", exact: true });
+  await expectOnScreen(page, next, "next possession after score");
+});
+
+test("the handoff defender can see why each of the three choices works or fails", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const match = await seededMatch(page, 0);
+  const options = [
+    { label: "Stay low in the paint", verdict: "Missed read", result: "Open catch" },
+    { label: "Fly past the shooter", verdict: "Missed read", result: "1 drives past you" },
+    { label: "Close to the catch, hands up", verdict: "Correct read", result: "Catch contested" },
+  ];
+  for (const [index, option] of options.entries()) {
+    if (index) {
+      await page.reload();
+      await match.getByRole("button", { name: "Start ranked match" }).click();
+      await match.getByRole("button", { name: "Start play" }).click();
+    }
+    await match.getByRole("button", { name: "Take the balanced pull-up", exact: true }).click();
+    await match.getByRole("button", { name: "Next possession", exact: true }).click();
+    await match.getByRole("button", { name: "Start play" }).click();
+    await expect(choices(page)).toHaveCount(3);
+    await match.getByRole("button", { name: option.label, exact: true }).click();
+    await expect(match.getByLabel("Possession controls").getByRole("status")).toContainText(option.verdict);
+    await expect(match.getByRole("heading", { name: option.result })).toBeVisible();
+    if (option.verdict === "Missed read") {
+      await expect(match.getByLabel("Possession controls").getByText(/Next time Close to the catch, hands up/)).toBeVisible();
+    }
+  }
+  await expect(match.getByLabel("Possession controls").getByRole("status")).toContainText(/Defensive rebound · X[123]/);
+});
+
+
+test("a baseline drive exposes a second live read before the possession scores", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const match = await seededMatch(page, 8);
+  await match.getByRole("button", { name: "Turn the corner on the baseline", exact: true }).click();
+  await expect(match.getByRole("heading", { name: "X2 stepped to you. What’s open?" })).toBeVisible();
+  await expect(choices(page)).toHaveCount(3);
+  await expectOnScreen(page, choices(page), "follow-up choices");
+  await expectOnScreen(page, match.locator("figure > svg"), "second read court");
+  await expect(match.getByRole("button", { name: "Next possession" })).toHaveCount(0);
+  await match.getByRole("button", { name: "Drop it off to 2", exact: true }).click();
+  await expect(match.getByLabel("Possession controls").getByRole("status")).toContainText("Correct read");
+  const score = await match.getByLabel("Score", { exact: true }).textContent();
+  await match.getByRole("button", { name: "Replay", exact: true }).click();
+  await expect(match.getByRole("button", { name: "Next possession" })).toBeVisible();
+  await expect(match.getByLabel("Score", { exact: true })).toHaveText(score!);
 });
