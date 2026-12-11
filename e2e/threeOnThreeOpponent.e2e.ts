@@ -190,6 +190,26 @@ test("a make flashes the jersey color without covering the next-possession contr
   await expectOnScreen(page, next, "next possession after score");
 });
 
+test("the missed handoff read leaves the score unchanged and never shows BUCKET", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const match = await seededMatch(page, 45);
+  const score = match.getByLabel("Score", { exact: true });
+  const priorScore = await score.textContent();
+  await match.getByRole("button", { name: "Loop wide around the ball", exact: true }).click();
+  const controls = match.getByLabel("Possession controls");
+  await expect(controls.getByRole("heading", { name: "Defender recovers" })).toBeVisible();
+  await expect(controls.getByRole("status")).toContainText("Missed read");
+  await expect(controls.getByRole("status")).toContainText(/Missed shot · X[123] rebounds/);
+  await expect(controls.getByText(/Next time Take it outside and turn downhill/)).toBeVisible();
+  await expect(score).toHaveText(priorScore!);
+  await expect(match.getByText("BUCKET", { exact: true })).toHaveCount(0);
+
+  await match.getByRole("button", { name: "Replay", exact: true }).click();
+  await expect(match.getByRole("button", { name: "Next possession", exact: true })).toBeVisible();
+  await expect(score).toHaveText(priorScore!);
+  await expect(match.getByText("BUCKET", { exact: true })).toHaveCount(0);
+});
+
 test("the handoff defender can see why each of the three choices works or fails", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const match = await seededMatch(page, 0);

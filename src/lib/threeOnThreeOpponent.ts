@@ -273,7 +273,8 @@ export function playPossession(match: Match, turn: number, results: readonly Pos
   const frame = opportunity.frame;
   const lookAtRim = look(frame, opportunity.shooter);
   const points = lookAtRim.points;
-  const chance = stopEarned ? 0 : lookAtRim.chance;
+  const canScore = playerOffense ? read.won : !stopEarned;
+  const chance = canScore ? lookAtRim.chance : 0;
   const made = roll(match.seed, turn + 80) < chance;
   const finish = stageBetween(from, frame);
   const board = made ? null : reboundAfter(frame, opportunity.shooter, points, scene.coverage === "Switch");
