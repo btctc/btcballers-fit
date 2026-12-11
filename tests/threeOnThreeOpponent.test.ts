@@ -62,6 +62,21 @@ describe("local 3 on 3 opponent", () => {
     expect(make.rebound).toBeNull();
   });
 
+  it("gives up a defensive rebound and no points when X1 recovers on the handoff", () => {
+    const match: Match = { ...base, seed: 16, seats: { offense: 0, defense: 0 } };
+    const turn = 4;
+    const { scene, choices } = drawScene(match, turn, []);
+    expect(scene.id).toBe("dho-chase");
+    const wideRoute = choices.findIndex(({ label }) => label === "Loop wide around the ball");
+    const result = playPossession(match, turn, [], wideRoute);
+
+    expect(result.read.result).toBe("Defender recovers");
+    expect(result).toMatchObject({ read: { won: false }, made: false, points: 0 });
+    expect(result.rebound?.by).toMatch(/^x[123]$/);
+    expect(result.betterRead).toBe("Take it outside and turn downhill");
+    expect(scoreOf([result])).toEqual({ you: 0, cpu: 0 });
+  });
+
   it("rewards correct defensive reads across all roles with a stop, switched box-outs and a defensive rebound", () => {
     const distanceFromRim = ([x, y]: [number, number]) => Math.hypot(x - 250, y - 413);
     for (const role of [0, 1, 2] as const) {
@@ -120,6 +135,13 @@ describe("local 3 on 3 opponent", () => {
       expect(finish.read.won).toBe(true);
       expect(finish.opening).toEqual(second.stage);
       expect(holderAt(second.stage, 1)).toBe(holderAt(finish.play, 0));
+
+      for (const [i, choice] of second.choices.entries()) {
+        if (choice.won) continue;
+        const missed = playPossession(match, 0, [], first, i);
+        expect(missed).toMatchObject({ read: { won: false }, chance: 0, made: false, points: 0 });
+        expect(missed.rebound).not.toBeNull();
+      }
     }
   });
 
